@@ -162,11 +162,18 @@ Future<void> configureDependencies() async {
   getIt.registerLazySingleton<TokenRepository>(
     () => SharedPreferencesTokenRepository(getIt()),
   );
-  getIt.registerLazySingleton<Dio>(
-    () => createDio()
-      ..interceptors.add(AuthInterceptor(getIt()))
-      ..interceptors.add(CacheInterceptor()),
+  getIt.registerLazySingleton<CacheInterceptor>(
+    () => CacheInterceptor(ttl: const Duration(seconds: 60)),
   );
+  getIt.registerLazySingleton<Dio>(() {
+    final dio = createDio();
+    dio.interceptors.add(AuthInterceptor(getIt()));
+    // Retry runs before cache on request (no-op) and after cache on error
+    // (reverse order), so cache can clean up in-flight state before retry.
+    dio.interceptors.add(RetryInterceptor(dio));
+    dio.interceptors.add(getIt<CacheInterceptor>());
+    return dio;
+  });
   getIt.registerLazySingleton<OnboardingRepository>(
     () => SharedPreferencesOnboardingRepository(getIt()),
   );

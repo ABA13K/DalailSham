@@ -84,4 +84,17 @@ void main() {
 
     expect(adapter.calls, 2);
   });
+
+  test('concurrent identical GETs share one network call', () async {
+    final results = await Future.wait<Response<dynamic>>([
+      dio.get<dynamic>('/categories'),
+      dio.get<dynamic>('/categories'),
+      dio.get<dynamic>('/categories'),
+    ]);
+
+    expect(adapter.calls, 1);
+    expect(results[0].data, {'call': 1});
+    expect(results[1].data, {'call': 1});
+    expect(results[2].data, {'call': 1});
+  });
 }
