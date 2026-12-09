@@ -650,9 +650,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                                   _feedTitle(context, l10n),
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
-                                  style: Theme.of(context)
-                                      .textTheme
-                                      .titleMedium
+                                  style: Theme.of(context).textTheme.titleMedium
                                       ?.copyWith(fontWeight: FontWeight.w800),
                                 ),
                               ),
@@ -729,9 +727,7 @@ class _LocationNotice extends StatelessWidget {
           decoration: BoxDecoration(
             color: colors.errorContainer.withValues(alpha: 0.72),
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(
-              color: colors.error.withValues(alpha: 0.12),
-            ),
+            border: Border.all(color: colors.error.withValues(alpha: 0.12)),
           ),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -751,9 +747,9 @@ class _LocationNotice extends StatelessWidget {
                   child: Text(
                     message,
                     style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          color: colors.onErrorContainer,
-                          height: 1.35,
-                        ),
+                      color: colors.onErrorContainer,
+                      height: 1.35,
+                    ),
                   ),
                 ),
               ),
@@ -1031,9 +1027,9 @@ class _EmptyState extends StatelessWidget {
               message,
               textAlign: TextAlign.center,
               style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                    color: scheme.onSurfaceVariant,
-                    height: 1.5,
-                  ),
+                color: scheme.onSurfaceVariant,
+                height: 1.5,
+              ),
             ),
             if (action != null) ...[const SizedBox(height: 20), action!],
           ],

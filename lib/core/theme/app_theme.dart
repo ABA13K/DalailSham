@@ -185,7 +185,9 @@ class AppTheme {
       chipTheme: ChipThemeData(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
         side: BorderSide(
-          color: surfaces.outlineVariant.withValues(alpha: isLight ? 0.7 : 0.35),
+          color: surfaces.outlineVariant.withValues(
+            alpha: isLight ? 0.7 : 0.35,
+          ),
         ),
       ),
       // One button colour across the app: filled/tonal, elevated, text,

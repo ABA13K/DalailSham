@@ -2026,7 +2026,18 @@ void main() {
       await tester.tap(find.byIcon(AppIcons.menu));
       await tester.pumpAndSettle();
       final tile = find.byKey(ValueKey(key));
-      await tester.ensureVisible(tile);
+      // The taller drawer header keeps the last rows off screen, and a lazy
+      // list only builds what it shows.
+      await tester.scrollUntilVisible(
+        tile,
+        200,
+        scrollable: find
+            .descendant(
+              of: find.byType(Drawer),
+              matching: find.byType(Scrollable),
+            )
+            .first,
+      );
       await tester.pumpAndSettle();
       await tester.tap(tile);
       await tester.pumpAndSettle();

@@ -89,7 +89,10 @@ class ServiceCard extends StatelessWidget {
                     // The heart owns the card's corner, so the words stop short
                     // of it instead of running underneath.
                     child: Padding(
-                      padding: const EdgeInsetsDirectional.only(end: 36, top: 2),
+                      padding: const EdgeInsetsDirectional.only(
+                        end: 36,
+                        top: 2,
+                      ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [

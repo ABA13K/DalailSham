@@ -100,7 +100,9 @@ class PlaceProfileHero extends StatelessWidget {
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
                         border: Border.all(
-                          color: Colors.white.withValues(alpha: hasStory ? 0.95 : 0.45),
+                          color: Colors.white.withValues(
+                            alpha: hasStory ? 0.95 : 0.45,
+                          ),
                           width: hasStory ? 2.5 : 1.5,
                         ),
                         boxShadow: [
@@ -209,20 +211,20 @@ class _StatusChip extends StatelessWidget {
     final theme = Theme.of(context);
     final (label, dotColor, bgColor) = switch (status) {
       OpeningStatus.open => (
-          l10n.statusOpenNow,
-          const Color(0xFF6EE7A8),
-          const Color(0xFF1B8F5A),
-        ),
+        l10n.statusOpenNow,
+        const Color(0xFF6EE7A8),
+        const Color(0xFF1B8F5A),
+      ),
       OpeningStatus.open24 => (
-          l10n.statusOpen24,
-          const Color(0xFF6EE7A8),
-          const Color(0xFF1B8F5A),
-        ),
+        l10n.statusOpen24,
+        const Color(0xFF6EE7A8),
+        const Color(0xFF1B8F5A),
+      ),
       OpeningStatus.closed => (
-          l10n.statusClosed,
-          const Color(0xFFFFA8A0),
-          const Color(0xFFB84A42),
-        ),
+        l10n.statusClosed,
+        const Color(0xFFFFA8A0),
+        const Color(0xFFB84A42),
+      ),
     };
 
     return Container(
@@ -250,11 +252,15 @@ class _StatusChip extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 6),
-          Text(
-            label,
-            style: theme.textTheme.labelMedium?.copyWith(
-              color: Colors.white,
-              fontWeight: FontWeight.w700,
+          Flexible(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.labelMedium?.copyWith(
+                color: Colors.white,
+                fontWeight: FontWeight.w700,
+              ),
             ),
           ),
         ],
@@ -262,4 +268,3 @@ class _StatusChip extends StatelessWidget {
     );
   }
 }
-

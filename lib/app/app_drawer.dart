@@ -255,10 +255,7 @@ class _DrawerHeader extends StatelessWidget {
                 color: scheme.outlineVariant.withValues(alpha: 0.5),
               ),
             ),
-            child: Image.asset(
-              'assets/images/Logo.png',
-              fit: BoxFit.contain,
-            ),
+            child: Image.asset('assets/images/Logo.png', fit: BoxFit.contain),
           ),
           const SizedBox(height: 14),
           Text(

@@ -87,15 +87,17 @@ class PlaceDetailsPage extends StatelessWidget {
                       FilledButton.tonalIcon(
                         style: FilledButton.styleFrom(
                           minimumSize: const Size.fromHeight(52),
-                          backgroundColor:
-                              theme.colorScheme.primary.withValues(alpha: 0.08),
+                          backgroundColor: theme.colorScheme.primary.withValues(
+                            alpha: 0.08,
+                          ),
                           foregroundColor: theme.colorScheme.primary,
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(16),
                           ),
                           side: BorderSide(
-                            color:
-                                theme.colorScheme.primary.withValues(alpha: 0.14),
+                            color: theme.colorScheme.primary.withValues(
+                              alpha: 0.14,
+                            ),
                           ),
                         ),
                         onPressed: () => _openStory(context),
@@ -422,4 +424,3 @@ class _QuickAction extends StatelessWidget {
     );
   }
 }
-
