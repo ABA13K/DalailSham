@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:dio/dio.dart';
 
 /// Central point for API configuration.
@@ -210,69 +212,190 @@ Dio createDio() {
       baseUrl: ApiConstants.overpassBaseUrl,
       connectTimeout: ApiConstants.connectTimeout,
       receiveTimeout: ApiConstants.receiveTimeout,
-      headers: {'User-Agent': ApiConstants.userAgent},
+      sendTimeout: ApiConstants.receiveTimeout,
+      headers: const {
+        'User-Agent': ApiConstants.userAgent,
+        'Accept': 'application/json',
+      },
       responseType: ResponseType.json,
     ),
   );
   return dio;
 }
 
-/// Keeps the slow-changing listings in memory for a short window, so moving
-/// between the tabs does not re-ask the backend for data it just returned.
-/// Mutations clear the whole cache, and the fast-moving endpoints (chat,
-/// reviews, notifications) are never cached.
+/// Caches safe GET responses for a short window and deduplicates identical
+/// in-flight GETs so the same data is not fetched twice at once.
+///
+/// This is intentionally conservative: only read endpoints that are safe to
+/// reuse are cached, write requests invalidate dynamic cached data, and
+/// responses are keyed by method + URI + authorization header.
 class CacheInterceptor extends Interceptor {
   CacheInterceptor({
     this.ttl = const Duration(seconds: 30),
     DateTime Function()? clock,
   }) : _clock = clock ?? DateTime.now;
 
+  /// Default TTL for dynamic/read endpoints.
   final Duration ttl;
   final DateTime Function() _clock;
-  final Map<String, _CacheEntry> _entries = {};
+  final Map<String, _CacheEntry> _entries = <String, _CacheEntry>{};
+  final Map<String, Future<Response<dynamic>>> _inflight =
+      <String, Future<Response<dynamic>>>{};
 
-  static const _cacheableSegments = <String>[
+  static const int _maxEntries = 200;
+
+  // Reference data that rarely changes.
+  static const _referenceSegments = <String>[
     '/categories',
     '/regions',
     '/banners',
+    '/vendor/regions',
+    '/vendor/categories',
+    '/vendor/contacts/types',
+  ];
+
+  // Dynamic-but-safe-to-cache GETs.
+  static const _dynamicSegments = <String>[
     '/services/top-ten',
     '/user/services/top-ten',
     '/services/nearby',
     '/user/services/nearby',
+    '/stories',
+    '/damascus-week-events',
+    '/services/',
   ];
 
-  bool _cacheable(RequestOptions options) {
-    if (options.method != 'GET') return false;
-    // A request that carries an Authorization header is the signed-in reading
-    // of the same listing; key it separately so one account never reads another
-    // account's cached payload.
+  static bool _isGet(RequestOptions options) =>
+      options.method.toUpperCase() == 'GET';
+
+  static bool _isCacheable(RequestOptions options) {
+    if (!_isGet(options)) return false;
     final path = options.uri.path;
-    return _cacheableSegments.any(path.contains);
+    // Search is query-heavy and should reflect the latest filters/results.
+    if (path.contains('/services/search')) return false;
+    // Chat/messages/notifications/favorites/my-reviews are user-live data.
+    if (path.contains('/chat/')) return false;
+    if (path.contains('/service-chat/')) return false;
+    if (path.contains('/notifications')) return false;
+    if (path.contains('/favorites')) return false;
+    if (path.contains('/my-reviews')) return false;
+    // Bookings/availability-like user actions should stay fresh.
+    if (path.contains('/bookings')) return false;
+
+    return _referenceSegments.any(path.contains) ||
+        _dynamicSegments.any(path.contains);
+  }
+
+  static bool _isReferenceData(RequestOptions options) {
+    final path = options.uri.path;
+    // Category/region service listings are dynamic, not reference data.
+    if (path.contains('/services')) return false;
+    return _referenceSegments.any(path.contains);
+  }
+
+  Duration _ttlFor(RequestOptions options) {
+    if (_isReferenceData(options)) {
+      final path = options.uri.path;
+      // Vendor pick lists/types change very rarely.
+      if (path.contains('/vendor/')) return const Duration(minutes: 10);
+      return ttl;
+    }
+    final path = options.uri.path;
+    if (path.contains('/stories') || path.contains('/damascus-week-events')) {
+      return ttl.inSeconds >= 45 ? ttl : const Duration(seconds: 45);
+    }
+    return ttl;
   }
 
   String _keyFor(RequestOptions options) {
-    final token = options.headers['Authorization'] ?? '';
-    return '${options.method} ${options.uri} $token';
+    final auth = options.headers['Authorization']?.toString() ?? '';
+    final locale = options.queryParameters['locale']?.toString() ?? '';
+    return '${options.method.toUpperCase()} ${options.uri} auth=$auth locale=$locale';
+  }
+
+  Response<dynamic> _copyResponse(
+    Response<dynamic> response,
+    RequestOptions requestOptions,
+  ) {
+    return Response<dynamic>(
+      data: response.data,
+      headers: response.headers,
+      requestOptions: requestOptions,
+      isRedirect: response.isRedirect,
+      statusCode: response.statusCode,
+      statusMessage: response.statusMessage,
+      redirects: response.redirects,
+      extra: Map<String, dynamic>.from(response.extra),
+    );
+  }
+
+  void _invalidateForWrite(RequestOptions options) {
+    // A write can change any listing, so drop cached GETs. In-flight tracking
+    // is also cleared so a stale response doesn't repopulate the cache.
+    _entries.clear();
+    _inflight.clear();
+  }
+
+  /// Clears cached responses (and in-flight tracking) so the next GETs hit the
+  /// network. Used by pull-to-refresh flows.
+  void clear() {
+    _entries.clear();
+    _inflight.clear();
+  }
+
+  void _prune() {
+    if (_entries.length <= _maxEntries) return;
+    final now = _clock();
+    _entries.removeWhere((_, entry) {
+      final age = now.difference(entry.createdAt);
+      return age > const Duration(minutes: 10);
+    });
+    if (_entries.length <= _maxEntries) return;
+    // Drop oldest entries first.
+    final keys = _entries.keys.toList();
+    final overflow = _entries.length - _maxEntries;
+    for (var i = 0; i < overflow && i < keys.length; i++) {
+      _entries.remove(keys[i]);
+    }
   }
 
   @override
-  void onRequest(RequestOptions options, RequestInterceptorHandler handler) {
-    if (options.method != 'GET') {
-      // A write can change any listing, so the whole cache is dropped.
-      _entries.clear();
+  Future<void> onRequest(
+    RequestOptions options,
+    RequestInterceptorHandler handler,
+  ) async {
+    if (!_isGet(options)) {
+      _invalidateForWrite(options);
       handler.next(options);
       return;
     }
-    if (!_cacheable(options)) {
+    if (!_isCacheable(options)) {
       handler.next(options);
       return;
     }
 
-    final entry = _entries[_keyFor(options)];
-    if (entry != null && _clock().difference(entry.createdAt) < ttl) {
-      handler.resolve(entry.response);
+    final key = _keyFor(options);
+    final entry = _entries[key];
+    if (entry != null && _clock().difference(entry.createdAt) < _ttlFor(options)) {
+      handler.resolve(_copyResponse(entry.response, options));
       return;
     }
+
+    final inflight = _inflight[key];
+    if (inflight != null) {
+      try {
+        final response = await inflight;
+        handler.resolve(_copyResponse(response, options));
+        return;
+      } catch (_) {
+        // The original request failed; fall through to make a fresh request.
+      }
+    }
+
+    final completer = Completer<Response<dynamic>>();
+    _inflight[key] = completer.future;
+    options.extra['__cache_key'] = key;
+    options.extra['__cache_completer'] = completer;
     handler.next(options);
   }
 
@@ -281,13 +404,44 @@ class CacheInterceptor extends Interceptor {
     Response<dynamic> response,
     ResponseInterceptorHandler handler,
   ) {
-    if (_cacheable(response.requestOptions)) {
-      _entries[_keyFor(response.requestOptions)] = _CacheEntry(
-        createdAt: _clock(),
-        response: response,
-      );
+    final key = response.requestOptions.extra['__cache_key'];
+    final completer = response.requestOptions.extra['__cache_completer']
+        as Completer<Response<dynamic>>?;
+
+    if (key is String) {
+      final wasInflight = _inflight.remove(key) != null;
+      // Only cache if this request was still tracked (not invalidated by a
+      // mutation that happened while it was in flight).
+      if (wasInflight &&
+          _isCacheable(response.requestOptions) &&
+          response.statusCode != null &&
+          response.statusCode! >= 200 &&
+          response.statusCode! < 300) {
+        _entries[key] = _CacheEntry(createdAt: _clock(), response: response);
+        _prune();
+      }
+      if (completer != null && !completer.isCompleted) {
+        completer.complete(response);
+      }
     }
+
     handler.next(response);
+  }
+
+  @override
+  void onError(DioException err, ErrorInterceptorHandler handler) {
+    final key = err.requestOptions.extra['__cache_key'];
+    final completer = err.requestOptions.extra['__cache_completer']
+        as Completer<Response<dynamic>>?;
+
+    if (key is String) {
+      _inflight.remove(key);
+      if (completer != null && !completer.isCompleted) {
+        completer.completeError(err);
+      }
+    }
+
+    handler.next(err);
   }
 }
 
@@ -296,4 +450,55 @@ class _CacheEntry {
 
   final DateTime createdAt;
   final Response<dynamic> response;
+}
+
+/// Retries transient GET failures with a short backoff.
+///
+/// Only idempotent GET requests are retried. This smooths over flaky mobile
+/// connections without risking duplicate writes.
+class RetryInterceptor extends Interceptor {
+  RetryInterceptor(this._dio, {this.maxRetries = 1});
+
+  final Dio _dio;
+  final int maxRetries;
+
+  static bool _isRetryable(DioException error) {
+    if (error.requestOptions.method.toUpperCase() != 'GET') return false;
+    return switch (error.type) {
+      DioExceptionType.connectionTimeout ||
+      DioExceptionType.sendTimeout ||
+      DioExceptionType.receiveTimeout ||
+      DioExceptionType.connectionError => true,
+      DioExceptionType.badResponse => switch (error.response?.statusCode) {
+          502 || 503 || 504 => true,
+          _ => false,
+        },
+      _ => false,
+    };
+  }
+
+  @override
+  Future<void> onError(
+    DioException err,
+    ErrorInterceptorHandler handler,
+  ) async {
+    final attempt = (err.requestOptions.extra['__retry_attempt'] as int?) ?? 0;
+    if (!_isRetryable(err) || attempt >= maxRetries) {
+      handler.next(err);
+      return;
+    }
+
+    final options = err.requestOptions;
+    options.extra['__retry_attempt'] = attempt + 1;
+
+    // Small backoff before retrying.
+    await Future<void>.delayed(Duration(milliseconds: 400 * (attempt + 1)));
+
+    try {
+      final response = await _dio.fetch<dynamic>(options);
+      handler.resolve(response);
+    } on DioException catch (e) {
+      handler.next(e);
+    }
+  }
 }

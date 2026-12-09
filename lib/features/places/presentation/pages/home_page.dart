@@ -9,6 +9,7 @@ import 'package:go_router/go_router.dart';
 import '../../../../app/app_drawer.dart';
 import '../../../../core/animation/app_motion.dart';
 import '../../../../core/error/failures.dart';
+import '../../../../core/network/api_client.dart';
 import '../../../../core/settings/presentation/token_cubit.dart';
 import '../../../../core/widgets/centered_content.dart';
 import '../../../../core/widgets/option_sheet.dart';
@@ -395,6 +396,11 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   }
 
   Future<void> _refresh() async {
+    // Pull-to-refresh should bypass cached GETs so the user sees fresh data.
+    if (getIt.isRegistered<CacheInterceptor>()) {
+      getIt<CacheInterceptor>().clear();
+    }
+
     final showcase = context.read<CategoriesCubit>();
     final categoriesRefresh = showcase.reload();
     context.read<RegionsCubit>().reload();
