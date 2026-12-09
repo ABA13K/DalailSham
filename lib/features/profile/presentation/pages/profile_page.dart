@@ -35,7 +35,6 @@ class ProfilePage extends StatelessWidget {
       )..load(locale),
       child: Scaffold(
         body: SafeArea(
-          top: false,
           child: CenteredContent(
             child: Builder(
               builder: (context) => PullToRefresh(
@@ -96,171 +95,134 @@ class _ProfileBodyState extends State<_ProfileBody> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     final l10n = AppLocalizations.of(context);
 
     return BlocBuilder<ProfileCubit, ProfileState>(
       builder: (context, state) {
         return SingleChildScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              // Profile header
-              _ProfileHeader(user: widget.user, isBusy: state.isEditingAvatar),
-
-              // Contact information
-              Padding(
-                padding: const EdgeInsets.fromLTRB(32, 12, 32, 32),
-                child: _ContactRow(
-                  label: l10n.labelPhone,
-                  value: widget.user.contact,
-                ),
-              ),
-
-              Divider(
-                height: 1,
-                thickness: 1,
-                color: theme.dividerColor.withValues(alpha: 0.35),
-              ),
-
-              // Menu items
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 30),
-                child: Column(
-                  children: [
-                    // Dark mode
-                    BlocBuilder<ThemeCubit, ThemeMode>(
-                      builder: (context, mode) {
-                        final isDark = switch (mode) {
-                          ThemeMode.dark => true,
-                          ThemeMode.light => false,
-                          ThemeMode.system =>
-                            MediaQuery.platformBrightnessOf(context) ==
-                                Brightness.dark,
-                        };
-
-                        return _ProfileMenuItem(
-                          key: const ValueKey('profile-dark-mode'),
-                          icon: Icons.nightlight_outlined,
-                          title: l10n.darkMode,
-                          trailing: Switch.adaptive(
-                            value: isDark,
-                            onChanged: (enabled) {
-                              context.read<ThemeCubit>().setMode(
-                                enabled ? ThemeMode.dark : ThemeMode.light,
-                              );
-                            },
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _ProfileHeader(user: widget.user, isBusy: state.isEditingAvatar),
+                const SizedBox(height: 18),
+                _SectionCard(
+                  child: Column(
+                    children: [
+                      _ProfileMenuTile(
+                        key: const ValueKey('profile-details-tile'),
+                        icon: Icons.person_outline_rounded,
+                        iconColor: scheme.primary,
+                        title: l10n.profileDetailsTitle,
+                        subtitle: widget.user.contact.isEmpty
+                            ? null
+                            : widget.user.contact,
+                        onTap: () {
+                          setState(() {
+                            _showProfileDetails = !_showProfileDetails;
+                          });
+                        },
+                        trailing: AnimatedRotation(
+                          turns: _showProfileDetails ? 0.5 : 0,
+                          duration: const Duration(milliseconds: 180),
+                          child: Icon(
+                            Icons.keyboard_arrow_down_rounded,
+                            color: scheme.onSurfaceVariant,
                           ),
-                        );
-                      },
-                    ),
-
-                    // Profile details
-                    _ProfileMenuItem(
-                      key: const ValueKey('profile-details-tile'),
-                      icon: Icons.person_outline_rounded,
-                      title: l10n.profileDetailsTitle,
-                      onTap: () {
-                        setState(() {
-                          _showProfileDetails = !_showProfileDetails;
-                        });
-                      },
-                      trailing: Icon(
-                        _showProfileDetails
-                            ? Icons.keyboard_arrow_up
-                            : Icons.keyboard_arrow_down,
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-
-                    if (_showProfileDetails)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 20, bottom: 24),
-                        child: _EditForm(
-                          user: widget.user,
-                          isSaving: state.isSaving,
                         ),
                       ),
-
-                    // Settings
-                    _ProfileMenuItem(
-                      key: const ValueKey('profile-settings-tile'),
-                      icon: Icons.tune_rounded,
-                      title: l10n.settingsTitle,
-                      onTap: () => _showSettings(context),
-                    ),
-
-                    // Logout
-                    _ProfileMenuItem(
-                      key: const ValueKey('profile-logout-tile'),
-                      icon: Icons.logout_rounded,
-                      title: l10n.logout,
-                      onTap: () => _confirmLogout(context),
-                      showDivider: false,
-                    ),
-                  ],
-                ),
-              ),
-
-              const SizedBox(height: 40),
-            ],
-          ),
-        );
-      },
-    );
-  }
-
-  // Settings bottom sheet
-  void _showSettings(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final theme = Theme.of(context);
-
-    showModalBottomSheet(
-      context: context,
-      showDragHandle: true,
-      isScrollControlled: true,
-      builder: (sheetContext) {
-        return SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.only(bottom: 16),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                ListTile(
-                  key: const ValueKey('profile-reviews-tile'),
-                  leading: const Icon(AppIcons.rate_review_rounded),
-                  title: Text(l10n.myReviewsTitle),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () {
-                    Navigator.pop(sheetContext);
-                    context.push('/profile/reviews');
-                  },
-                ),
-                ListTile(
-                  key: const ValueKey('profile-password-tile'),
-                  leading: const Icon(AppIcons.lock_reset_rounded),
-                  title: Text(l10n.changePasswordTitle),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () {
-                    Navigator.pop(sheetContext);
-                    context.push('/profile/password');
-                  },
-                ),
-                ListTile(
-                  key: const ValueKey('profile-delete-tile'),
-                  leading: Icon(
-                    AppIcons.delete_outline_rounded,
-                    color: theme.colorScheme.error,
+                      if (_showProfileDetails)
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                          child: Column(
+                            children: [
+                              Divider(
+                                height: 1,
+                                color: scheme.outlineVariant.withValues(
+                                  alpha: 0.6,
+                                ),
+                              ),
+                              const SizedBox(height: 16),
+                              _EditForm(
+                                user: widget.user,
+                                isSaving: state.isSaving,
+                              ),
+                            ],
+                          ),
+                        ),
+                    ],
                   ),
-                  title: Text(
-                    l10n.deleteAccountTitle,
-                    style: TextStyle(color: theme.colorScheme.error),
+                ),
+                const SizedBox(height: 14),
+                _SectionCard(
+                  child: Column(
+                    children: [
+                      BlocBuilder<ThemeCubit, ThemeMode>(
+                        builder: (context, mode) {
+                          final isDark = switch (mode) {
+                            ThemeMode.dark => true,
+                            ThemeMode.light => false,
+                            ThemeMode.system =>
+                              MediaQuery.platformBrightnessOf(context) ==
+                                  Brightness.dark,
+                          };
+
+                          return _ProfileMenuTile(
+                            key: const ValueKey('profile-dark-mode'),
+                            icon: isDark
+                                ? Icons.dark_mode_rounded
+                                : Icons.light_mode_rounded,
+                            iconColor: scheme.primary,
+                            title: l10n.darkMode,
+                            onTap: () {
+                              context.read<ThemeCubit>().setMode(
+                                    isDark ? ThemeMode.light : ThemeMode.dark,
+                                  );
+                            },
+                            trailing: Switch.adaptive(
+                              value: isDark,
+                              onChanged: (enabled) {
+                                context.read<ThemeCubit>().setMode(
+                                      enabled ? ThemeMode.dark : ThemeMode.light,
+                                    );
+                              },
+                            ),
+                          );
+                        },
+                      ),
+                      _TileDivider(),
+                      _ProfileMenuTile(
+                        key: const ValueKey('profile-settings-tile'),
+                        icon: Icons.tune_rounded,
+                        iconColor: scheme.primary,
+                        title: l10n.settingsTitle,
+                        onTap: () => _showSettings(context),
+                        trailing: Icon(
+                          Icons.chevron_right_rounded,
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
                   ),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () {
-                    Navigator.pop(sheetContext);
-                    _confirmDeletion(context);
-                  },
+                ),
+                const SizedBox(height: 14),
+                _SectionCard(
+                  child: _ProfileMenuTile(
+                    key: const ValueKey('profile-logout-tile'),
+                    icon: Icons.logout_rounded,
+                    iconColor: scheme.error,
+                    iconBackground: scheme.error.withValues(alpha: 0.10),
+                    title: l10n.logout,
+                    titleColor: scheme.error,
+                    onTap: () => _confirmLogout(context),
+                    trailing: Icon(
+                      Icons.chevron_right_rounded,
+                      color: scheme.error.withValues(alpha: 0.7),
+                    ),
+                  ),
                 ),
               ],
             ),
@@ -270,7 +232,93 @@ class _ProfileBodyState extends State<_ProfileBody> {
     );
   }
 
-  // Logout confirmation
+  void _showSettings(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      builder: (sheetContext) {
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Padding(
+                  padding: const EdgeInsetsDirectional.fromSTEB(4, 0, 4, 12),
+                  child: Text(
+                    l10n.settingsTitle,
+                    style: theme.textTheme.titleLarge?.copyWith(
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+                _SectionCard(
+                  margin: EdgeInsets.zero,
+                  child: Column(
+                    children: [
+                      _ProfileMenuTile(
+                        key: const ValueKey('profile-reviews-tile'),
+                        icon: AppIcons.rate_review_rounded,
+                        iconColor: theme.colorScheme.primary,
+                        title: l10n.myReviewsTitle,
+                        onTap: () {
+                          Navigator.pop(sheetContext);
+                          context.push('/profile/reviews');
+                        },
+                        trailing: Icon(
+                          Icons.chevron_right_rounded,
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                      _TileDivider(),
+                      _ProfileMenuTile(
+                        key: const ValueKey('profile-password-tile'),
+                        icon: AppIcons.lock_reset_rounded,
+                        iconColor: theme.colorScheme.primary,
+                        title: l10n.changePasswordTitle,
+                        onTap: () {
+                          Navigator.pop(sheetContext);
+                          context.push('/profile/password');
+                        },
+                        trailing: Icon(
+                          Icons.chevron_right_rounded,
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                      _TileDivider(),
+                      _ProfileMenuTile(
+                        key: const ValueKey('profile-delete-tile'),
+                        icon: AppIcons.delete_outline_rounded,
+                        iconColor: theme.colorScheme.error,
+                        iconBackground:
+                            theme.colorScheme.error.withValues(alpha: 0.10),
+                        title: l10n.deleteAccountTitle,
+                        titleColor: theme.colorScheme.error,
+                        onTap: () {
+                          Navigator.pop(sheetContext);
+                          _confirmDeletion(context);
+                        },
+                        trailing: Icon(
+                          Icons.chevron_right_rounded,
+                          color: theme.colorScheme.error.withValues(alpha: 0.7),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
   Future<void> _confirmLogout(BuildContext context) async {
     final l10n = AppLocalizations.of(context);
     final confirmed = await showDialog<bool>(
@@ -318,7 +366,6 @@ class _ProfileBodyState extends State<_ProfileBody> {
     router.go('/');
   }
 
-  // Delete account
   Future<void> _confirmDeletion(BuildContext context) async {
     final cubit = context.read<ProfileCubit>();
     final navigator = Navigator.of(context);
@@ -355,45 +402,51 @@ class _ProfileHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final cubit = context.read<ProfileCubit>();
+    final scheme = theme.colorScheme;
     final l10n = AppLocalizations.of(context);
+    final cubit = context.read<ProfileCubit>();
+    final contact = user.contact;
 
-    // The band sits behind the picture; the column below sets the height, so a
-    // large text scale grows the header instead of overflowing a fixed box.
-    return Stack(
-      clipBehavior: Clip.none,
-      children: [
-        PositionedDirectional(
-          start: 0,
-          end: 0,
-          top: 0,
-          height: 340,
-          child: ColoredBox(
-            color: theme.brightness == Brightness.dark
-                ? const Color(0xFF3B3568)
-                : const Color(0xFFCAC5FA),
-          ),
+    return Container(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(28),
+        gradient: LinearGradient(
+          begin: AlignmentDirectional.topStart,
+          end: AlignmentDirectional.bottomEnd,
+          colors: [
+            scheme.primary.withValues(alpha: 0.14),
+            scheme.primary.withValues(alpha: 0.04),
+            scheme.surface,
+          ],
+          stops: const [0.0, 0.55, 1.0],
         ),
-        Column(
+        border: Border.all(
+          color: scheme.outlineVariant.withValues(alpha: 0.6),
+        ),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 24, 20, 20),
+        child: Column(
           children: [
-            const SizedBox(height: 219),
-
-            // Avatar and its camera badge
             Stack(
               alignment: Alignment.center,
               children: [
                 Container(
-                  width: 188,
-                  height: 188,
+                  width: 124,
+                  height: 124,
                   padding: const EdgeInsets.all(4),
                   decoration: BoxDecoration(
-                    color: theme.colorScheme.surface,
                     shape: BoxShape.circle,
+                    color: scheme.surface,
+                    border: Border.all(
+                      color: scheme.primary.withValues(alpha: 0.18),
+                      width: 1.5,
+                    ),
                     boxShadow: [
                       BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.16),
-                        blurRadius: 12,
-                        offset: const Offset(0, 5),
+                        color: scheme.primary.withValues(alpha: 0.12),
+                        blurRadius: 24,
+                        offset: const Offset(0, 10),
                       ),
                     ],
                   ),
@@ -402,28 +455,28 @@ class _ProfileHeader extends StatelessWidget {
                         ? _defaultAvatar(theme)
                         : Image.network(
                             user.avatar!,
-                            width: 180,
-                            height: 180,
                             fit: BoxFit.cover,
                             errorBuilder: (_, _, _) => _defaultAvatar(theme),
                           ),
                   ),
                 ),
-
                 if (isBusy)
-                  const SizedBox(
-                    width: 188,
-                    height: 188,
-                    child: Center(child: CircularProgressIndicator()),
+                  Container(
+                    width: 124,
+                    height: 124,
+                    decoration: BoxDecoration(
+                      color: scheme.surface.withValues(alpha: 0.55),
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Center(child: CircularProgressIndicator()),
                   ),
-
-                // Change photo button
                 PositionedDirectional(
-                  bottom: 5,
-                  end: 5,
+                  bottom: 2,
+                  end: 2,
                   child: Material(
-                    color: theme.colorScheme.primary,
+                    color: scheme.primary,
                     shape: const CircleBorder(),
+                    elevation: 2,
                     child: InkWell(
                       key: const ValueKey('profile-change-photo'),
                       customBorder: const CircleBorder(),
@@ -440,7 +493,7 @@ class _ProfileHeader extends StatelessWidget {
                         child: Icon(
                           Icons.camera_alt_outlined,
                           color: Colors.white,
-                          size: 21,
+                          size: 20,
                         ),
                       ),
                     ),
@@ -448,48 +501,99 @@ class _ProfileHeader extends StatelessWidget {
                 ),
               ],
             ),
-
-            const SizedBox(height: 20),
-
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 24),
-              child: Text(
-                user.fullName,
-                textAlign: TextAlign.center,
-                style: theme.textTheme.headlineMedium?.copyWith(
-                  fontWeight: FontWeight.w700,
-                  color: theme.colorScheme.onSurface,
-                ),
+            const SizedBox(height: 18),
+            Text(
+              user.fullName,
+              textAlign: TextAlign.center,
+              style: theme.textTheme.headlineSmall?.copyWith(
+                fontWeight: FontWeight.w800,
+                color: scheme.onSurface,
               ),
             ),
-
-            const SizedBox(height: 8),
-
-            if (user.avatar != null)
-              TextButton(
+            if (contact.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                decoration: BoxDecoration(
+                  color: scheme.surface.withValues(alpha: 0.8),
+                  borderRadius: BorderRadius.circular(999),
+                  border: Border.all(
+                    color: scheme.outlineVariant.withValues(alpha: 0.6),
+                  ),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      contact.contains('@')
+                          ? AppIcons.alternate_email_rounded
+                          : AppIcons.phone_outlined,
+                      size: 16,
+                      color: scheme.onSurfaceVariant,
+                    ),
+                    const SizedBox(width: 8),
+                    Flexible(
+                      child: Text(
+                        contact,
+                        textDirection: TextDirection.ltr,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: scheme.onSurfaceVariant,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+            if (user.avatar != null) ...[
+              const SizedBox(height: 8),
+              TextButton.icon(
                 key: const ValueKey('profile-remove-photo'),
                 onPressed: isBusy
                     ? null
                     : () {
                         _run(context, cubit.removeAvatar());
                       },
-                child: Text(l10n.removePhoto),
+                icon: Icon(
+                  AppIcons.delete_outline_rounded,
+                  size: 18,
+                  color: scheme.error,
+                ),
+                label: Text(
+                  l10n.removePhoto,
+                  style: TextStyle(color: scheme.error),
+                ),
               ),
-
-            const SizedBox(height: 12),
+            ],
           ],
         ),
-      ],
+      ),
     );
   }
 
   Widget _defaultAvatar(ThemeData theme) {
-    return ColoredBox(
-      color: theme.colorScheme.primaryContainer,
-      child: Icon(
-        AppIcons.person_rounded,
-        size: 85,
-        color: theme.colorScheme.onPrimaryContainer,
+    final scheme = theme.colorScheme;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            scheme.primaryContainer,
+            scheme.primary.withValues(alpha: 0.18),
+          ],
+        ),
+      ),
+      child: Center(
+        child: Icon(
+          AppIcons.person_rounded,
+          size: 56,
+          color: scheme.primary,
+        ),
       ),
     );
   }
@@ -508,100 +612,125 @@ class _ProfileHeader extends StatelessWidget {
 }
 
 // -----------------------------------------------------------------------------
-// CONTACT ROW
+// SHARED UI
 // -----------------------------------------------------------------------------
 
-class _ContactRow extends StatelessWidget {
-  const _ContactRow({required this.label, required this.value});
+class _SectionCard extends StatelessWidget {
+  const _SectionCard({required this.child, this.margin});
 
-  final String label;
-  final String value;
+  final Widget child;
+  final EdgeInsetsGeometry? margin;
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        Text(
-          label,
-          style: theme.textTheme.titleMedium?.copyWith(
-            color: theme.colorScheme.onSurfaceVariant,
-          ),
+    final scheme = Theme.of(context).colorScheme;
+    return Container(
+      margin: margin,
+      decoration: BoxDecoration(
+        color: scheme.surface,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(
+          color: scheme.outlineVariant.withValues(alpha: 0.65),
         ),
-        const SizedBox(width: 12),
-        Flexible(
-          child: Text(
-            value,
-            textAlign: TextAlign.end,
-            style: theme.textTheme.titleMedium?.copyWith(
-              fontWeight: FontWeight.w500,
-            ),
-          ),
-        ),
-      ],
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(20),
+        child: child,
+      ),
     );
   }
 }
 
-// -----------------------------------------------------------------------------
-// PROFILE MENU ITEM
-// -----------------------------------------------------------------------------
+class _TileDivider extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Divider(
+      height: 1,
+      indent: 68,
+      endIndent: 16,
+      color: scheme.outlineVariant.withValues(alpha: 0.55),
+    );
+  }
+}
 
-class _ProfileMenuItem extends StatelessWidget {
-  const _ProfileMenuItem({
+class _ProfileMenuTile extends StatelessWidget {
+  const _ProfileMenuTile({
     super.key,
     required this.icon,
     required this.title,
+    this.subtitle,
     this.trailing,
     this.onTap,
-    this.showDivider = true,
+    this.iconColor,
+    this.iconBackground,
+    this.titleColor,
   });
 
   final IconData icon;
   final String title;
+  final String? subtitle;
   final Widget? trailing;
   final VoidCallback? onTap;
-  final bool showDivider;
+  final Color? iconColor;
+  final Color? iconBackground;
+  final Color? titleColor;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final resolvedIconColor = iconColor ?? scheme.primary;
+    final resolvedIconBg =
+        iconBackground ?? resolvedIconColor.withValues(alpha: 0.10);
 
-    return Column(
-      children: [
-        SizedBox(
-          height: 124,
-          child: InkWell(
-            onTap: onTap,
-            child: Row(
-              children: [
-                Icon(icon, size: 30, color: theme.colorScheme.onSurface),
-
-                const SizedBox(width: 28),
-
-                Expanded(
-                  child: Text(
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        child: Row(
+          children: [
+            Container(
+              width: 42,
+              height: 42,
+              decoration: BoxDecoration(
+                color: resolvedIconBg,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Icon(icon, size: 22, color: resolvedIconColor),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
                     title,
-                    style: theme.textTheme.titleLarge?.copyWith(
-                      fontWeight: FontWeight.w400,
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w700,
+                      color: titleColor ?? scheme.onSurface,
                     ),
                   ),
-                ),
-
-                ?trailing,
-              ],
+                  if (subtitle != null) ...[
+                    const SizedBox(height: 3),
+                    Text(
+                      subtitle!,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                        height: 1.3,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
             ),
-          ),
+            if (trailing != null) ...[
+              const SizedBox(width: 12),
+              trailing!,
+            ],
+          ],
         ),
-        if (showDivider)
-          Divider(
-            height: 1,
-            thickness: 1,
-            color: theme.dividerColor.withValues(alpha: 0.35),
-          ),
-      ],
+      ),
     );
   }
 }
@@ -658,6 +787,7 @@ class _EditFormState extends State<_EditForm> {
           ),
         )
         .then((message) {
+          if (!mounted) return;
           messenger
             ..hideCurrentSnackBar()
             ..showSnackBar(
@@ -669,6 +799,7 @@ class _EditFormState extends State<_EditForm> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
 
     return Form(
       key: _formKey,
@@ -679,62 +810,66 @@ class _EditFormState extends State<_EditForm> {
             key: const ValueKey('profile-name'),
             controller: _fullName,
             label: l10n.fullNameLabel,
+            prefixIcon: Icons.person_outline_rounded,
             validator: (value) {
               return value == null || value.trim().isEmpty
                   ? l10n.fieldRequired
                   : null;
             },
           ),
-
           const SizedBox(height: 12),
-
           AuthTextField(
             key: const ValueKey('profile-address'),
             controller: _address,
             label: l10n.addressLabel,
+            prefixIcon: AppIcons.location_on_outlined,
           ),
-
-          const SizedBox(height: 16),
-
-          Text(l10n.genderLabel, style: Theme.of(context).textTheme.labelLarge),
-
-          const SizedBox(height: 8),
-
-          SegmentedButton<AuthGender>(
-            key: const ValueKey('profile-gender'),
-            segments: [
-              ButtonSegment(
-                value: AuthGender.male,
-                label: Text(l10n.genderMale),
-              ),
-              ButtonSegment(
-                value: AuthGender.female,
-                label: Text(l10n.genderFemale),
-              ),
-            ],
-            selected: _gender == null ? {} : {_gender!},
-            emptySelectionAllowed: true,
-            showSelectedIcon: false,
-            onSelectionChanged: (selection) {
-              if (selection.isEmpty) return;
-
-              setState(() {
-                _gender = selection.first;
-              });
-            },
+          const SizedBox(height: 18),
+          Text(
+            l10n.genderLabel,
+            style: theme.textTheme.labelLarge?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
           ),
-
+          const SizedBox(height: 10),
+          SizedBox(
+            width: double.infinity,
+            child: SegmentedButton<AuthGender>(
+              key: const ValueKey('profile-gender'),
+              segments: [
+                ButtonSegment<AuthGender>(
+                  value: AuthGender.male,
+                  icon: const Icon(Icons.male_rounded),
+                  label: Text(l10n.genderMale),
+                ),
+                ButtonSegment<AuthGender>(
+                  value: AuthGender.female,
+                  icon: const Icon(Icons.female_rounded),
+                  label: Text(l10n.genderFemale),
+                ),
+              ],
+              selected: _gender == null ? <AuthGender>{} : <AuthGender>{_gender!},
+              emptySelectionAllowed: true,
+              showSelectedIcon: false,
+              onSelectionChanged: (selection) {
+                if (selection.isEmpty) return;
+                setState(() {
+                  _gender = selection.first;
+                });
+              },
+            ),
+          ),
           const SizedBox(height: 20),
-
-          FilledButton(
+          FilledButton.icon(
             key: const ValueKey('profile-save'),
             onPressed: widget.isSaving ? null : _save,
-            child: widget.isSaving
+            icon: widget.isSaving
                 ? const SizedBox.square(
                     dimension: 18,
                     child: CircularProgressIndicator(strokeWidth: 2),
                   )
-                : Text(l10n.saveChanges),
+                : const Icon(Icons.check_rounded),
+            label: Text(l10n.saveChanges),
           ),
         ],
       ),
@@ -805,17 +940,31 @@ class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
 
     return AlertDialog(
+      icon: Container(
+        width: 56,
+        height: 56,
+        decoration: BoxDecoration(
+          color: scheme.error.withValues(alpha: 0.10),
+          shape: BoxShape.circle,
+        ),
+        child: Icon(AppIcons.delete_outline_rounded, color: scheme.error),
+      ),
       title: Text(l10n.deleteAccountTitle),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(l10n.deleteAccountWarning),
-
-          const SizedBox(height: 12),
-
+          Text(
+            l10n.deleteAccountWarning,
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: scheme.onSurfaceVariant,
+              height: 1.45,
+            ),
+          ),
+          const SizedBox(height: 16),
           TextField(
             key: const ValueKey('delete-account-password'),
             controller: _password,
@@ -823,7 +972,7 @@ class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
             enabled: !_isWorking,
             decoration: InputDecoration(
               labelText: l10n.passwordLabel,
-              isDense: true,
+              prefixIcon: const Icon(AppIcons.lock_outline_rounded),
             ),
           ),
         ],
@@ -834,17 +983,20 @@ class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
           onPressed: _isWorking ? null : () => Navigator.of(context).pop(),
           child: Text(l10n.cancel),
         ),
-
         FilledButton(
           key: const ValueKey('delete-account-confirm'),
           onPressed: _isWorking || _password.text.isEmpty ? null : _confirm,
           style: FilledButton.styleFrom(
-            backgroundColor: theme.colorScheme.error,
+            backgroundColor: scheme.error,
+            foregroundColor: scheme.onError,
           ),
           child: _isWorking
               ? const SizedBox.square(
                   dimension: 18,
-                  child: CircularProgressIndicator(strokeWidth: 2),
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: Colors.white,
+                  ),
                 )
               : Text(l10n.deleteAccountTitle),
         ),
@@ -865,13 +1017,38 @@ class _ProfileMessage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(message),
-          if (action != null) ...[const SizedBox(height: 12), action!],
-        ],
+      child: Padding(
+        padding: const EdgeInsets.all(32),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 88,
+              height: 88,
+              decoration: BoxDecoration(
+                color: scheme.primary.withValues(alpha: 0.08),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(
+                AppIcons.error_outline_rounded,
+                size: 40,
+                color: scheme.primary,
+              ),
+            ),
+            const SizedBox(height: 16),
+            Text(
+              message,
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                    color: scheme.onSurfaceVariant,
+                    height: 1.5,
+                  ),
+            ),
+            if (action != null) ...[const SizedBox(height: 20), action!],
+          ],
+        ),
       ),
     );
   }
