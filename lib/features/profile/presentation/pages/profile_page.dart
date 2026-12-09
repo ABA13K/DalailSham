@@ -107,7 +107,10 @@ class _ProfileBodyState extends State<_ProfileBody> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                _ProfileHeader(user: widget.user, isBusy: state.isEditingAvatar),
+                _ProfileHeader(
+                  user: widget.user,
+                  isBusy: state.isEditingAvatar,
+                ),
                 const SizedBox(height: 18),
                 _SectionCard(
                   child: Column(
@@ -179,15 +182,15 @@ class _ProfileBodyState extends State<_ProfileBody> {
                             title: l10n.darkMode,
                             onTap: () {
                               context.read<ThemeCubit>().setMode(
-                                    isDark ? ThemeMode.light : ThemeMode.dark,
-                                  );
+                                isDark ? ThemeMode.light : ThemeMode.dark,
+                              );
                             },
                             trailing: Switch.adaptive(
                               value: isDark,
                               onChanged: (enabled) {
                                 context.read<ThemeCubit>().setMode(
-                                      enabled ? ThemeMode.dark : ThemeMode.light,
-                                    );
+                                  enabled ? ThemeMode.dark : ThemeMode.light,
+                                );
                               },
                             ),
                           );
@@ -295,8 +298,9 @@ class _ProfileBodyState extends State<_ProfileBody> {
                         key: const ValueKey('profile-delete-tile'),
                         icon: AppIcons.delete_outline_rounded,
                         iconColor: theme.colorScheme.error,
-                        iconBackground:
-                            theme.colorScheme.error.withValues(alpha: 0.10),
+                        iconBackground: theme.colorScheme.error.withValues(
+                          alpha: 0.10,
+                        ),
                         title: l10n.deleteAccountTitle,
                         titleColor: theme.colorScheme.error,
                         onTap: () {
@@ -420,9 +424,7 @@ class _ProfileHeader extends StatelessWidget {
           ],
           stops: const [0.0, 0.55, 1.0],
         ),
-        border: Border.all(
-          color: scheme.outlineVariant.withValues(alpha: 0.6),
-        ),
+        border: Border.all(color: scheme.outlineVariant.withValues(alpha: 0.6)),
       ),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(20, 24, 20, 20),
@@ -513,8 +515,10 @@ class _ProfileHeader extends StatelessWidget {
             if (contact.isNotEmpty) ...[
               const SizedBox(height: 8),
               Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 8,
+                ),
                 decoration: BoxDecoration(
                   color: scheme.surface.withValues(alpha: 0.8),
                   borderRadius: BorderRadius.circular(999),
@@ -589,11 +593,7 @@ class _ProfileHeader extends StatelessWidget {
         ),
       ),
       child: Center(
-        child: Icon(
-          AppIcons.person_rounded,
-          size: 56,
-          color: scheme.primary,
-        ),
+        child: Icon(AppIcons.person_rounded, size: 56, color: scheme.primary),
       ),
     );
   }
@@ -633,10 +633,7 @@ class _SectionCard extends StatelessWidget {
           color: scheme.outlineVariant.withValues(alpha: 0.65),
         ),
       ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(20),
-        child: child,
-      ),
+      child: ClipRRect(borderRadius: BorderRadius.circular(20), child: child),
     );
   }
 }
@@ -724,10 +721,7 @@ class _ProfileMenuTile extends StatelessWidget {
                 ],
               ),
             ),
-            if (trailing != null) ...[
-              const SizedBox(width: 12),
-              trailing!,
-            ],
+            if (trailing != null) ...[const SizedBox(width: 12), trailing!],
           ],
         ),
       ),
@@ -848,7 +842,9 @@ class _EditFormState extends State<_EditForm> {
                   label: Text(l10n.genderFemale),
                 ),
               ],
-              selected: _gender == null ? <AuthGender>{} : <AuthGender>{_gender!},
+              selected: _gender == null
+                  ? <AuthGender>{}
+                  : <AuthGender>{_gender!},
               emptySelectionAllowed: true,
               showSelectedIcon: false,
               onSelectionChanged: (selection) {
@@ -1042,9 +1038,9 @@ class _ProfileMessage extends StatelessWidget {
               message,
               textAlign: TextAlign.center,
               style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                    color: scheme.onSurfaceVariant,
-                    height: 1.5,
-                  ),
+                color: scheme.onSurfaceVariant,
+                height: 1.5,
+              ),
             ),
             if (action != null) ...[const SizedBox(height: 20), action!],
           ],
