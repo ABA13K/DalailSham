@@ -84,18 +84,20 @@ class ServicesRail extends StatelessWidget {
                     ),
                   ),
                 ),
-                const SizedBox(width: 8),
-                GestureDetector(
-                  onTap: onMoreTap,
-                  behavior: HitTestBehavior.opaque,
-                  child: Text(
-                    isArabic ? 'المزيد' : 'More',
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                      fontWeight: FontWeight.w500,
+                if (onMoreTap != null) ...[
+                  const SizedBox(width: 8),
+                  GestureDetector(
+                    onTap: onMoreTap,
+                    behavior: HitTestBehavior.opaque,
+                    child: Text(
+                      isArabic ? 'المزيد' : 'More',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.primary,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                   ),
-                ),
+                ],
               ],
             ),
           ),

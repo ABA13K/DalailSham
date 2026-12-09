@@ -555,30 +555,13 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                       SliverToBoxAdapter(
                         child: Padding(
                           key: _searchKey,
-                          padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+                          padding: const EdgeInsets.fromLTRB(16, 10, 16, 6),
                           child: Row(
                             children: [
-                              Container(
-                                decoration: BoxDecoration(
-                                  color: Theme.of(
-                                    context,
-                                  ).colorScheme.primaryContainer,
-                                  shape: BoxShape.circle,
-                                ),
-                                child: IconButton(
-                                  key: const ValueKey('feed-filters'),
-                                  tooltip: l10n.filtersTitle,
-                                  icon: const Icon(AppIcons.filter_alt_rounded),
-                                  color: Theme.of(
-                                    context,
-                                  ).colorScheme.onPrimaryContainer,
-                                  onPressed: () => context.push('/search'),
-                                ),
-                              ),
-                              const SizedBox(width: 8),
                               Expanded(
                                 child: TextField(
                                   controller: _searchController,
+                                  textInputAction: TextInputAction.search,
                                   decoration: InputDecoration(
                                     hintText: l10n.searchHint,
                                     prefixIcon: const Icon(
@@ -598,6 +581,29 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                                   ),
                                   onChanged: _onSearchChanged,
                                   onSubmitted: _submitSearch,
+                                ),
+                              ),
+                              const SizedBox(width: 10),
+                              Material(
+                                color: Theme.of(context).colorScheme.primary,
+                                borderRadius: BorderRadius.circular(16),
+                                child: IconButton(
+                                  key: const ValueKey('feed-filters'),
+                                  tooltip: l10n.filtersTitle,
+                                  icon: const Icon(AppIcons.filter_alt_rounded),
+                                  color: Theme.of(
+                                    context,
+                                  ).colorScheme.onPrimary,
+                                  onPressed: () => context.push('/search'),
+                                  constraints: const BoxConstraints.tightFor(
+                                    width: 52,
+                                    height: 52,
+                                  ),
+                                  style: IconButton.styleFrom(
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(16),
+                                    ),
+                                  ),
                                 ),
                               ),
                             ],
@@ -627,13 +633,30 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                       SliverToBoxAdapter(
                         child: Padding(
                           key: _feedKey,
-                          padding: const EdgeInsets.fromLTRB(16, 14, 16, 4),
-                          child: Text(
-                            _feedTitle(context, l10n),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: Theme.of(context).textTheme.titleMedium
-                                ?.copyWith(fontWeight: FontWeight.w700),
+                          padding: const EdgeInsets.fromLTRB(16, 18, 16, 10),
+                          child: Row(
+                            children: [
+                              Container(
+                                width: 4,
+                                height: 20,
+                                decoration: BoxDecoration(
+                                  color: Theme.of(context).colorScheme.primary,
+                                  borderRadius: BorderRadius.circular(4),
+                                ),
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Text(
+                                  _feedTitle(context, l10n),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .titleMedium
+                                      ?.copyWith(fontWeight: FontWeight.w800),
+                                ),
+                              ),
+                            ],
                           ),
                         ),
                       ),
@@ -701,25 +724,36 @@ class _LocationNotice extends StatelessWidget {
 
         final colors = Theme.of(context).colorScheme;
         return Container(
-          margin: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-          padding: const EdgeInsetsDirectional.only(start: 12, end: 4),
+          margin: const EdgeInsets.fromLTRB(16, 10, 16, 2),
+          padding: const EdgeInsetsDirectional.fromSTEB(14, 10, 6, 10),
           decoration: BoxDecoration(
-            color: colors.errorContainer,
-            borderRadius: BorderRadius.circular(12),
+            color: colors.errorContainer.withValues(alpha: 0.72),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(
+              color: colors.error.withValues(alpha: 0.12),
+            ),
           ),
           child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(
-                AppIcons.location_off_rounded,
-                size: 18,
-                color: colors.onErrorContainer,
+              Padding(
+                padding: const EdgeInsets.only(top: 2),
+                child: Icon(
+                  AppIcons.location_off_rounded,
+                  size: 20,
+                  color: colors.onErrorContainer,
+                ),
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: 10),
               Expanded(
-                child: Text(
-                  message,
-                  style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                    color: colors.onErrorContainer,
+                child: Padding(
+                  padding: const EdgeInsets.only(top: 2),
+                  child: Text(
+                    message,
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                          color: colors.onErrorContainer,
+                          height: 1.35,
+                        ),
                   ),
                 ),
               ),
@@ -932,21 +966,33 @@ class _ServiceCardShimmer extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.all(12),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const ShimmerBox(width: 76, height: 76, borderRadius: 12),
-          const SizedBox(width: 12),
+          const ShimmerBox(width: 92, height: 92, borderRadius: 16),
+          const SizedBox(width: 14),
           Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const ShimmerBox(height: 16, borderRadius: 6),
-                const SizedBox(height: 8),
-                const FractionallySizedBox(
-                  widthFactor: 0.55,
-                  alignment: AlignmentDirectional.centerStart,
-                  child: ShimmerBox(height: 13, borderRadius: 6),
-                ),
-              ],
+            child: Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const ShimmerBox(height: 16, borderRadius: 6),
+                  const SizedBox(height: 8),
+                  const FractionallySizedBox(
+                    widthFactor: 0.55,
+                    alignment: AlignmentDirectional.centerStart,
+                    child: ShimmerBox(height: 13, borderRadius: 6),
+                  ),
+                  const SizedBox(height: 12),
+                  Row(
+                    children: const [
+                      ShimmerBox(width: 64, height: 24, borderRadius: 8),
+                      SizedBox(width: 8),
+                      ShimmerBox(width: 72, height: 24, borderRadius: 8),
+                    ],
+                  ),
+                ],
+              ),
             ),
           ),
         ],
@@ -964,16 +1010,32 @@ class _EmptyState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     return Center(
       child: Padding(
-        padding: const EdgeInsets.all(24),
+        padding: const EdgeInsets.all(32),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 56, color: Theme.of(context).colorScheme.outline),
-            const SizedBox(height: 12),
-            Text(message, textAlign: TextAlign.center),
-            if (action != null) ...[const SizedBox(height: 16), action!],
+            Container(
+              width: 88,
+              height: 88,
+              decoration: BoxDecoration(
+                color: scheme.primary.withValues(alpha: 0.08),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(icon, size: 40, color: scheme.primary),
+            ),
+            const SizedBox(height: 16),
+            Text(
+              message,
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                    color: scheme.onSurfaceVariant,
+                    height: 1.5,
+                  ),
+            ),
+            if (action != null) ...[const SizedBox(height: 20), action!],
           ],
         ),
       ),

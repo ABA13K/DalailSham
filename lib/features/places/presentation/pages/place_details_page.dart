@@ -82,18 +82,29 @@ class PlaceDetailsPage extends StatelessWidget {
                       onWebsite: () => _openWebsite(context),
                       onChat: () => context.push('/chat', extra: place),
                     ),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: 14),
                     if (hasStory) ...[
                       FilledButton.tonalIcon(
                         style: FilledButton.styleFrom(
-                          minimumSize: const Size.fromHeight(48),
+                          minimumSize: const Size.fromHeight(52),
+                          backgroundColor:
+                              theme.colorScheme.primary.withValues(alpha: 0.08),
+                          foregroundColor: theme.colorScheme.primary,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(16),
+                          ),
+                          side: BorderSide(
+                            color:
+                                theme.colorScheme.primary.withValues(alpha: 0.14),
+                          ),
                         ),
                         onPressed: () => _openStory(context),
                         icon: const Icon(AppIcons.play_circle_fill_rounded),
                         label: Text(l10n.viewStory),
                       ),
+                      const SizedBox(height: 10),
                     ],
-                    const SizedBox(height: 22),
+                    const SizedBox(height: 10),
                     PlaceProfileBody(place: place),
                   ],
                 ),
@@ -354,31 +365,54 @@ class _QuickAction extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     final enabled = onTap != null;
-    final foreground = enabled
-        ? theme.colorScheme.primary
-        : theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.45);
+    final fg = enabled
+        ? scheme.primary
+        : scheme.onSurface.withValues(alpha: 0.38);
+    final bg = enabled
+        ? scheme.primary.withValues(alpha: 0.06)
+        : scheme.onSurface.withValues(alpha: 0.03);
+    final border = enabled
+        ? scheme.primary.withValues(alpha: 0.12)
+        : scheme.outlineVariant.withValues(alpha: 0.45);
 
-    return Card(
-      color: theme.colorScheme.surfaceContainerHighest,
+    return Material(
+      color: bg,
+      borderRadius: BorderRadius.circular(16),
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
+        borderRadius: BorderRadius.circular(16),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 12),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: border),
+          ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(icon, color: foreground),
-              const SizedBox(height: 6),
+              Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(
+                  color: enabled
+                      ? scheme.primary.withValues(alpha: 0.10)
+                      : scheme.onSurface.withValues(alpha: 0.05),
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(icon, color: fg, size: 20),
+              ),
+              const SizedBox(height: 8),
               Text(
                 label,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 textAlign: TextAlign.center,
-                style: theme.textTheme.labelMedium?.copyWith(
-                  color: foreground,
-                  fontWeight: FontWeight.w600,
+                style: theme.textTheme.labelSmall?.copyWith(
+                  color: fg,
+                  fontWeight: FontWeight.w700,
+                  height: 1.2,
                 ),
               ),
             ],

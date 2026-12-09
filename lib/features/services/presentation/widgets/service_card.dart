@@ -22,6 +22,7 @@ class ServiceCard extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
+    final isDark = scheme.brightness == Brightness.dark;
     final imageUrl = service.imageUrl;
     final distance = serviceDistanceLabel(l10n, service);
     final rating = service.rating.toStringAsFixed(1);
@@ -38,26 +39,31 @@ class ServiceCard extends StatelessWidget {
           colors: [scheme.primary, scheme.primaryContainer],
         ),
       ),
-      child: Icon(
-        AppIcons.storefront_rounded,
-        size: 30,
-        color: scheme.onPrimary.withValues(alpha: 0.8),
+      child: Center(
+        child: Icon(
+          AppIcons.storefront_rounded,
+          size: 34,
+          color: scheme.onPrimary.withValues(alpha: 0.9),
+        ),
       ),
     );
 
     final photo = ClipRRect(
-      borderRadius: BorderRadius.circular(14),
-      child: imageUrl == null
-          ? placeholder
-          : Image.network(
-              imageUrl,
-              fit: BoxFit.cover,
-              errorBuilder: (_, _, _) => placeholder,
-              // The card keeps its colour while the photo arrives, so the
-              // picture the hero flies is never a blank square.
-              loadingBuilder: (context, child, progress) =>
-                  progress == null ? child : placeholder,
-            ),
+      borderRadius: BorderRadius.circular(16),
+      child: ColoredBox(
+        color: scheme.surfaceContainerHigh,
+        child: imageUrl == null
+            ? placeholder
+            : Image.network(
+                imageUrl,
+                fit: BoxFit.cover,
+                errorBuilder: (_, _, _) => placeholder,
+                // The card keeps its colour while the photo arrives, so the
+                // picture the hero flies is never a blank square.
+                loadingBuilder: (context, child, progress) =>
+                    progress == null ? child : placeholder,
+              ),
+      ),
     );
 
     return Card(
@@ -72,86 +78,108 @@ class ServiceCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   SizedBox(
-                    width: 76,
-                    height: 76,
+                    width: 92,
+                    height: 92,
                     // The picture flies into the profile cover when the card is
                     // opened; the heart stays on the card.
                     child: tag == null ? photo : Hero(tag: tag, child: photo),
                   ),
-                  const SizedBox(width: 12),
+                  const SizedBox(width: 14),
                   Expanded(
                     // The heart owns the card's corner, so the words stop short
                     // of it instead of running underneath.
                     child: Padding(
-                      padding: const EdgeInsetsDirectional.only(end: 36),
+                      padding: const EdgeInsetsDirectional.only(end: 36, top: 2),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
                             service.name,
                             style: theme.textTheme.titleMedium?.copyWith(
-                              fontWeight: FontWeight.w700,
+                              fontWeight: FontWeight.w800,
+                              height: 1.2,
                             ),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                           ),
-                          const SizedBox(height: 4),
+                          if (grouping != null) ...[
+                            const SizedBox(height: 4),
+                            Text(
+                              grouping,
+                              style: theme.textTheme.bodyMedium?.copyWith(
+                                color: scheme.primary,
+                                fontWeight: FontWeight.w600,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ],
+                          const SizedBox(height: 8),
                           Wrap(
                             spacing: 8,
-                            runSpacing: 4,
+                            runSpacing: 6,
                             crossAxisAlignment: WrapCrossAlignment.center,
                             children: [
-                              if (grouping != null)
-                                Text(
-                                  grouping,
-                                  style: theme.textTheme.bodyMedium?.copyWith(
-                                    color: scheme.primary,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
                               if (service.rating > 0)
                                 Semantics(
                                   label: l10n.ratingSummary(
                                     rating,
                                     service.reviewsCount,
                                   ),
-                                  child: Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      const Icon(
-                                        AppIcons.star_rounded,
-                                        size: 16,
-                                        color: Color(0xFFFFB300),
-                                      ),
-                                      const SizedBox(width: 3),
-                                      Text(
-                                        rating,
-                                        style: theme.textTheme.labelMedium
-                                            ?.copyWith(
-                                              fontWeight: FontWeight.w700,
-                                            ),
-                                      ),
-                                      const SizedBox(width: 4),
-                                      Text(
-                                        '(${service.reviewsCount})',
-                                        style: theme.textTheme.labelSmall
-                                            ?.copyWith(
-                                              color: scheme.onSurfaceVariant,
-                                            ),
-                                      ),
-                                    ],
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 8,
+                                      vertical: 4,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: isDark
+                                          ? const Color(0xFF3A2E12)
+                                          : const Color(0xFFFFF8E1),
+                                      borderRadius: BorderRadius.circular(8),
+                                    ),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        const Icon(
+                                          AppIcons.star_rounded,
+                                          size: 15,
+                                          color: Color(0xFFF59E0B),
+                                        ),
+                                        const SizedBox(width: 4),
+                                        Text(
+                                          rating,
+                                          style: theme.textTheme.labelMedium
+                                              ?.copyWith(
+                                                fontWeight: FontWeight.w700,
+                                                color: isDark
+                                                    ? const Color(0xFFFCD34D)
+                                                    : const Color(0xFF92400E),
+                                              ),
+                                        ),
+                                        const SizedBox(width: 4),
+                                        Text(
+                                          '(${service.reviewsCount})',
+                                          style: theme.textTheme.labelSmall
+                                              ?.copyWith(
+                                                color: isDark
+                                                    ? const Color(0xFFFBBF24)
+                                                    : const Color(0xFFB45309),
+                                              ),
+                                        ),
+                                      ],
+                                    ),
                                   ),
                                 ),
                               if (distance != null)
                                 Container(
                                   padding: const EdgeInsets.symmetric(
                                     horizontal: 8,
-                                    vertical: 3,
+                                    vertical: 4,
                                   ),
                                   decoration: BoxDecoration(
-                                    color: scheme.secondaryContainer,
+                                    color: scheme.primary.withValues(
+                                      alpha: 0.07,
+                                    ),
                                     borderRadius: BorderRadius.circular(8),
                                   ),
                                   child: Row(
@@ -159,17 +187,16 @@ class ServiceCard extends StatelessWidget {
                                     children: [
                                       Icon(
                                         AppIcons.near_me_rounded,
-                                        size: 12,
-                                        color: scheme.onSecondaryContainer,
+                                        size: 13,
+                                        color: scheme.primary,
                                       ),
-                                      const SizedBox(width: 3),
+                                      const SizedBox(width: 4),
                                       Text(
                                         distance,
                                         style: theme.textTheme.labelSmall
                                             ?.copyWith(
-                                              color:
-                                                  scheme.onSecondaryContainer,
-                                              fontWeight: FontWeight.w600,
+                                              color: scheme.primary,
+                                              fontWeight: FontWeight.w700,
                                             ),
                                       ),
                                     ],
@@ -178,14 +205,26 @@ class ServiceCard extends StatelessWidget {
                             ],
                           ),
                           if (service.address != null) ...[
-                            const SizedBox(height: 4),
-                            Text(
-                              service.address!,
-                              style: theme.textTheme.bodySmall?.copyWith(
-                                color: scheme.onSurfaceVariant,
-                              ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
+                            const SizedBox(height: 8),
+                            Row(
+                              children: [
+                                Icon(
+                                  AppIcons.location_on_outlined,
+                                  size: 14,
+                                  color: scheme.onSurfaceVariant,
+                                ),
+                                const SizedBox(width: 4),
+                                Expanded(
+                                  child: Text(
+                                    service.address!,
+                                    style: theme.textTheme.bodySmall?.copyWith(
+                                      color: scheme.onSurfaceVariant,
+                                    ),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                              ],
                             ),
                           ],
                         ],
@@ -197,8 +236,8 @@ class ServiceCard extends StatelessWidget {
             ),
             // The heart sits in the card's corner, clear of the photo.
             PositionedDirectional(
-              top: 0,
-              end: 0,
+              top: 4,
+              end: 2,
               child: FavoriteButton(
                 service: service,
                 color: scheme.outline,

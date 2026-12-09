@@ -59,12 +59,30 @@ class PlaceProfileHero extends StatelessWidget {
               color: Colors.white.withValues(alpha: 0.06),
             ),
           ),
+          // A soft bottom scrim keeps the name and chips readable on any photo
+          // or gradient.
+          const Positioned.fill(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    Color(0x00000000),
+                    Color(0x1A000000),
+                    Color(0x66000000),
+                  ],
+                  stops: [0.35, 0.62, 1.0],
+                ),
+              ),
+            ),
+          ),
           Padding(
             padding: EdgeInsetsDirectional.fromSTEB(
               20,
               kToolbarHeight + MediaQuery.paddingOf(context).top + 8,
               20,
-              20,
+              24,
             ),
             child: Column(
               mainAxisAlignment: MainAxisAlignment.end,
@@ -79,15 +97,20 @@ class PlaceProfileHero extends StatelessWidget {
                     label: l10n.profilePhoto,
                     child: Container(
                       padding: const EdgeInsets.all(3),
-                      decoration: hasStory
-                          ? BoxDecoration(
-                              shape: BoxShape.circle,
-                              border: Border.all(
-                                color: Colors.white.withValues(alpha: 0.9),
-                                width: 2,
-                              ),
-                            )
-                          : null,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: Colors.white.withValues(alpha: hasStory ? 0.95 : 0.45),
+                          width: hasStory ? 2.5 : 1.5,
+                        ),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: 0.18),
+                            blurRadius: 14,
+                            offset: const Offset(0, 6),
+                          ),
+                        ],
+                      ),
                       child: PlaceLogoMark(
                         initial: initial,
                         gradient: gradient,
@@ -96,18 +119,19 @@ class PlaceProfileHero extends StatelessWidget {
                     ),
                   ),
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 16),
                 Text(
                   name,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: theme.textTheme.headlineSmall?.copyWith(
                     color: Colors.white,
-                    fontWeight: FontWeight.w700,
-                    height: 1.2,
+                    fontWeight: FontWeight.w800,
+                    height: 1.15,
+                    letterSpacing: -0.2,
                   ),
                 ),
-                const SizedBox(height: 10),
+                const SizedBox(height: 12),
                 Wrap(
                   spacing: 8,
                   runSpacing: 8,
@@ -144,27 +168,27 @@ class _ProfileChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.16),
+        color: Colors.white.withValues(alpha: 0.18),
         borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.22)),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.28)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           if (icon != null) ...[
             Icon(icon, size: 14, color: Colors.white),
-            const SizedBox(width: 5),
+            const SizedBox(width: 6),
           ],
           Flexible(
             child: Text(
               label,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: theme.textTheme.labelSmall?.copyWith(
+              style: theme.textTheme.labelMedium?.copyWith(
                 color: Colors.white,
-                fontWeight: FontWeight.w600,
+                fontWeight: FontWeight.w700,
               ),
             ),
           ),
@@ -183,18 +207,30 @@ class _StatusChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    final (label, dotColor) = switch (status) {
-      OpeningStatus.open => (l10n.statusOpenNow, const Color(0xFF69F0AE)),
-      OpeningStatus.open24 => (l10n.statusOpen24, const Color(0xFF69F0AE)),
-      OpeningStatus.closed => (l10n.statusClosed, const Color(0xFFFF8A80)),
+    final (label, dotColor, bgColor) = switch (status) {
+      OpeningStatus.open => (
+          l10n.statusOpenNow,
+          const Color(0xFF6EE7A8),
+          const Color(0xFF1B8F5A),
+        ),
+      OpeningStatus.open24 => (
+          l10n.statusOpen24,
+          const Color(0xFF6EE7A8),
+          const Color(0xFF1B8F5A),
+        ),
+      OpeningStatus.closed => (
+          l10n.statusClosed,
+          const Color(0xFFFFA8A0),
+          const Color(0xFFB84A42),
+        ),
     };
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.16),
+        color: bgColor.withValues(alpha: 0.35),
         borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.22)),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.28)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -202,14 +238,23 @@ class _StatusChip extends StatelessWidget {
           Container(
             width: 8,
             height: 8,
-            decoration: BoxDecoration(color: dotColor, shape: BoxShape.circle),
+            decoration: BoxDecoration(
+              color: dotColor,
+              shape: BoxShape.circle,
+              boxShadow: [
+                BoxShadow(
+                  color: dotColor.withValues(alpha: 0.6),
+                  blurRadius: 6,
+                ),
+              ],
+            ),
           ),
           const SizedBox(width: 6),
           Text(
             label,
-            style: theme.textTheme.labelSmall?.copyWith(
+            style: theme.textTheme.labelMedium?.copyWith(
               color: Colors.white,
-              fontWeight: FontWeight.w600,
+              fontWeight: FontWeight.w700,
             ),
           ),
         ],

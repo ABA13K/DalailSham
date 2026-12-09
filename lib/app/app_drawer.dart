@@ -49,7 +49,6 @@ class AppDrawer extends StatelessWidget {
           children: [
             // The logo stays at the top while the rows below scroll.
             _DrawerHeader(title: l10n.appTitle, tagline: l10n.appTagline),
-            const Divider(height: 1),
             Expanded(
               child: ListView(
                 padding: EdgeInsets.zero,
@@ -220,22 +219,54 @@ class _DrawerHeader extends StatelessWidget {
 
     return Container(
       width: double.infinity,
-      padding: const EdgeInsetsDirectional.fromSTEB(24, 20, 24, 16),
+      padding: const EdgeInsetsDirectional.fromSTEB(24, 28, 24, 20),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: AlignmentDirectional.topStart,
+          end: AlignmentDirectional.bottomEnd,
+          colors: [
+            scheme.primary.withValues(alpha: 0.08),
+            scheme.primary.withValues(alpha: 0.02),
+          ],
+        ),
+        border: Border(
+          bottom: BorderSide(
+            color: scheme.outlineVariant.withValues(alpha: 0.5),
+          ),
+        ),
+      ),
       child: Column(
         children: [
-          Image.asset(
-            'assets/images/Logo.png',
-            width: 80,
-            height: 80,
-            fit: BoxFit.contain,
+          Container(
+            width: 84,
+            height: 84,
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              shape: BoxShape.circle,
+              boxShadow: [
+                BoxShadow(
+                  color: scheme.primary.withValues(alpha: 0.10),
+                  blurRadius: 20,
+                  offset: const Offset(0, 8),
+                ),
+              ],
+              border: Border.all(
+                color: scheme.outlineVariant.withValues(alpha: 0.5),
+              ),
+            ),
+            child: Image.asset(
+              'assets/images/Logo.png',
+              fit: BoxFit.contain,
+            ),
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 14),
           Text(
             title,
             textAlign: TextAlign.center,
             style: textTheme.titleLarge?.copyWith(
               color: scheme.onSurface,
-              fontWeight: FontWeight.w700,
+              fontWeight: FontWeight.w800,
             ),
           ),
           const SizedBox(height: 4),

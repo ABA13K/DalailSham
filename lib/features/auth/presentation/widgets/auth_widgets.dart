@@ -85,7 +85,6 @@ class _AuthTextFieldState extends State<AuthTextField> {
                     onPressed: () => setState(() => _hidden = !_hidden),
                   )
                 : null),
-        border: const OutlineInputBorder(),
       ),
     );
   }
