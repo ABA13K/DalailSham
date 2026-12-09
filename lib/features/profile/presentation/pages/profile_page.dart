@@ -103,26 +103,62 @@ class _ProfileBodyState extends State<_ProfileBody> {
         return SingleChildScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                _PageHeader(title: l10n.accountTitle),
+                const SizedBox(height: 14),
                 _ProfileHeader(
                   user: widget.user,
                   isBusy: state.isEditingAvatar,
                 ),
-                const SizedBox(height: 18),
+                const SizedBox(height: 20),
+                _SectionTitle(title: l10n.profileDetailsTitle),
+                const SizedBox(height: 10),
                 _SectionCard(
                   child: Column(
                     children: [
+                      _InfoRow(
+                        icon: Icons.person_outline_rounded,
+                        label: l10n.fullNameLabel,
+                        value: widget.user.fullName,
+                      ),
+                      _TileDivider(),
+                      _InfoRow(
+                        icon: widget.user.mobile != null
+                            ? AppIcons.phone_outlined
+                            : AppIcons.alternate_email_rounded,
+                        label: widget.user.mobile != null
+                            ? l10n.labelPhone
+                            : l10n.labelEmail,
+                        value: widget.user.contact,
+                        valueDirection: TextDirection.ltr,
+                      ),
+                      if (widget.user.address != null &&
+                          widget.user.address!.trim().isNotEmpty) ...[
+                        _TileDivider(),
+                        _InfoRow(
+                          icon: AppIcons.location_on_outlined,
+                          label: l10n.labelAddress,
+                          value: widget.user.address!,
+                        ),
+                      ],
+                      if (widget.user.gender != null &&
+                          widget.user.gender!.trim().isNotEmpty) ...[
+                        _TileDivider(),
+                        _InfoRow(
+                          icon: Icons.wc_rounded,
+                          label: l10n.genderLabel,
+                          value: _genderLabel(l10n, widget.user.gender),
+                        ),
+                      ],
+                      _TileDivider(),
                       _ProfileMenuTile(
                         key: const ValueKey('profile-details-tile'),
-                        icon: Icons.person_outline_rounded,
+                        icon: Icons.edit_outlined,
                         iconColor: scheme.primary,
                         title: l10n.profileDetailsTitle,
-                        subtitle: widget.user.contact.isEmpty
-                            ? null
-                            : widget.user.contact,
                         onTap: () {
                           setState(() {
                             _showProfileDetails = !_showProfileDetails;
@@ -159,7 +195,9 @@ class _ProfileBodyState extends State<_ProfileBody> {
                     ],
                   ),
                 ),
-                const SizedBox(height: 14),
+                const SizedBox(height: 20),
+                _SectionTitle(title: l10n.settingsTitle),
+                const SizedBox(height: 10),
                 _SectionCard(
                   child: Column(
                     children: [
@@ -211,7 +249,7 @@ class _ProfileBodyState extends State<_ProfileBody> {
                     ],
                   ),
                 ),
-                const SizedBox(height: 14),
+                const SizedBox(height: 20),
                 _SectionCard(
                   child: _ProfileMenuTile(
                     key: const ValueKey('profile-logout-tile'),
@@ -233,6 +271,15 @@ class _ProfileBodyState extends State<_ProfileBody> {
         );
       },
     );
+  }
+
+  static String _genderLabel(AppLocalizations l10n, String? raw) {
+    final gender = AuthGender.fromWire(raw);
+    return switch (gender) {
+      AuthGender.male => l10n.genderMale,
+      AuthGender.female => l10n.genderFemale,
+      null => raw ?? '',
+    };
   }
 
   void _showSettings(BuildContext context) {
@@ -394,6 +441,53 @@ class _ProfileBodyState extends State<_ProfileBody> {
 }
 
 // -----------------------------------------------------------------------------
+// PAGE HEADER / SECTION TITLE
+// -----------------------------------------------------------------------------
+
+class _PageHeader extends StatelessWidget {
+  const _PageHeader({required this.title});
+
+  final String title;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsetsDirectional.only(start: 4, top: 6, bottom: 2),
+      child: Text(
+        title,
+        style: theme.textTheme.headlineSmall?.copyWith(
+          fontWeight: FontWeight.w800,
+          color: theme.colorScheme.onSurface,
+        ),
+      ),
+    );
+  }
+}
+
+class _SectionTitle extends StatelessWidget {
+  const _SectionTitle({required this.title});
+
+  final String title;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsetsDirectional.only(start: 4),
+      child: Text(
+        title,
+        style: theme.textTheme.titleSmall?.copyWith(
+          fontWeight: FontWeight.w800,
+          color: theme.colorScheme.onSurface,
+          letterSpacing: 0.2,
+        ),
+      ),
+    );
+  }
+}
+
+// -----------------------------------------------------------------------------
 // PROFILE HEADER
 // -----------------------------------------------------------------------------
 
@@ -410,171 +504,216 @@ class _ProfileHeader extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final cubit = context.read<ProfileCubit>();
     final contact = user.contact;
+    final avatarRadius = 58.0;
 
     return Container(
       decoration: BoxDecoration(
+        color: scheme.surface,
         borderRadius: BorderRadius.circular(28),
-        gradient: LinearGradient(
-          begin: AlignmentDirectional.topStart,
-          end: AlignmentDirectional.bottomEnd,
-          colors: [
-            scheme.primary.withValues(alpha: 0.14),
-            scheme.primary.withValues(alpha: 0.04),
-            scheme.surface,
-          ],
-          stops: const [0.0, 0.55, 1.0],
+        border: Border.all(
+          color: scheme.outlineVariant.withValues(alpha: 0.65),
         ),
-        border: Border.all(color: scheme.outlineVariant.withValues(alpha: 0.6)),
+        boxShadow: [
+          BoxShadow(
+            color: scheme.primary.withValues(alpha: 0.06),
+            blurRadius: 24,
+            offset: const Offset(0, 10),
+          ),
+        ],
       ),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 24, 20, 20),
-        child: Column(
-          children: [
-            Stack(
-              alignment: Alignment.center,
-              children: [
-                Container(
-                  width: 124,
-                  height: 124,
-                  padding: const EdgeInsets.all(4),
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: scheme.surface,
-                    border: Border.all(
-                      color: scheme.primary.withValues(alpha: 0.18),
-                      width: 1.5,
-                    ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: scheme.primary.withValues(alpha: 0.12),
-                        blurRadius: 24,
-                        offset: const Offset(0, 10),
-                      ),
-                    ],
-                  ),
-                  child: ClipOval(
-                    child: user.avatar == null
-                        ? _defaultAvatar(theme)
-                        : Image.network(
-                            user.avatar!,
-                            fit: BoxFit.cover,
-                            errorBuilder: (_, _, _) => _defaultAvatar(theme),
-                          ),
-                  ),
+      clipBehavior: Clip.antiAlias,
+      child: Stack(
+        children: [
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            height: 112,
+            child: Container(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: AlignmentDirectional.topStart,
+                  end: AlignmentDirectional.bottomEnd,
+                  colors: [
+                    scheme.primary,
+                    Color.lerp(scheme.primary, const Color(0xFF083B8A), 0.55)!,
+                  ],
                 ),
-                if (isBusy)
-                  Container(
-                    width: 124,
-                    height: 124,
-                    decoration: BoxDecoration(
-                      color: scheme.surface.withValues(alpha: 0.55),
-                      shape: BoxShape.circle,
-                    ),
-                    child: const Center(child: CircularProgressIndicator()),
+              ),
+              child: Stack(
+                children: [
+                  PositionedDirectional(
+                    end: -18,
+                    top: -16,
+                    child: _DecorCircle(size: 120, opacity: 0.10),
                   ),
-                PositionedDirectional(
-                  bottom: 2,
-                  end: 2,
-                  child: Material(
-                    color: scheme.primary,
-                    shape: const CircleBorder(),
-                    elevation: 2,
-                    child: InkWell(
-                      key: const ValueKey('profile-change-photo'),
-                      customBorder: const CircleBorder(),
-                      onTap: isBusy
-                          ? null
-                          : () {
-                              _run(
-                                context,
-                                cubit.pickAvatar(l10n.photoPickFailed),
-                              );
-                            },
-                      child: const Padding(
-                        padding: EdgeInsets.all(10),
-                        child: Icon(
-                          Icons.camera_alt_outlined,
-                          color: Colors.white,
-                          size: 20,
+                  PositionedDirectional(
+                    start: 20,
+                    bottom: -30,
+                    child: _DecorCircle(size: 96, opacity: 0.08),
+                  ),
+                  PositionedDirectional(
+                    end: 90,
+                    bottom: 12,
+                    child: _DecorCircle(size: 28, opacity: 0.10),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 54, 20, 20),
+            child: Column(
+              children: [
+                Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    Container(
+                      width: avatarRadius * 2 + 8,
+                      height: avatarRadius * 2 + 8,
+                      padding: const EdgeInsets.all(4),
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: scheme.surface,
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: 0.10),
+                            blurRadius: 18,
+                            offset: const Offset(0, 8),
+                          ),
+                        ],
+                      ),
+                      child: ClipOval(
+                        child: SizedBox(
+                          width: avatarRadius * 2,
+                          height: avatarRadius * 2,
+                          child: user.avatar == null
+                              ? _defaultAvatar(theme)
+                              : Image.network(
+                                  user.avatar!,
+                                  fit: BoxFit.cover,
+                                  errorBuilder: (_, _, _) =>
+                                      _defaultAvatar(theme),
+                                ),
                         ),
                       ),
                     ),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 18),
-            Text(
-              user.fullName,
-              textAlign: TextAlign.center,
-              style: theme.textTheme.headlineSmall?.copyWith(
-                fontWeight: FontWeight.w800,
-                color: scheme.onSurface,
-              ),
-            ),
-            if (contact.isNotEmpty) ...[
-              const SizedBox(height: 8),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 8,
-                ),
-                decoration: BoxDecoration(
-                  color: scheme.surface.withValues(alpha: 0.8),
-                  borderRadius: BorderRadius.circular(999),
-                  border: Border.all(
-                    color: scheme.outlineVariant.withValues(alpha: 0.6),
-                  ),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      contact.contains('@')
-                          ? AppIcons.alternate_email_rounded
-                          : AppIcons.phone_outlined,
-                      size: 16,
-                      color: scheme.onSurfaceVariant,
-                    ),
-                    const SizedBox(width: 8),
-                    Flexible(
-                      child: Text(
-                        contact,
-                        textDirection: TextDirection.ltr,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          color: scheme.onSurfaceVariant,
-                          fontWeight: FontWeight.w600,
+                    if (isBusy)
+                      Container(
+                        width: avatarRadius * 2 + 8,
+                        height: avatarRadius * 2 + 8,
+                        decoration: BoxDecoration(
+                          color: scheme.surface.withValues(alpha: 0.55),
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Center(child: CircularProgressIndicator()),
+                      ),
+                    PositionedDirectional(
+                      bottom: 2,
+                      end: 2,
+                      child: Material(
+                        color: scheme.primary,
+                        shape: const CircleBorder(),
+                        elevation: 2,
+                        shadowColor: scheme.primary.withValues(alpha: 0.35),
+                        child: InkWell(
+                          key: const ValueKey('profile-change-photo'),
+                          customBorder: const CircleBorder(),
+                          onTap: isBusy
+                              ? null
+                              : () {
+                                  _run(
+                                    context,
+                                    cubit.pickAvatar(l10n.photoPickFailed),
+                                  );
+                                },
+                          child: const Padding(
+                            padding: EdgeInsets.all(10),
+                            child: Icon(
+                              Icons.camera_alt_outlined,
+                              color: Colors.white,
+                              size: 20,
+                            ),
+                          ),
                         ),
                       ),
                     ),
                   ],
                 ),
-              ),
-            ],
-            if (user.avatar != null) ...[
-              const SizedBox(height: 8),
-              TextButton.icon(
-                key: const ValueKey('profile-remove-photo'),
-                onPressed: isBusy
-                    ? null
-                    : () {
-                        _run(context, cubit.removeAvatar());
-                      },
-                icon: Icon(
-                  AppIcons.delete_outline_rounded,
-                  size: 18,
-                  color: scheme.error,
+                const SizedBox(height: 16),
+                Text(
+                  user.fullName,
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.headlineSmall?.copyWith(
+                    fontWeight: FontWeight.w800,
+                    color: scheme.onSurface,
+                  ),
                 ),
-                label: Text(
-                  l10n.removePhoto,
-                  style: TextStyle(color: scheme.error),
-                ),
-              ),
-            ],
-          ],
-        ),
+                if (contact.isNotEmpty) ...[
+                  const SizedBox(height: 8),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 7,
+                    ),
+                    decoration: BoxDecoration(
+                      color: scheme.surfaceContainerLow,
+                      borderRadius: BorderRadius.circular(999),
+                      border: Border.all(
+                        color: scheme.outlineVariant.withValues(alpha: 0.6),
+                      ),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          contact.contains('@')
+                              ? AppIcons.alternate_email_rounded
+                              : AppIcons.phone_outlined,
+                          size: 16,
+                          color: scheme.primary,
+                        ),
+                        const SizedBox(width: 8),
+                        Flexible(
+                          child: Text(
+                            contact,
+                            textDirection: TextDirection.ltr,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              color: scheme.onSurfaceVariant,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+                if (user.avatar != null) ...[
+                  const SizedBox(height: 10),
+                  TextButton.icon(
+                    key: const ValueKey('profile-remove-photo'),
+                    onPressed: isBusy
+                        ? null
+                        : () {
+                            _run(context, cubit.removeAvatar());
+                          },
+                    icon: Icon(
+                      AppIcons.delete_outline_rounded,
+                      size: 18,
+                      color: scheme.error,
+                    ),
+                    label: Text(
+                      l10n.removePhoto,
+                      style: TextStyle(color: scheme.error),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -593,7 +732,7 @@ class _ProfileHeader extends StatelessWidget {
         ),
       ),
       child: Center(
-        child: Icon(AppIcons.person_rounded, size: 56, color: scheme.primary),
+        child: Icon(AppIcons.person_rounded, size: 52, color: scheme.primary),
       ),
     );
   }
@@ -608,6 +747,25 @@ class _ProfileHeader extends StatelessWidget {
         ..hideCurrentSnackBar()
         ..showSnackBar(SnackBar(content: Text(message)));
     });
+  }
+}
+
+class _DecorCircle extends StatelessWidget {
+  const _DecorCircle({required this.size, required this.opacity});
+
+  final double size;
+  final double opacity;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: Colors.white.withValues(alpha: opacity),
+      ),
+    );
   }
 }
 
@@ -651,12 +809,75 @@ class _TileDivider extends StatelessWidget {
   }
 }
 
+class _InfoRow extends StatelessWidget {
+  const _InfoRow({
+    required this.icon,
+    required this.label,
+    required this.value,
+    this.valueDirection,
+  });
+
+  final IconData icon;
+  final String label;
+  final String value;
+  final TextDirection? valueDirection;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final displayValue = value.trim().isEmpty ? '—' : value;
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(
+              color: scheme.primary.withValues(alpha: 0.08),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Icon(icon, size: 20, color: scheme.primary),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  label,
+                  style: theme.textTheme.labelMedium?.copyWith(
+                    color: scheme.onSurfaceVariant,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  displayValue,
+                  textDirection: valueDirection,
+                  style: theme.textTheme.bodyLarge?.copyWith(
+                    color: scheme.onSurface,
+                    fontWeight: FontWeight.w600,
+                    height: 1.3,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _ProfileMenuTile extends StatelessWidget {
   const _ProfileMenuTile({
     super.key,
     required this.icon,
     required this.title,
-    this.subtitle,
     this.trailing,
     this.onTap,
     this.iconColor,
@@ -666,7 +887,6 @@ class _ProfileMenuTile extends StatelessWidget {
 
   final IconData icon;
   final String title;
-  final String? subtitle;
   final Widget? trailing;
   final VoidCallback? onTap;
   final Color? iconColor;
@@ -698,27 +918,12 @@ class _ProfileMenuTile extends StatelessWidget {
             ),
             const SizedBox(width: 14),
             Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    style: theme.textTheme.titleSmall?.copyWith(
-                      fontWeight: FontWeight.w700,
-                      color: titleColor ?? scheme.onSurface,
-                    ),
-                  ),
-                  if (subtitle != null) ...[
-                    const SizedBox(height: 3),
-                    Text(
-                      subtitle!,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: scheme.onSurfaceVariant,
-                        height: 1.3,
-                      ),
-                    ),
-                  ],
-                ],
+              child: Text(
+                title,
+                style: theme.textTheme.titleSmall?.copyWith(
+                  fontWeight: FontWeight.w700,
+                  color: titleColor ?? scheme.onSurface,
+                ),
               ),
             ),
             if (trailing != null) ...[const SizedBox(width: 12), trailing!],
