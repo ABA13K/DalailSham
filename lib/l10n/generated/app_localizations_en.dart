@@ -9,7 +9,7 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
-  String get appTitle => 'Dali Alsham';
+  String get appTitle => 'Dalil Dimashq';
 
   @override
   String get appTagline => 'Discover places around you';
@@ -24,7 +24,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get onboardingStart => 'Start exploring';
 
   @override
-  String get onboardingWelcomeTitle => 'Welcome to Dali Alsham';
+  String get onboardingWelcomeTitle => 'Welcome to Dalil Dimashq';
 
   @override
   String get onboardingWelcomeBody =>
@@ -48,7 +48,22 @@ class AppLocalizationsEn extends AppLocalizations {
   String get homeTitle => 'Nearby places';
 
   @override
-  String get searchHint => 'Search places…';
+  String get searchHint => 'Search places';
+
+  @override
+  String get searchTitle => 'Search';
+
+  @override
+  String get searchEmptyHint => 'Try different words or adjust the filters';
+
+  @override
+  String get searchRegionsHint => 'Search regions';
+
+  @override
+  String get searchCategoriesHint => 'Search categories';
+
+  @override
+  String get searchTypesHint => 'Search types';
 
   @override
   String get categoryAll => 'All';
@@ -272,10 +287,28 @@ class AppLocalizationsEn extends AppLocalizations {
   String get chatRoomTitle => 'Chat room';
 
   @override
-  String get chatHint => 'Write a message…';
+  String get chatHint => 'Write a message';
 
   @override
   String get chatSend => 'Send';
+
+  @override
+  String get serviceChatsTitle => 'Service chats';
+
+  @override
+  String get customerChatsTitle => 'Customer chats';
+
+  @override
+  String get serviceChatsIntro => 'The chats readers started with your service';
+
+  @override
+  String get serviceChatEmpty => 'No chats with services yet';
+
+  @override
+  String get serviceChatError => 'Couldn\'t load your chats';
+
+  @override
+  String get chatWithService => 'Chat';
 
   @override
   String get chatEmpty => 'No messages yet — start the conversation.';
@@ -286,6 +319,46 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get chatLocalNotice =>
       'Messages stay on this device only — chat is not connected yet.';
+
+  @override
+  String get chatSpeak => 'Speak';
+
+  @override
+  String get speechUnavailable =>
+      'Speech recognition isn\'t available on this device';
+
+  @override
+  String get speechError => 'Couldn\'t start listening';
+
+  @override
+  String get conversationsTitle => 'Chat';
+
+  @override
+  String get newConversation => 'New chat';
+
+  @override
+  String get conversationsEmpty => 'No conversations yet — start a new chat.';
+
+  @override
+  String get conversationsError =>
+      'Something went wrong while loading your chats';
+
+  @override
+  String get conversationsNeedLogin => 'Sign in to chat with the assistant.';
+
+  @override
+  String get conversationEmpty =>
+      'Start the conversation with the Dalil Dimashq assistant.';
+
+  @override
+  String get deleteConversationTitle => 'Delete chat';
+
+  @override
+  String get deleteConversationBody =>
+      'Delete this conversation? This cannot be undone.';
+
+  @override
+  String get delete => 'Delete';
 
   @override
   String get servicesEmpty => 'No services here yet';
@@ -333,6 +406,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get loginTitle => 'Login';
+
+  @override
+  String get welcomeTitle => 'Welcome to Dalil Dimashq';
+
+  @override
+  String get welcomeBody =>
+      'Sign in to save favorites, rate places and follow what\'s near you.';
 
   @override
   String get registerTitle => 'Create account';
@@ -448,6 +528,31 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get cancel => 'Cancel';
+
+  @override
+  String get vendorTitle => 'Vendor dashboard';
+
+  @override
+  String get vendorServiceIntro =>
+      'Your service details, cover picture and password.';
+
+  @override
+  String get vendorTabService => 'Service';
+
+  @override
+  String get vendorTabContacts => 'Contacts';
+
+  @override
+  String get vendorTabImages => 'Photos';
+
+  @override
+  String get vendorTabProducts => 'Products';
+
+  @override
+  String get vendorTabAmenities => 'Amenities';
+
+  @override
+  String get vendorTabStory => 'Story';
 
   @override
   String get vendorServiceTitle => 'My service';
@@ -649,6 +754,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get searchPrompt => 'Type to search the listed services';
 
   @override
+  String get searchServicesHint => 'Search these services';
+
+  @override
   String get filterCategory => 'Category';
 
   @override
@@ -683,7 +791,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Everything your service sells. A new or edited product waits for an admin before customers see it.';
 
   @override
-  String get productsSearchHint => 'Search products…';
+  String get productsSearchHint => 'Search products';
 
   @override
   String get productsEmpty => 'No products yet';
@@ -909,7 +1017,43 @@ class AppLocalizationsEn extends AppLocalizations {
   String get notificationsTitle => 'Notifications';
 
   @override
+  String get notificationsMarkAllRead => 'Mark all as read';
+
+  @override
+  String get notificationsPermissionOff =>
+      'Notifications are off. Allow them to get updates.';
+
+  @override
+  String get notificationsAllow => 'Allow';
+
+  @override
+  String get notificationsPermissionDenied =>
+      'Notifications are still off. Enable them from Settings.';
+
+  @override
+  String get notificationsMarkedAll => 'All notifications are marked as read';
+
+  @override
+  String get notificationsError =>
+      'Something went wrong while loading notifications';
+
+  @override
   String get navHome => 'Home';
+
+  @override
+  String get scrollToTop => 'Back to top';
+
+  @override
+  String get iconBrowserTitle => 'Icons';
+
+  @override
+  String get iconBrowserSearch => 'Search icons';
+
+  @override
+  String get iconBrowserList => 'List view';
+
+  @override
+  String get iconBrowserGrid => 'Grid view';
 
   @override
   String get navCategories => 'Categories';
@@ -1016,4 +1160,357 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get writeReview => 'Write a review';
+
+  @override
+  String get editYourReview => 'Edit your review';
+
+  @override
+  String get writeReviewTitle => 'Rate this service';
+
+  @override
+  String get editReviewTitle => 'Edit your review';
+
+  @override
+  String get reviewRatingLabel => 'Your rating';
+
+  @override
+  String get reviewRatingRequired => 'Choose a rating';
+
+  @override
+  String get reviewCommentLabel => 'Comment (optional)';
+
+  @override
+  String get submitReview => 'Submit review';
+
+  @override
+  String get editReview => 'Edit review';
+
+  @override
+  String get deleteReview => 'Delete review';
+
+  @override
+  String get deleteReviewQuestion => 'Delete your review?';
+
+  @override
+  String get loginToReview => 'Sign in to write a review';
+
+  @override
+  String get reviewAdded => 'Your review was added.';
+
+  @override
+  String get reviewUpdated => 'Your review was updated.';
+
+  @override
+  String get reviewDeleted => 'Review deleted.';
+
+  @override
+  String get myReviewsTitle => 'My reviews';
+
+  @override
+  String get myReviewsEmpty => 'You haven\'t reviewed any services yet.';
+
+  @override
+  String get myReviewsError =>
+      'Something went wrong while loading your reviews';
+
+  @override
+  String get myReviewsNeedLogin =>
+      'Your reviews need an account. Sign in and try again.';
+
+  @override
+  String get myReviewsOpenService => 'Open service';
+
+  @override
+  String get editReviewAction => 'Edit';
+
+  @override
+  String get deleteReviewAction => 'Delete';
+
+  @override
+  String get sectionNearby => 'Nearby places';
+
+  @override
+  String get nearbyEmpty => 'No nearby places yet';
+
+  @override
+  String get nearbyError => 'Something went wrong while loading nearby places';
+
+  @override
+  String get aboutTitle => 'About us';
+
+  @override
+  String get privacyTitle => 'Privacy policy';
+
+  @override
+  String get termsTitle => 'Terms of service';
+
+  @override
+  String get labelEmail => 'Email';
+
+  @override
+  String get labelMap => 'Map';
+
+  @override
+  String get lastUpdatedLabel => 'Last updated';
+
+  @override
+  String get infoSectionTitle => 'Information';
+
+  @override
+  String get sectionPhones => 'Phone numbers';
+
+  @override
+  String get sectionSocial => 'Social media';
+
+  @override
+  String get tabOverview => 'Overview';
+
+  @override
+  String get tabContact => 'Contact';
+
+  @override
+  String get profileDetailsTitle => 'Profile details';
+
+  @override
+  String get settingsTitle => 'Settings';
+
+  @override
+  String get logoutConfirmBody => 'Are you sure you want to log out?';
+
+  @override
+  String get vendorWorkingHoursTitle => 'Working hours';
+
+  @override
+  String get vendorEventsTitle => 'Damascus week events';
+
+  @override
+  String get vendorEventsIntro => 'Events your service is holding this week.';
+
+  @override
+  String get addEvent => 'Add event';
+
+  @override
+  String get eventStartsAt => 'Starts';
+
+  @override
+  String get eventEndsAt => 'Ends';
+
+  @override
+  String get eventInfoArabicLabel => 'Event details (Arabic)';
+
+  @override
+  String get eventInfoEnglishLabel => 'Event details (English)';
+
+  @override
+  String get eventImageLabel => 'Image link (optional)';
+
+  @override
+  String get eventMaxBookingsLabel => 'Maximum bookings';
+
+  @override
+  String get eventFeaturesTitle => 'Features';
+
+  @override
+  String eventFeatureLabel(int number) {
+    return 'Feature $number';
+  }
+
+  @override
+  String get addEventFeature => 'Add feature';
+
+  @override
+  String get removeEventFeature => 'Remove feature';
+
+  @override
+  String get eventSaved => 'Event created';
+
+  @override
+  String get eventUpdated => 'Event updated';
+
+  @override
+  String get eventDeleted => 'Event deleted';
+
+  @override
+  String get editEvent => 'Edit event';
+
+  @override
+  String get deleteEvent => 'Delete event';
+
+  @override
+  String get eventDeleteQuestion => 'Delete this event?';
+
+  @override
+  String get eventStatusPending => 'Waiting for approval';
+
+  @override
+  String get eventStatusApproved => 'Approved';
+
+  @override
+  String get eventStatusRejected => 'Rejected';
+
+  @override
+  String get eventFilterAll => 'All';
+
+  @override
+  String get eventBookingsTitle => 'Bookings';
+
+  @override
+  String get eventNoBookings => 'No bookings yet';
+
+  @override
+  String eventBookingsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count bookings',
+      one: 'One booking',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String eventSeats(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count seats',
+      one: 'One seat',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String eventRemainingSeats(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count seats left',
+      one: 'One seat left',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get eventError => 'Something went wrong while loading events';
+
+  @override
+  String get weekEventsIntro => 'What is happening in Damascus this week.';
+
+  @override
+  String get bookEvent => 'Book';
+
+  @override
+  String get eventBookingSheetTitle => 'Book your seats';
+
+  @override
+  String get eventNotesLabel => 'Notes (optional)';
+
+  @override
+  String get eventConfirmBooking => 'Confirm booking';
+
+  @override
+  String get eventBookingConfirmed => 'Your booking is confirmed';
+
+  @override
+  String get eventFull => 'No seats left';
+
+  @override
+  String get eventSignInToBook =>
+      'Event bookings need an account. Sign in and try again.';
+
+  @override
+  String get myEventBookingsTitle => 'My event bookings';
+
+  @override
+  String get myEventBookingsEmpty => 'No event bookings yet';
+
+  @override
+  String get bookingStatusConfirmed => 'Confirmed';
+
+  @override
+  String get bookingStatusCancelled => 'Cancelled';
+
+  @override
+  String get eventEndBeforeStart => 'The end must be after the start';
+
+  @override
+  String get eventChooseDate => 'Choose date';
+
+  @override
+  String get eventChooseTime => 'Choose time';
+
+  @override
+  String get pickLocationTitle => 'Service location';
+
+  @override
+  String get pickLocationHint =>
+      'Tap the map to place the pin, then use this location.';
+
+  @override
+  String get pickOnMap => 'Pin on the map';
+
+  @override
+  String get useThisLocation => 'Use this location';
+
+  @override
+  String get myLocation => 'My location';
+
+  @override
+  String get locationReadFailed => 'Couldn\'t read your location';
+
+  @override
+  String get searchOnMap => 'Search for a place';
+
+  @override
+  String get noMapResults => 'No place found';
+
+  @override
+  String get vendorWorkingHoursIntro =>
+      'The days your service opens and the hours it keeps.';
+
+  @override
+  String get hoursOpenNow => 'Open now';
+
+  @override
+  String get hoursClosedNow => 'Closed now';
+
+  @override
+  String get hoursOpen => 'Open';
+
+  @override
+  String get hoursClosed => 'Closed';
+
+  @override
+  String get hoursFrom => 'From';
+
+  @override
+  String get hoursTo => 'To';
+
+  @override
+  String get hoursSaveAll => 'Save all days';
+
+  @override
+  String get hoursApplyAll => 'Apply to all days';
+
+  @override
+  String get hoursApplyAllBody =>
+      'Every day will take the hours of the first open day.';
+
+  @override
+  String get hoursSaved => 'Working hours saved';
+
+  @override
+  String get hoursDaySaved => 'The day was updated';
+
+  @override
+  String get hoursApplied => 'The hours were applied to every day';
+
+  @override
+  String get hoursError => 'Something went wrong while loading working hours';
+
+  @override
+  String get hoursEmpty => 'No working hours yet';
 }

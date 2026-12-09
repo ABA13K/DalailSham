@@ -1,6 +1,7 @@
 import 'package:dali_alsham/core/error/failures.dart';
 import 'package:dali_alsham/core/error/result.dart';
 import 'package:dali_alsham/features/service_profile/data/datasources/service_profile_remote_datasource.dart';
+import 'package:dali_alsham/features/service_profile/domain/entities/my_review.dart';
 import 'package:dali_alsham/features/service_profile/domain/entities/service_detail.dart';
 import 'package:dali_alsham/features/service_profile/domain/entities/service_product.dart';
 import 'package:dali_alsham/features/service_profile/domain/entities/service_review.dart';
@@ -99,6 +100,71 @@ class ServiceProfileRepositoryImpl implements ServiceProfileRepository {
           authenticated: authenticated,
         ),
       );
+    } catch (error) {
+      return FailureResult(failureFromException(error));
+    }
+  }
+
+  @override
+  Future<Result<MyReviewPage>> getMyReviews({
+    required String locale,
+    required int page,
+  }) async {
+    try {
+      return Success(
+        await _remoteDataSource.fetchMyReviews(locale: locale, page: page),
+      );
+    } catch (error) {
+      return FailureResult(failureFromException(error));
+    }
+  }
+
+  @override
+  Future<Result<ServiceReview>> createReview({
+    required String slug,
+    required String locale,
+    required int rating,
+    String? comment,
+  }) async {
+    try {
+      return Success(
+        await _remoteDataSource.createReview(
+          slug: slug,
+          locale: locale,
+          rating: rating,
+          comment: comment,
+        ),
+      );
+    } catch (error) {
+      return FailureResult(failureFromException(error));
+    }
+  }
+
+  @override
+  Future<Result<ServiceReview>> updateReview({
+    required int id,
+    required String locale,
+    required int rating,
+    String? comment,
+  }) async {
+    try {
+      return Success(
+        await _remoteDataSource.updateReview(
+          id: id,
+          locale: locale,
+          rating: rating,
+          comment: comment,
+        ),
+      );
+    } catch (error) {
+      return FailureResult(failureFromException(error));
+    }
+  }
+
+  @override
+  Future<Result<String>> deleteReview({required int id}) async {
+    try {
+      return Success(await _remoteDataSource.deleteReview(id: id));
     } catch (error) {
       return FailureResult(failureFromException(error));
     }

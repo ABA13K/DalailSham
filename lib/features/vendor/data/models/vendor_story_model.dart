@@ -38,7 +38,8 @@ class VendorStoryModel extends VendorStory {
   }
 
   /// The endpoint answers `true`/`false` here and `1`/`0` elsewhere.
-  static bool _flag(Object? value) => value == true || value == 1 || value == '1';
+  static bool _flag(Object? value) =>
+      value == true || value == 1 || value == '1';
 
   static String? _text(Object? value) {
     if (value is! String) return null;

@@ -1,4 +1,4 @@
-import 'package:dio/dio.dart';
+﻿import 'package:dio/dio.dart';
 
 import '../../../../core/error/exceptions.dart';
 import '../../../../core/network/api_client.dart';
@@ -19,9 +19,18 @@ abstract interface class ServiceRemoteDataSource {
   });
 
   Future<ServicePage> search(ServiceSearchQuery query);
+
+  Future<ServicePage> fetchNearbyServices({
+    required String slug,
+    required String locale,
+    required int page,
+    bool authenticated,
+    double? userLat,
+    double? userLng,
+  });
 }
 
-/// Remote data source backed by the Dali Alsham services listings.
+/// Remote data source backed by the Dalil Dimashq services listings.
 class DalilServiceRemoteDataSource implements ServiceRemoteDataSource {
   DalilServiceRemoteDataSource(this._dio);
 
@@ -71,6 +80,37 @@ class DalilServiceRemoteDataSource implements ServiceRemoteDataSource {
             ? ApiConstants.userServicesSearchPath
             : ApiConstants.servicesSearchPath,
         queryParameters: _searchParams(query),
+      );
+
+      final body = response.data;
+      return _page(body, _parseItems(body));
+    } on DioException catch (error) {
+      throw _mapDioException(error);
+    }
+  }
+
+  @override
+  Future<ServicePage> fetchNearbyServices({
+    required String slug,
+    required String locale,
+    required int page,
+    bool authenticated = false,
+    double? userLat,
+    double? userLng,
+  }) async {
+    try {
+      final response = await _dio.get<dynamic>(
+        authenticated
+            ? ApiConstants.userServiceNearbyPath(slug)
+            : ApiConstants.serviceNearbyPath(slug),
+        queryParameters: <String, dynamic>{
+          'locale': locale,
+          'page': page,
+          if (userLat != null && userLng != null) ...{
+            'user_lat': userLat,
+            'user_lng': userLng,
+          },
+        },
       );
 
       final body = response.data;

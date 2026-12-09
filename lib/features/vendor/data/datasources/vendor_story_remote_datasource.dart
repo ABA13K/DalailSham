@@ -17,7 +17,7 @@ abstract interface class VendorStoryRemoteDataSource {
   });
 }
 
-/// Remote data source backed by the Dali Alsham vendor story endpoint.
+/// Remote data source backed by the Dalil Dimashq vendor story endpoint.
 ///
 /// It is authenticated and scoped to the signed-in vendor's own service; the
 /// shared Dio carries the bearer token through `AuthInterceptor`.
@@ -63,10 +63,7 @@ class DalilVendorStoryRemoteDataSource implements VendorStoryRemoteDataSource {
       'caption_ar': edit.captionAr ?? '',
       'caption_en': edit.captionEn ?? '',
       if (file != null && fileField != null)
-        fileField: MultipartFile.fromBytes(
-          file.bytes,
-          filename: file.fileName,
-        ),
+        fileField: MultipartFile.fromBytes(file.bytes, filename: file.fileName),
       if (edit.poll != null) 'poll': _poll(edit.poll!),
     });
   }

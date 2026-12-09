@@ -1,3 +1,4 @@
+import 'package:dali_alsham/core/icons/app_icons.dart';
 import 'package:flutter/material.dart';
 
 import '../../../../core/widgets/shimmer.dart';
@@ -59,10 +60,10 @@ class ServiceStars extends StatelessWidget {
         for (var star = 1; star <= 5; star++)
           Icon(
             rating >= star - 0.25
-                ? Icons.star_rounded
+                ? AppIcons.star_rounded
                 : rating >= star - 0.75
-                ? Icons.star_half_rounded
-                : Icons.star_outline_rounded,
+                ? AppIcons.star_half_rounded
+                : AppIcons.star_outline_rounded,
             size: size,
             color: rating >= star - 0.75 ? color : empty,
           ),
@@ -77,17 +78,28 @@ class ServicePhoto extends StatelessWidget {
   const ServicePhoto({
     super.key,
     required this.url,
+    this.fallbackUrl,
     this.fit = BoxFit.cover,
-    this.icon = Icons.storefront_rounded,
+    this.icon = AppIcons.storefront_rounded,
   });
 
   final String? url;
+
+  /// A picture the listing already had, shown under [url] and fading out as the
+  /// fuller photo arrives, so the first load never blanks the cover.
+  final String? fallbackUrl;
+
   final BoxFit fit;
   final IconData icon;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final imageUrl = url?.trim();
+    final fallback = fallbackUrl?.trim();
+    final hasFallback =
+        fallback != null && fallback.isNotEmpty && fallback != imageUrl;
+
     final placeholder = DecoratedBox(
       decoration: BoxDecoration(
         gradient: LinearGradient(
@@ -102,18 +114,53 @@ class ServicePhoto extends StatelessWidget {
         color: scheme.onPrimary.withValues(alpha: 0.8),
       ),
     );
-    final imageUrl = url;
-    if (imageUrl == null) return placeholder;
 
-    return Image.network(
-      imageUrl,
-      fit: fit,
-      errorBuilder: (_, _, _) => DecoratedBox(
-        decoration: BoxDecoration(color: scheme.surfaceContainerHighest),
-        child: Icon(Icons.broken_image_rounded, size: 28, color: scheme.outline),
-      ),
-      loadingBuilder: (context, child, progress) =>
-          progress == null ? child : const ShimmerBox(),
+    Widget picture;
+    if (imageUrl == null || imageUrl.isEmpty) {
+      picture = placeholder;
+    } else {
+      picture = Image.network(
+        imageUrl,
+        fit: fit,
+        // Over a fallback the new photo fades in over the old one instead of
+        // blinking through a placeholder.
+        frameBuilder: hasFallback
+            ? (context, child, frame, wasSynchronouslyLoaded) =>
+                  wasSynchronouslyLoaded
+                  ? child
+                  : AnimatedOpacity(
+                      opacity: frame == null ? 0 : 1,
+                      duration: const Duration(milliseconds: 280),
+                      curve: Curves.easeOut,
+                      child: child,
+                    )
+            : null,
+        errorBuilder: (_, _, _) => hasFallback
+            ? const SizedBox.shrink()
+            : DecoratedBox(
+                decoration: BoxDecoration(
+                  color: scheme.surfaceContainerHighest,
+                ),
+                child: Icon(
+                  AppIcons.broken_image_rounded,
+                  size: 28,
+                  color: scheme.outline,
+                ),
+              ),
+        loadingBuilder: hasFallback
+            ? null
+            : (context, child, progress) =>
+                  progress == null ? child : const ShimmerBox(),
+      );
+    }
+
+    if (!hasFallback) return picture;
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        ServicePhoto(url: fallback, fit: fit, icon: icon),
+        picture,
+      ],
     );
   }
 }
@@ -149,9 +196,9 @@ class ServiceSectionMessage extends StatelessWidget {
           Text(
             message,
             textAlign: TextAlign.center,
-            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-              color: scheme.onSurfaceVariant,
-            ),
+            style: Theme.of(
+              context,
+            ).textTheme.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
           ),
           if (action != null) ...[const SizedBox(height: 12), action!],
         ],

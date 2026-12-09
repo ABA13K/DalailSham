@@ -12,12 +12,18 @@ import 'package:dali_alsham/features/location/presentation/location_cubit.dart';
 import 'package:dali_alsham/features/service_profile/domain/entities/service_detail.dart';
 import 'package:dali_alsham/features/service_profile/domain/entities/service_product.dart';
 import 'package:dali_alsham/features/service_profile/domain/entities/service_review.dart';
+import 'package:dali_alsham/features/service_profile/domain/usecases/create_service_review.dart';
+import 'package:dali_alsham/features/service_profile/domain/usecases/delete_service_review.dart';
 import 'package:dali_alsham/features/service_profile/domain/usecases/get_service_detail.dart';
 import 'package:dali_alsham/features/service_profile/domain/usecases/get_service_images.dart';
 import 'package:dali_alsham/features/service_profile/domain/usecases/get_service_product_categories.dart';
 import 'package:dali_alsham/features/service_profile/domain/usecases/get_service_products.dart';
 import 'package:dali_alsham/features/service_profile/domain/usecases/get_service_reviews.dart';
+import 'package:dali_alsham/features/service_profile/domain/usecases/update_service_review.dart';
 import 'package:dali_alsham/features/service_profile/presentation/pages/service_profile_page.dart';
+import 'package:dali_alsham/features/services/domain/entities/service_page.dart';
+import 'package:dali_alsham/features/services/domain/entities/service_summary.dart';
+import 'package:dali_alsham/features/services/domain/usecases/get_nearby_services.dart';
 import 'package:dali_alsham/l10n/generated/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -34,6 +40,14 @@ class _MockGetServiceProductCategories extends Mock
     implements GetServiceProductCategories {}
 
 class _MockGetServiceReviews extends Mock implements GetServiceReviews {}
+
+class _MockGetNearbyServices extends Mock implements GetNearbyServices {}
+
+class _MockCreateReview extends Mock implements CreateServiceReview {}
+
+class _MockUpdateReview extends Mock implements UpdateServiceReview {}
+
+class _MockDeleteReview extends Mock implements DeleteServiceReview {}
 
 class _MockTokenRepository extends Mock implements TokenRepository {}
 
@@ -55,6 +69,7 @@ const _detail = ServiceDetail(
   isFavorited: true,
   isAuthenticated: true,
   description: 'عمران',
+  mainImage: 'https://dalildimashq.com/storage/cover.jpg',
   isOpenNow: true,
   visitsCount: 15,
   contacts: [
@@ -62,6 +77,16 @@ const _detail = ServiceDetail(
       type: 'phone',
       label: 'هاتف',
       values: [ServiceContactValue(value: '0999111222', isPrimary: true)],
+    ),
+    ServiceContactGroup(
+      type: 'instagram',
+      label: 'إنستغرام',
+      values: [ServiceContactValue(value: 'https://instagram.com/amran')],
+    ),
+    ServiceContactGroup(
+      type: 'email',
+      label: 'بريد إلكتروني',
+      values: [ServiceContactValue(value: 'amran@example.com')],
     ),
   ],
   workingHours: [
@@ -125,6 +150,16 @@ void main() {
     registerFallbackValue(
       const ServiceReviewsParams(slug: 'amran', locale: 'en'),
     );
+    registerFallbackValue(
+      const CreateReviewParams(slug: 'amran', locale: 'en', rating: 5),
+    );
+    registerFallbackValue(
+      const UpdateReviewParams(id: 31, locale: 'en', rating: 5),
+    );
+    registerFallbackValue(const DeleteReviewParams(id: 31));
+    registerFallbackValue(
+      const NearbyServicesParams(slug: 'amran', locale: 'en'),
+    );
 
     getIt.registerSingleton<GetServiceDetail>(_MockGetServiceDetail());
     getIt.registerSingleton<GetServiceImages>(_MockGetServiceImages());
@@ -133,6 +168,10 @@ void main() {
       _MockGetServiceProductCategories(),
     );
     getIt.registerSingleton<GetServiceReviews>(_MockGetServiceReviews());
+    getIt.registerSingleton<GetNearbyServices>(_MockGetNearbyServices());
+    getIt.registerSingleton<CreateServiceReview>(_MockCreateReview());
+    getIt.registerSingleton<UpdateServiceReview>(_MockUpdateReview());
+    getIt.registerSingleton<DeleteServiceReview>(_MockDeleteReview());
     getIt.registerSingleton<TokenRepository>(_MockTokenRepository());
     getIt.registerSingleton<GetCurrentLocation>(_MockGetCurrentLocation());
     getIt.registerSingleton<HasLocationAccess>(_MockHasLocationAccess());
@@ -145,6 +184,10 @@ void main() {
     reset(getIt<GetServiceProducts>());
     reset(getIt<GetServiceProductCategories>());
     reset(getIt<GetServiceReviews>());
+    reset(getIt<GetNearbyServices>());
+    reset(getIt<CreateServiceReview>());
+    reset(getIt<UpdateServiceReview>());
+    reset(getIt<DeleteServiceReview>());
     reset(getIt<TokenRepository>());
     reset(getIt<FavoritesRepository>());
 
@@ -172,6 +215,18 @@ void main() {
     when(
       () => getIt<GetServiceReviews>().call(any()),
     ).thenAnswer((_) async => const Success(_reviewPage));
+    when(() => getIt<GetNearbyServices>().call(any())).thenAnswer(
+      (_) async => const Success(ServicePage(services: [], hasMore: false)),
+    );
+    when(
+      () => getIt<CreateServiceReview>().call(any()),
+    ).thenAnswer((_) async => const Success(ServiceReview(id: 40, rating: 4)));
+    when(
+      () => getIt<UpdateServiceReview>().call(any()),
+    ).thenAnswer((_) async => const Success(ServiceReview(id: 31, rating: 4)));
+    when(
+      () => getIt<DeleteServiceReview>().call(any()),
+    ).thenAnswer((_) async => const Success('Review deleted.'));
     when(() => getIt<FavoritesRepository>().add(any())).thenAnswer(
       (_) async => const Success(FavoriteMutation(isFavorited: true)),
     );
@@ -214,24 +269,150 @@ void main() {
   testWidgets('shows the record, menu, opinions and hours', (tester) async {
     await pumpProfile(tester);
 
+    // The overview carries the facts that describe the place.
     expect(find.text('الاسد'), findsWidgets);
     expect(find.text('مطاعم · المزة'), findsOneWidget);
     expect(find.text('5 reviews'), findsWidgets);
-    expect(find.text('قهوة عربي'), findsOneWidget);
-    expect(find.text('رائع جدا'), findsOneWidget);
     expect(find.text('10:00 – 22:00'), findsOneWidget);
     expect(find.text('مكان صلاة111'), findsOneWidget);
+
+    await _openServiceTab(tester, 'phones');
     expect(find.text('0999111222'), findsOneWidget);
+
+    await _openServiceTab(tester, 'menu');
+    expect(find.text('قهوة عربي'), findsOneWidget);
+
+    await _openServiceTab(tester, 'reviews');
+    expect(find.text('رائع جدا'), findsOneWidget);
   });
 
   testWidgets('the Arabic screen shows the comments too', (tester) async {
     await pumpProfile(tester, locale: 'ar');
 
+    await _openServiceTab(tester, 'reviews');
     expect(find.text('رائع جدا'), findsOneWidget);
     expect(find.text('عمران ابراهيم'), findsWidgets);
   });
 
+  testWidgets('opens one section at a time from the chip row', (tester) async {
+    await pumpProfile(tester);
+
+    // The overview comes first and mixes nothing else in.
+    expect(find.byKey(const ValueKey('service-tab-overview')), findsOneWidget);
+    expect(find.text('0999111222'), findsNothing);
+    expect(find.text('https://instagram.com/amran'), findsNothing);
+
+    // The buttons wrap into rows of a grid, not one sideways strip.
+    final overviewTile = tester.getTopLeft(
+      find.byKey(const ValueKey('service-tab-overview')),
+    );
+    final phonesTile = tester.getTopLeft(
+      find.byKey(const ValueKey('service-tab-phones')),
+    );
+    final contactTile = tester.getTopLeft(
+      find.byKey(const ValueKey('service-tab-contact')),
+    );
+    expect(phonesTile.dy, overviewTile.dy);
+    expect(phonesTile.dx, greaterThan(overviewTile.dx));
+    expect(contactTile.dy, greaterThan(overviewTile.dy));
+
+    final phones = find.byKey(const ValueKey('service-tab-phones'));
+    final social = find.byKey(const ValueKey('service-tab-social'));
+    final contact = find.byKey(const ValueKey('service-tab-contact'));
+    expect(phones, findsOneWidget);
+    expect(social, findsOneWidget);
+    expect(contact, findsOneWidget);
+
+    await _openServiceTab(tester, 'phones');
+    expect(find.text('Phone numbers'), findsWidgets);
+    expect(find.text('0999111222'), findsOneWidget);
+    expect(find.text('https://instagram.com/amran'), findsNothing);
+
+    await _openServiceTab(tester, 'social');
+    expect(find.text('Social media'), findsWidgets);
+    expect(find.text('https://instagram.com/amran'), findsOneWidget);
+    expect(find.text('0999111222'), findsNothing);
+
+    await _openServiceTab(tester, 'contact');
+    expect(find.text('Contact & location'), findsOneWidget);
+    expect(find.text('amran@example.com'), findsOneWidget);
+    expect(find.text('0999111222'), findsNothing);
+  });
+
+  testWidgets('the cover opens the main picture full screen', (tester) async {
+    await pumpProfile(tester);
+
+    await tester.tap(find.byKey(const ValueKey('service-hero-photo')));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey('service-gallery-close')), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('service-gallery-close')));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey('service-gallery-close')), findsNothing);
+  });
+
+  testWidgets('sections with nothing in them are not offered', (tester) async {
+    when(() => getIt<GetServiceDetail>().call(any())).thenAnswer(
+      (_) async =>
+          const Success(ServiceDetail(id: 9, name: 'Empty', slug: 'empty')),
+    );
+
+    await pumpProfile(tester);
+
+    // No hours, description or amenities behind the overview.
+    expect(find.byKey(const ValueKey('service-tab-overview')), findsNothing);
+    expect(find.byKey(const ValueKey('service-tab-photos')), findsNothing);
+    expect(find.byKey(const ValueKey('service-tab-menu')), findsNothing);
+    // The stubbed surroundings came back empty, so the tab folds away.
+    expect(find.byKey(const ValueKey('service-tab-nearby')), findsNothing);
+    // Reviews stay: that is where the first one is written.
+    expect(find.byKey(const ValueKey('service-tab-reviews')), findsOneWidget);
+  });
+
+  testWidgets('shows the places around the service, nearest first', (
+    tester,
+  ) async {
+    when(() => getIt<GetNearbyServices>().call(any())).thenAnswer(
+      (_) async => const Success(
+        ServicePage(
+          services: [
+            ServiceSummary(
+              id: 2,
+              name: 'عمران',
+              slug: 'amran-1',
+              regionName: 'المزة',
+              rating: 5,
+              distanceKm: 0.72,
+            ),
+          ],
+          hasMore: false,
+        ),
+      ),
+    );
+
+    await pumpProfile(tester);
+
+    await _openServiceTab(tester, 'nearby');
+    expect(find.text('Nearby places'), findsWidgets);
+    expect(find.text('عمران'), findsWidgets);
+    expect(find.text('720 m'), findsOneWidget);
+
+    final params =
+        verify(
+              () => getIt<GetNearbyServices>().call(captureAny()),
+            ).captured.single
+            as NearbyServicesParams;
+    expect(params.slug, 'amran');
+    expect(params.locale, 'en');
+    expect(params.authenticated, isFalse);
+  });
+
   testWidgets('the heart toggles the service by its slug', (tester) async {
+    when(
+      () => getIt<TokenRepository>().getToken(),
+    ).thenAnswer((_) async => 'token');
     await pumpProfile(tester);
 
     await tester.tap(find.byKey(const ValueKey('favorite-1')));
@@ -240,6 +421,25 @@ void main() {
 
     verify(() => getIt<FavoritesRepository>().remove('amran')).called(1);
     expect(find.text('Removed from favorites'), findsOneWidget);
+  });
+
+  testWidgets('a guest heart asks to sign in without calling the API', (
+    tester,
+  ) async {
+    await pumpProfile(tester);
+
+    await tester.tap(find.byKey(const ValueKey('favorite-1')));
+    await tester.pump();
+
+    expect(
+      find.text('Favorites need an account. Sign in and try again.'),
+      findsOneWidget,
+    );
+    expect(find.byType(AlertDialog), findsOneWidget);
+    expect(find.text('Cancel'), findsOneWidget);
+    expect(find.byKey(const ValueKey('sign-in-required')), findsOneWidget);
+    verifyNever(() => getIt<FavoritesRepository>().add(any()));
+    verifyNever(() => getIt<FavoritesRepository>().remove(any()));
   });
 
   testWidgets('a failed record offers a retry that reads again', (
@@ -280,4 +480,165 @@ void main() {
     expect(params.locale, 'en');
     expect(params.authenticated, isTrue);
   });
+
+  testWidgets('a signed-out reader is asked to sign in first', (tester) async {
+    await pumpProfile(tester);
+
+    await _openServiceTab(tester, 'reviews');
+    expect(find.text('Sign in to write a review'), findsOneWidget);
+    expect(find.byKey(const ValueKey('review-write')), findsNothing);
+  });
+
+  testWidgets('a signed-in reader rates the service once', (tester) async {
+    when(
+      () => getIt<TokenRepository>().getToken(),
+    ).thenAnswer((_) async => 'abc');
+    when(() => getIt<GetServiceReviews>().call(any())).thenAnswer(
+      (_) async => const Success(
+        ServiceReviewPage(
+          reviews: [ServiceReview(rating: 4, userName: 'Ali')],
+          hasMore: false,
+          summary: ServiceReviewSummary(averageRating: 4, totalReviews: 1),
+        ),
+      ),
+    );
+
+    await pumpProfile(tester);
+    await _openServiceTab(tester, 'reviews');
+    await _tapKey(tester, const ValueKey('review-write'));
+
+    expect(find.text('Rate this service'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('review-star-4')));
+    await tester.pump();
+    await tester.enterText(
+      find.byKey(const ValueKey('review-comment')),
+      'رائع جدا',
+    );
+    await tester.tap(find.byKey(const ValueKey('review-submit')));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(seconds: 1));
+
+    final params =
+        verify(
+              () => getIt<CreateServiceReview>().call(captureAny()),
+            ).captured.single
+            as CreateReviewParams;
+    expect(params.slug, 'amran');
+    expect(params.rating, 4);
+    expect(params.comment, 'رائع جدا');
+    expect(find.text('Your review was added.'), findsOneWidget);
+  });
+
+  testWidgets('a refused review shows the backend words', (tester) async {
+    when(
+      () => getIt<TokenRepository>().getToken(),
+    ).thenAnswer((_) async => 'abc');
+    when(() => getIt<GetServiceReviews>().call(any())).thenAnswer(
+      (_) async => const Success(
+        ServiceReviewPage(
+          reviews: [],
+          hasMore: false,
+          summary: ServiceReviewSummary(),
+        ),
+      ),
+    );
+    when(() => getIt<CreateServiceReview>().call(any())).thenAnswer(
+      (_) async => const FailureResult(
+        ServerFailure('لقد قمت بتقييم هذه الخدمة مسبقًا.'),
+      ),
+    );
+
+    await pumpProfile(tester);
+    await _openServiceTab(tester, 'reviews');
+    await _tapKey(tester, const ValueKey('review-write'));
+    await tester.tap(find.byKey(const ValueKey('review-star-5')));
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('review-submit')));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(seconds: 1));
+
+    expect(find.text('لقد قمت بتقييم هذه الخدمة مسبقًا.'), findsOneWidget);
+    expect(find.text('Your review was added.'), findsNothing);
+  });
+
+  testWidgets('the reader rewrites their own review', (tester) async {
+    when(
+      () => getIt<TokenRepository>().getToken(),
+    ).thenAnswer((_) async => 'abc');
+
+    await pumpProfile(tester);
+    await _openServiceTab(tester, 'reviews');
+    await _tapKey(tester, const ValueKey('review-edit-31'));
+
+    expect(find.text('Edit your review'), findsWidgets);
+    await tester.tap(find.byKey(const ValueKey('review-star-2')));
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('review-submit')));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(seconds: 1));
+
+    final params =
+        verify(
+              () => getIt<UpdateServiceReview>().call(captureAny()),
+            ).captured.single
+            as UpdateReviewParams;
+    expect(params.id, 31);
+    expect(params.rating, 2);
+    expect(params.comment, 'رائع جدا');
+    expect(find.text('Your review was updated.'), findsOneWidget);
+  });
+
+  testWidgets('the reader removes their own review after confirming', (
+    tester,
+  ) async {
+    when(
+      () => getIt<TokenRepository>().getToken(),
+    ).thenAnswer((_) async => 'abc');
+
+    await pumpProfile(tester);
+    await _openServiceTab(tester, 'reviews');
+    await _tapKey(tester, const ValueKey('review-delete-31'));
+
+    expect(find.text('Delete your review?'), findsOneWidget);
+    await tester.tap(
+      find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.byType(FilledButton),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(seconds: 1));
+
+    final params =
+        verify(
+              () => getIt<DeleteServiceReview>().call(captureAny()),
+            ).captured.single
+            as DeleteReviewParams;
+    expect(params.id, 31);
+    expect(find.text('Review deleted.'), findsOneWidget);
+  });
+}
+
+/// Scrolls a control into view before tapping it, as the profile is longer
+/// than one screen.
+Future<void> _tapKey(WidgetTester tester, Key key) async {
+  final finder = find.byKey(key);
+  await tester.ensureVisible(finder);
+  await tester.pumpAndSettle();
+  await tester.tap(finder);
+  await tester.pumpAndSettle();
+}
+
+/// Picks one section of the service page; the chip row scrolls sideways, so
+/// the chip is brought into view before it is tapped.
+Future<void> _openServiceTab(WidgetTester tester, String tab) async {
+  final finder = find.byKey(ValueKey('service-tab-$tab'));
+  await tester.ensureVisible(finder);
+  await tester.pumpAndSettle();
+  await tester.tap(finder);
+  await tester.pumpAndSettle();
 }

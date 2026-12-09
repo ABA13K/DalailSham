@@ -2,9 +2,11 @@ import 'package:dio/dio.dart';
 
 import '../../../../core/error/exceptions.dart';
 import '../../../../core/network/api_client.dart';
+import '../../domain/entities/my_review.dart';
 import '../../domain/entities/service_detail.dart';
 import '../../domain/entities/service_product.dart';
 import '../../domain/entities/service_review.dart';
+import '../models/my_review_model.dart';
 import '../models/service_detail_model.dart';
 import '../models/service_product_model.dart';
 import '../models/service_review_model.dart';
@@ -39,9 +41,34 @@ abstract interface class ServiceProfileRemoteDataSource {
     required ServiceReviewSort sort,
     bool authenticated,
   });
+
+  /// One page of the reviews the signed-in reader wrote, newest first.
+  Future<MyReviewPage> fetchMyReviews({
+    required String locale,
+    required int page,
+  });
+
+  /// Rates a service once; a second attempt is refused by the backend.
+  Future<ServiceReview> createReview({
+    required String slug,
+    required String locale,
+    required int rating,
+    String? comment,
+  });
+
+  /// Rewrites the reader's own review.
+  Future<ServiceReview> updateReview({
+    required int id,
+    required String locale,
+    required int rating,
+    String? comment,
+  });
+
+  /// Removes the reader's own review and answers with the backend's message.
+  Future<String> deleteReview({required int id});
 }
 
-/// Remote data source backed by the Dali Alsham service profile endpoints.
+/// Remote data source backed by the Dalil Dimashq service profile endpoints.
 class DalilServiceProfileRemoteDataSource
     implements ServiceProfileRemoteDataSource {
   DalilServiceProfileRemoteDataSource(this._dio);
@@ -226,6 +253,103 @@ class DalilServiceProfileRemoteDataSource
     }
   }
 
+  @override
+  Future<MyReviewPage> fetchMyReviews({
+    required String locale,
+    required int page,
+  }) async {
+    try {
+      final response = await _dio.get<dynamic>(
+        ApiConstants.myReviewsPath,
+        queryParameters: <String, dynamic>{'locale': locale, 'page': page},
+      );
+      final body = response.data;
+      if (body is! Map<String, dynamic>) {
+        throw const ParseException('Unexpected my-reviews response');
+      }
+      final pagination = _pagination(body);
+      return MyReviewPage(
+        reviews: [
+          for (final review in _list(body['data']))
+            if (review is Map<String, dynamic>) MyReviewModel.fromJson(review),
+        ],
+        hasMore: pagination.hasMore,
+        nextPage: pagination.nextPage,
+        total: pagination.total,
+      );
+    } on DioException catch (error) {
+      throw _mapDioException(error);
+    }
+  }
+
+  @override
+  Future<ServiceReview> createReview({
+    required String slug,
+    required String locale,
+    required int rating,
+    String? comment,
+  }) async {
+    try {
+      final response = await _dio.post<dynamic>(
+        ApiConstants.userServiceReviewsPath(slug),
+        queryParameters: <String, dynamic>{'locale': locale},
+        data: _reviewBody(rating, comment),
+      );
+      return _writtenReview(response.data);
+    } on DioException catch (error) {
+      throw _mapDioException(error);
+    }
+  }
+
+  @override
+  Future<ServiceReview> updateReview({
+    required int id,
+    required String locale,
+    required int rating,
+    String? comment,
+  }) async {
+    try {
+      final response = await _dio.put<dynamic>(
+        ApiConstants.userReviewPath(id),
+        queryParameters: <String, dynamic>{'locale': locale},
+        data: _reviewBody(rating, comment),
+      );
+      return _writtenReview(response.data);
+    } on DioException catch (error) {
+      throw _mapDioException(error);
+    }
+  }
+
+  @override
+  Future<String> deleteReview({required int id}) async {
+    try {
+      final response = await _dio.delete<dynamic>(
+        ApiConstants.userReviewPath(id),
+      );
+      final body = response.data;
+      if (body is! Map<String, dynamic>) return '';
+      return (body['message'] as String?)?.trim() ?? '';
+    } on DioException catch (error) {
+      throw _mapDioException(error);
+    }
+  }
+
+  static Map<String, dynamic> _reviewBody(int rating, String? comment) {
+    final text = comment?.trim();
+    return <String, dynamic>{
+      'rating': rating,
+      if (text != null && text.isNotEmpty) 'comment': text,
+    };
+  }
+
+  static ServiceReview _writtenReview(Object? body) {
+    final data = body is Map<String, dynamic> ? body['data'] : null;
+    if (data is! Map<String, dynamic>) {
+      throw const ParseException('Missing review in response');
+    }
+    return ServiceReviewModel.fromJson(data);
+  }
+
   static List<ServiceProduct> _products(Map<String, dynamic> body) {
     final data = body['data'];
     if (data is! List) {
@@ -255,14 +379,20 @@ class DalilServiceProfileRemoteDataSource
   static List<dynamic> _list(Object? value) => value is List ? value : const [];
 
   AppException _mapDioException(DioException error) {
+    if (error.type == DioExceptionType.badResponse) {
+      final body = error.response?.data;
+      final message = body is Map<String, dynamic>
+          ? (body['message'] as String?)?.trim() ?? ''
+          : '';
+      return ServerException(
+        message.isEmpty ? 'HTTP ${error.response?.statusCode}' : message,
+      );
+    }
     return switch (error.type) {
       DioExceptionType.connectionTimeout ||
       DioExceptionType.sendTimeout ||
       DioExceptionType.receiveTimeout => const TimeoutException(),
       DioExceptionType.connectionError => const NetworkException(),
-      DioExceptionType.badResponse => ServerException(
-        'HTTP ${error.response?.statusCode}',
-      ),
       _ => ServerException(error.message ?? 'Request failed'),
     };
   }

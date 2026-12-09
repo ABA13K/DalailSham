@@ -1,3 +1,4 @@
+import 'package:dali_alsham/core/icons/app_icons.dart';
 import 'package:flutter/material.dart';
 
 import '../../../../l10n/generated/app_localizations.dart';
@@ -8,15 +9,15 @@ class CategoryInfo {
   CategoryInfo._();
 
   static IconData icon(PlaceCategory category) => switch (category) {
-    PlaceCategory.restaurant => Icons.restaurant_rounded,
-    PlaceCategory.cafe => Icons.local_cafe_rounded,
-    PlaceCategory.shopping => Icons.shopping_bag_rounded,
-    PlaceCategory.health => Icons.local_hospital_rounded,
-    PlaceCategory.hotel => Icons.hotel_rounded,
-    PlaceCategory.attraction => Icons.museum_rounded,
-    PlaceCategory.fuel => Icons.local_gas_station_rounded,
-    PlaceCategory.bank => Icons.account_balance_rounded,
-    PlaceCategory.other => Icons.place_rounded,
+    PlaceCategory.restaurant => AppIcons.restaurant_rounded,
+    PlaceCategory.cafe => AppIcons.local_cafe_rounded,
+    PlaceCategory.shopping => AppIcons.shopping_bag_rounded,
+    PlaceCategory.health => AppIcons.local_hospital_rounded,
+    PlaceCategory.hotel => AppIcons.hotel_rounded,
+    PlaceCategory.attraction => AppIcons.museum_rounded,
+    PlaceCategory.fuel => AppIcons.local_gas_station_rounded,
+    PlaceCategory.bank => AppIcons.account_balance_rounded,
+    PlaceCategory.other => AppIcons.place_rounded,
   };
 
   /// Saturated gradient used by story avatars and story backgrounds.
@@ -65,3 +66,4 @@ class CategoryInfo {
         PlaceCategory.other => l10n.categoryAll,
       };
 }
+

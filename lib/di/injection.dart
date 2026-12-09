@@ -1,15 +1,18 @@
 import 'package:dio/dio.dart';
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:get_it/get_it.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/network/api_client.dart';
 import '../core/network/auth_interceptor.dart';
+import '../core/maps/place_search_service.dart';
 import '../core/settings/data/shared_preferences_locale_repository.dart';
 import '../core/settings/data/shared_preferences_theme_repository.dart';
 import '../core/settings/data/shared_preferences_token_repository.dart';
 import '../core/settings/domain/locale_repository.dart';
 import '../core/settings/domain/theme_repository.dart';
 import '../core/settings/domain/token_repository.dart';
+import '../core/translation/translation_service.dart';
 import '../features/auth/data/datasources/auth_remote_datasource.dart';
 import '../features/auth/data/repositories/auth_repository_impl.dart';
 import '../features/auth/data/shared_preferences_account_repository.dart';
@@ -21,6 +24,30 @@ import '../features/banners/domain/repositories/banner_repository.dart';
 import '../features/banners/domain/usecases/get_banners.dart';
 import '../features/chat/data/local_chat_repository.dart';
 import '../features/chat/domain/repositories/chat_repository.dart';
+import '../features/conversations/data/datasources/conversations_remote_datasource.dart';
+import '../features/conversations/data/repositories/conversations_repository_impl.dart';
+import '../features/conversations/domain/repositories/conversations_repository.dart';
+import '../features/conversations/domain/usecases/get_conversation_messages.dart';
+import '../features/events/data/datasources/event_remote_datasource.dart';
+import '../features/events/data/repositories/event_repository_impl.dart';
+import '../features/events/domain/repositories/event_repository.dart';
+import '../features/conversations/domain/usecases/get_conversations.dart';
+import '../features/conversations/domain/usecases/send_conversation_message.dart';
+import '../features/conversations/domain/usecases/start_conversation.dart';
+import '../features/conversations/domain/usecases/delete_conversation.dart';
+import '../features/service_chat/data/datasources/service_chat_remote_datasource.dart';
+import '../features/service_chat/data/datasources/vendor_service_chat_remote_datasource.dart';
+import '../features/service_chat/data/repositories/service_chat_repository_impl.dart';
+import '../features/service_chat/data/repositories/vendor_service_chat_repository_impl.dart';
+import '../features/service_chat/domain/repositories/service_chat_repository.dart';
+import '../features/service_chat/domain/repositories/vendor_service_chat_repository.dart';
+import '../features/service_chat/domain/usecases/get_service_chat_conversations.dart';
+import '../features/service_chat/domain/usecases/get_service_chat_messages.dart';
+import '../features/service_chat/domain/usecases/send_service_chat_message.dart';
+import '../features/service_chat/domain/usecases/start_service_chat.dart';
+import '../features/service_chat/domain/usecases/get_vendor_service_chat_conversations.dart';
+import '../features/service_chat/domain/usecases/get_vendor_service_chat_messages.dart';
+import '../features/service_chat/domain/usecases/send_vendor_service_chat_message.dart';
 import '../features/categories/data/datasources/category_remote_datasource.dart';
 import '../features/categories/data/repositories/category_repository_impl.dart';
 import '../features/categories/domain/repositories/category_repository.dart';
@@ -33,6 +60,16 @@ import '../features/location/data/geolocator_location_repository.dart';
 import '../features/location/domain/repositories/location_repository.dart';
 import '../features/location/domain/usecases/get_current_location.dart';
 import '../features/location/domain/usecases/has_location_access.dart';
+import '../features/notifications/data/datasources/notifications_remote_datasource.dart';
+import '../features/notifications/data/datasources/push_inbox.dart';
+import '../features/notifications/data/datasources/push_token_source.dart';
+import '../features/notifications/data/repositories/notifications_repository_impl.dart';
+import '../features/notifications/domain/repositories/notifications_repository.dart';
+import '../features/notifications/domain/usecases/get_notifications.dart';
+import '../features/notifications/domain/usecases/mark_all_notifications_read.dart';
+import '../features/notifications/domain/usecases/mark_notification_read.dart';
+import '../features/notifications/domain/usecases/register_push_device.dart';
+import '../features/notifications/domain/usecases/unregister_push_device.dart';
 import '../features/onboarding/data/shared_preferences_onboarding_repository.dart';
 import '../features/onboarding/domain/onboarding_repository.dart';
 import '../features/places/data/datasources/places_remote_datasource.dart';
@@ -54,16 +91,21 @@ import '../features/regions/domain/usecases/get_region_page.dart';
 import '../features/services/data/datasources/service_remote_datasource.dart';
 import '../features/services/data/repositories/service_repository_impl.dart';
 import '../features/services/domain/repositories/service_repository.dart';
+import '../features/services/domain/usecases/get_nearby_services.dart';
 import '../features/services/domain/usecases/get_service_page.dart';
 import '../features/services/domain/usecases/search_services.dart';
 import '../features/service_profile/data/datasources/service_profile_remote_datasource.dart';
 import '../features/service_profile/data/repositories/service_profile_repository_impl.dart';
 import '../features/service_profile/domain/repositories/service_profile_repository.dart';
+import '../features/service_profile/domain/usecases/create_service_review.dart';
+import '../features/service_profile/domain/usecases/delete_service_review.dart';
 import '../features/service_profile/domain/usecases/get_service_detail.dart';
 import '../features/service_profile/domain/usecases/get_service_images.dart';
+import '../features/service_profile/domain/usecases/get_my_reviews.dart';
 import '../features/service_profile/domain/usecases/get_service_product_categories.dart';
 import '../features/service_profile/domain/usecases/get_service_products.dart';
 import '../features/service_profile/domain/usecases/get_service_reviews.dart';
+import '../features/service_profile/domain/usecases/update_service_review.dart';
 import '../features/stories/data/datasources/story_remote_datasource.dart';
 import '../features/stories/data/repositories/story_repository_impl.dart';
 import '../features/stories/domain/repositories/story_repository.dart';
@@ -74,6 +116,8 @@ import '../features/stories/domain/usecases/vote_story_poll.dart';
 import '../features/tutorial/data/shared_preferences_tutorial_repository.dart';
 import '../features/tutorial/domain/tutorial_repository.dart';
 import '../features/vendor/data/datasources/vendor_amenity_remote_datasource.dart';
+import '../features/vendor/data/datasources/vendor_working_hours_remote_datasource.dart';
+import '../features/vendor/data/datasources/vendor_event_remote_datasource.dart';
 import '../features/vendor/data/datasources/vendor_contact_remote_datasource.dart';
 import '../features/vendor/data/datasources/vendor_image_remote_datasource.dart';
 import '../features/vendor/data/datasources/vendor_picker_remote_datasource.dart';
@@ -82,6 +126,8 @@ import '../features/vendor/data/datasources/vendor_remote_datasource.dart';
 import '../features/vendor/data/datasources/vendor_story_remote_datasource.dart';
 import '../features/vendor/data/gallery_story_file_picker.dart';
 import '../features/vendor/data/repositories/vendor_amenity_repository_impl.dart';
+import '../features/vendor/data/repositories/vendor_working_hours_repository_impl.dart';
+import '../features/vendor/data/repositories/vendor_event_repository_impl.dart';
 import '../features/vendor/data/repositories/vendor_contact_repository_impl.dart';
 import '../features/vendor/data/repositories/vendor_image_repository_impl.dart';
 import '../features/vendor/data/repositories/vendor_picker_repository_impl.dart';
@@ -89,6 +135,8 @@ import '../features/vendor/data/repositories/vendor_product_repository_impl.dart
 import '../features/vendor/data/repositories/vendor_repository_impl.dart';
 import '../features/vendor/data/repositories/vendor_story_repository_impl.dart';
 import '../features/vendor/domain/repositories/vendor_amenity_repository.dart';
+import '../features/vendor/domain/repositories/vendor_working_hours_repository.dart';
+import '../features/vendor/domain/repositories/vendor_event_repository.dart';
 import '../features/vendor/domain/repositories/vendor_contact_repository.dart';
 import '../features/vendor/domain/repositories/vendor_image_repository.dart';
 import '../features/vendor/domain/repositories/vendor_picker_repository.dart';
@@ -115,13 +163,21 @@ Future<void> configureDependencies() async {
     () => SharedPreferencesTokenRepository(getIt()),
   );
   getIt.registerLazySingleton<Dio>(
-    () => createDio()..interceptors.add(AuthInterceptor(getIt())),
+    () => createDio()
+      ..interceptors.add(AuthInterceptor(getIt()))
+      ..interceptors.add(CacheInterceptor()),
   );
   getIt.registerLazySingleton<OnboardingRepository>(
     () => SharedPreferencesOnboardingRepository(getIt()),
   );
   getIt.registerLazySingleton<TutorialRepository>(
     () => SharedPreferencesTutorialRepository(getIt()),
+  );
+  getIt.registerLazySingleton<TranslationService>(
+    () => MyMemoryTranslationService(),
+  );
+  getIt.registerLazySingleton<PlaceSearchService>(
+    () => NominatimPlaceSearchService(),
   );
 
   // Location feature
@@ -160,6 +216,7 @@ Future<void> configureDependencies() async {
   );
   getIt.registerLazySingleton(() => GetServicePage(getIt()));
   getIt.registerLazySingleton(() => SearchServices(getIt()));
+  getIt.registerLazySingleton(() => GetNearbyServices(getIt()));
 
   // Service profile (one service's details, pictures, menu and opinions)
   getIt.registerLazySingleton<ServiceProfileRemoteDataSource>(
@@ -173,6 +230,10 @@ Future<void> configureDependencies() async {
   getIt.registerLazySingleton(() => GetServiceProducts(getIt()));
   getIt.registerLazySingleton(() => GetServiceProductCategories(getIt()));
   getIt.registerLazySingleton(() => GetServiceReviews(getIt()));
+  getIt.registerLazySingleton(() => GetMyReviews(getIt()));
+  getIt.registerLazySingleton(() => CreateServiceReview(getIt()));
+  getIt.registerLazySingleton(() => UpdateServiceReview(getIt()));
+  getIt.registerLazySingleton(() => DeleteServiceReview(getIt()));
 
   // Favorites feature (bearer-token heart toggles)
   getIt.registerLazySingleton<FavoritesRemoteDataSource>(
@@ -181,6 +242,25 @@ Future<void> configureDependencies() async {
   getIt.registerLazySingleton<FavoritesRepository>(
     () => FavoritesRepositoryImpl(getIt()),
   );
+
+  // Notifications feature (FCM device registration, list and read receipts)
+  getIt.registerLazySingleton<PushTokenSource>(
+    () => FirebasePushTokenSource(getIt()),
+  );
+  getIt.registerLazySingleton<PushInbox>(
+    () => FcmPushInbox(FlutterLocalNotificationsPlugin()),
+  );
+  getIt.registerLazySingleton<NotificationsRemoteDataSource>(
+    () => DalilNotificationsRemoteDataSource(getIt()),
+  );
+  getIt.registerLazySingleton<NotificationsRepository>(
+    () => NotificationsRepositoryImpl(getIt()),
+  );
+  getIt.registerLazySingleton(() => RegisterPushDevice(getIt()));
+  getIt.registerLazySingleton(() => UnregisterPushDevice(getIt()));
+  getIt.registerLazySingleton(() => GetNotifications(getIt()));
+  getIt.registerLazySingleton(() => MarkNotificationRead(getIt()));
+  getIt.registerLazySingleton(() => MarkAllNotificationsRead(getIt()));
 
   // Auth feature (login and register, plus the session they store)
   getIt.registerLazySingleton<AccountRepository>(
@@ -239,6 +319,24 @@ Future<void> configureDependencies() async {
   getIt.registerLazySingleton<VendorAmenityRepository>(
     () => VendorAmenityRepositoryImpl(getIt()),
   );
+  getIt.registerLazySingleton<VendorWorkingHoursRemoteDataSource>(
+    () => DalilVendorWorkingHoursRemoteDataSource(getIt()),
+  );
+  getIt.registerLazySingleton<VendorWorkingHoursRepository>(
+    () => VendorWorkingHoursRepositoryImpl(getIt()),
+  );
+  getIt.registerLazySingleton<VendorEventRemoteDataSource>(
+    () => DalilVendorEventRemoteDataSource(getIt()),
+  );
+  getIt.registerLazySingleton<VendorEventRepository>(
+    () => VendorEventRepositoryImpl(getIt()),
+  );
+  getIt.registerLazySingleton<EventRemoteDataSource>(
+    () => DalilEventRemoteDataSource(getIt()),
+  );
+  getIt.registerLazySingleton<EventRepository>(
+    () => EventRepositoryImpl(getIt()),
+  );
   getIt.registerLazySingleton<VendorStoryRemoteDataSource>(
     () => DalilVendorStoryRemoteDataSource(getIt()),
   );
@@ -264,6 +362,42 @@ Future<void> configureDependencies() async {
 
   // Chat feature (empty local rooms until the backend ships chat endpoints)
   getIt.registerLazySingleton<ChatRepository>(() => LocalChatRepository());
+
+  // Conversations feature (the AI chat assistant over /chat/conversations)
+  getIt.registerLazySingleton<ConversationsRemoteDataSource>(
+    () => DalilConversationsRemoteDataSource(getIt()),
+  );
+  getIt.registerLazySingleton<ConversationsRepository>(
+    () => ConversationsRepositoryImpl(getIt()),
+  );
+  getIt.registerLazySingleton(() => StartConversation(getIt()));
+  getIt.registerLazySingleton(() => GetConversations(getIt()));
+  getIt.registerLazySingleton(() => GetConversationMessages(getIt()));
+  getIt.registerLazySingleton(() => SendConversationMessage(getIt()));
+  getIt.registerLazySingleton(() => DeleteConversation(getIt()));
+
+  // Service chat feature (the signed-in reader's chats with vendors)
+  getIt.registerLazySingleton<ServiceChatRemoteDataSource>(
+    () => DalilServiceChatRemoteDataSource(getIt()),
+  );
+  getIt.registerLazySingleton<ServiceChatRepository>(
+    () => ServiceChatRepositoryImpl(getIt()),
+  );
+  getIt.registerLazySingleton(() => StartServiceChat(getIt()));
+  getIt.registerLazySingleton(() => GetServiceChatConversations(getIt()));
+  getIt.registerLazySingleton(() => GetServiceChatMessages(getIt()));
+  getIt.registerLazySingleton(() => SendServiceChatMessage(getIt()));
+
+  // Vendor service chat (the signed-in vendor's side of the same rooms)
+  getIt.registerLazySingleton<VendorServiceChatRemoteDataSource>(
+    () => DalilVendorServiceChatRemoteDataSource(getIt()),
+  );
+  getIt.registerLazySingleton<VendorServiceChatRepository>(
+    () => VendorServiceChatRepositoryImpl(getIt()),
+  );
+  getIt.registerLazySingleton(() => GetVendorServiceChatConversations(getIt()));
+  getIt.registerLazySingleton(() => GetVendorServiceChatMessages(getIt()));
+  getIt.registerLazySingleton(() => SendVendorServiceChatMessage(getIt()));
 
   // Banners feature
   getIt.registerLazySingleton<BannerRemoteDataSource>(

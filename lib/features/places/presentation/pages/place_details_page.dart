@@ -1,3 +1,4 @@
+import 'package:dali_alsham/core/icons/app_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
@@ -88,7 +89,7 @@ class PlaceDetailsPage extends StatelessWidget {
                           minimumSize: const Size.fromHeight(48),
                         ),
                         onPressed: () => _openStory(context),
-                        icon: const Icon(Icons.play_circle_fill_rounded),
+                        icon: const Icon(AppIcons.play_circle_fill_rounded),
                         label: Text(l10n.viewStory),
                       ),
                     ],
@@ -141,13 +142,13 @@ class PlaceDetailsPage extends StatelessWidget {
             ),
             const Divider(height: 1),
             ListTile(
-              leading: const Icon(Icons.image_outlined),
+              leading: const Icon(AppIcons.image_outlined),
               title: Text(l10n.viewPhoto),
               onTap: () => Navigator.of(sheetContext).pop(_AvatarAction.photo),
             ),
             if (hasStory)
               ListTile(
-                leading: const Icon(Icons.play_circle_outline_rounded),
+                leading: const Icon(AppIcons.play_circle_outline_rounded),
                 title: Text(l10n.viewStory),
                 onTap: () =>
                     Navigator.of(sheetContext).pop(_AvatarAction.story),
@@ -199,7 +200,7 @@ class PlaceDetailsPage extends StatelessWidget {
                       backgroundColor: Colors.black.withValues(alpha: 0.32),
                       foregroundColor: Colors.white,
                     ),
-                    icon: const Icon(Icons.close_rounded),
+                    icon: const Icon(AppIcons.close_rounded),
                   ),
                 ),
               ),
@@ -305,7 +306,7 @@ class _QuickActions extends StatelessWidget {
       children: [
         Expanded(
           child: _QuickAction(
-            icon: Icons.call_rounded,
+            icon: AppIcons.call_rounded,
             label: l10n.call,
             onTap: place.phone == null ? null : onCall,
           ),
@@ -313,7 +314,7 @@ class _QuickActions extends StatelessWidget {
         const SizedBox(width: 8),
         Expanded(
           child: _QuickAction(
-            icon: Icons.directions_rounded,
+            icon: AppIcons.directions_rounded,
             label: l10n.directions,
             onTap: onDirections,
           ),
@@ -321,7 +322,7 @@ class _QuickActions extends StatelessWidget {
         const SizedBox(width: 8),
         Expanded(
           child: _QuickAction(
-            icon: Icons.public_rounded,
+            icon: AppIcons.public_rounded,
             label: l10n.visitWebsite,
             onTap: place.website == null ? null : onWebsite,
           ),
@@ -329,7 +330,7 @@ class _QuickActions extends StatelessWidget {
         const SizedBox(width: 8),
         Expanded(
           child: _QuickAction(
-            icon: Icons.forum_rounded,
+            icon: AppIcons.forum_rounded,
             label: l10n.chat,
             onTap: onChat,
           ),
@@ -387,3 +388,4 @@ class _QuickAction extends StatelessWidget {
     );
   }
 }
+

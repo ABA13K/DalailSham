@@ -1,3 +1,4 @@
+import 'package:dali_alsham/core/icons/app_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -14,10 +15,12 @@ class TopRatedRail extends StatelessWidget {
     return BlocBuilder<TopRatedCubit, TopRatedState>(
       builder: (context, state) => ServicesRail(
         title: AppLocalizations.of(context).topRatedTitle,
-        icon: Icons.emoji_events_rounded,
+        icon: AppIcons.emoji_events_rounded,
         status: state.status,
         services: state.services,
+        heroSurface: 'top-rated',
       ),
     );
   }
 }
+

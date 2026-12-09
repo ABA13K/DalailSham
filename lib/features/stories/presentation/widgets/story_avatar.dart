@@ -1,3 +1,4 @@
+import 'package:dali_alsham/core/icons/app_icons.dart';
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_theme.dart';
@@ -55,7 +56,7 @@ class StoryAvatar extends StatelessWidget {
     if (name == null || name.isEmpty) {
       return Center(
         child: Icon(
-          fallbackIcon ?? Icons.article_rounded,
+          fallbackIcon ?? AppIcons.article_rounded,
           size: size * .45,
           color: Colors.white,
         ),
@@ -78,3 +79,4 @@ class StoryAvatar extends StatelessWidget {
     );
   }
 }
+

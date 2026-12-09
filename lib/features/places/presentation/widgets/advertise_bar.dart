@@ -1,3 +1,4 @@
+import 'package:dali_alsham/core/icons/app_icons.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -163,10 +164,9 @@ class _BannerCarouselState extends State<_BannerCarousel> {
                       borderRadius: BorderRadius.circular(3),
                       color: index == _page
                           ? Theme.of(context).colorScheme.primary
-                          : Theme.of(context)
-                                .colorScheme
-                                .outlineVariant
-                                .withValues(alpha: 0.6),
+                          : Theme.of(
+                              context,
+                            ).colorScheme.outlineVariant.withValues(alpha: 0.6),
                     ),
                   ),
               ],
@@ -179,10 +179,7 @@ class _BannerCarouselState extends State<_BannerCarousel> {
 }
 
 class _BannerCard extends StatelessWidget {
-  const _BannerCard({
-    required this.banner,
-    required this.subtitle,
-  });
+  const _BannerCard({required this.banner, required this.subtitle});
 
   final BannerAd banner;
   final String subtitle;
@@ -199,6 +196,7 @@ class _BannerCard extends StatelessWidget {
         .map((s) => s.trim())
         .where((s) => s.isNotEmpty)
         .toList();
+    final hasCaption = lines.isNotEmpty;
 
     final topText = lines.length >= 2 ? lines[0] : subtitle;
     final mainTitle = lines.length >= 2 ? lines[1] : banner.text;
@@ -220,7 +218,7 @@ class _BannerCard extends StatelessWidget {
             ),
             child: Center(
               child: Icon(
-                Icons.campaign_rounded,
+                AppIcons.campaign_rounded,
                 size: 56,
                 color: Colors.white.withValues(alpha: 0.4),
               ),
@@ -234,93 +232,96 @@ class _BannerCard extends StatelessWidget {
               loadingBuilder: (context, child, progress) =>
                   progress == null ? child : const SizedBox.shrink(),
             ),
-          // Directional gradient: darkens the start side (Right in RTL) and bottom
-          DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: AlignmentDirectional.centerStart,
-                end: AlignmentDirectional.centerEnd,
-                stops: const [0.0, 0.55, 1.0],
-                colors: [
-                  Colors.black.withValues(alpha: 0.72),
-                  Colors.black.withValues(alpha: 0.35),
-                  Colors.black.withValues(alpha: 0.05),
-                ],
+          // A picture-only banner is shown whole: no caption, no scrim.
+          if (hasCaption) ...[
+            // Directional gradient: darkens the start side (Right in RTL) and bottom
+            DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: AlignmentDirectional.centerStart,
+                  end: AlignmentDirectional.centerEnd,
+                  stops: const [0.0, 0.55, 1.0],
+                  colors: [
+                    Colors.black.withValues(alpha: 0.72),
+                    Colors.black.withValues(alpha: 0.35),
+                    Colors.black.withValues(alpha: 0.05),
+                  ],
+                ),
               ),
             ),
-          ),
-          DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                stops: const [0.4, 1.0],
-                colors: [
-                  const Color(0x00000000),
-                  Colors.black.withValues(alpha: 0.55),
-                ],
+            DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  stops: const [0.4, 1.0],
+                  colors: [
+                    const Color(0x00000000),
+                    Colors.black.withValues(alpha: 0.55),
+                  ],
+                ),
               ),
             ),
-          ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Text(
-                  topText,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: textTheme.bodySmall?.copyWith(
-                    color: Colors.white.withValues(alpha: 0.9),
-                    fontSize: 12,
-                    fontWeight: FontWeight.w400,
-                    height: 1.3,
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Text(
+                    topText,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: textTheme.bodySmall?.copyWith(
+                      color: Colors.white.withValues(alpha: 0.9),
+                      fontSize: 12,
+                      fontWeight: FontWeight.w400,
+                      height: 1.3,
+                    ),
                   ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  mainTitle,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: textTheme.headlineSmall?.copyWith(
-                    color: Colors.white,
-                    fontSize: 24,
-                    fontWeight: FontWeight.w800,
-                    height: 1.25,
+                  const SizedBox(height: 4),
+                  Text(
+                    mainTitle,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: textTheme.headlineSmall?.copyWith(
+                      color: Colors.white,
+                      fontSize: 24,
+                      fontWeight: FontWeight.w800,
+                      height: 1.25,
+                    ),
                   ),
-                ),
-                if (bottomCta != null) ...[
-                  const SizedBox(height: 6),
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Flexible(
-                        child: Text(
-                          bottomCta,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: textTheme.labelMedium?.copyWith(
-                            color: Colors.white.withValues(alpha: 0.95),
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                            height: 1.3,
+                  if (bottomCta != null) ...[
+                    const SizedBox(height: 6),
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Flexible(
+                          child: Text(
+                            bottomCta,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: textTheme.labelMedium?.copyWith(
+                              color: Colors.white.withValues(alpha: 0.95),
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              height: 1.3,
+                            ),
                           ),
                         ),
-                      ),
-                      const SizedBox(width: 6),
-                      const Icon(
-                        Icons.arrow_forward,
-                        size: 14,
-                        color: Colors.white,
-                      ),
-                    ],
-                  ),
+                        const SizedBox(width: 6),
+                        const Icon(
+                          AppIcons.arrow_forward,
+                          size: 14,
+                          color: Colors.white,
+                        ),
+                      ],
+                    ),
+                  ],
                 ],
-              ],
+              ),
             ),
-          ),
+          ],
         ],
       ),
     );

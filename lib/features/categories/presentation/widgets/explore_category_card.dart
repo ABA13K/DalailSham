@@ -1,3 +1,5 @@
+import 'package:dali_alsham/core/icons/app_icons.dart';
+import 'package:dali_alsham/core/widgets/radial_reveal.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
@@ -26,6 +28,7 @@ class ExploreCategoryCard extends StatelessWidget {
             scope: ServiceScope.category,
             id: category.id,
             title: category.name,
+            origin: revealOriginOf(context),
           ),
         ),
         child: Stack(
@@ -41,7 +44,7 @@ class ExploreCategoryCard extends StatelessWidget {
               ),
               child: Center(
                 child: Icon(
-                  Icons.category_rounded,
+                  AppIcons.category_rounded,
                   size: 40,
                   color: scheme.onPrimary.withValues(alpha: 0.6),
                 ),
@@ -100,3 +103,4 @@ class ExploreCategoryCard extends StatelessWidget {
     );
   }
 }
+

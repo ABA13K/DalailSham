@@ -71,8 +71,17 @@ class ServicesSearchState extends Equatable {
 /// The filters outlive one request, so choosing one re-runs the search with the
 /// words still in the field.
 class ServicesSearchCubit extends Cubit<ServicesSearchState> {
-  ServicesSearchCubit(this._searchServices)
-    : super(const ServicesSearchState());
+  ServicesSearchCubit(
+    this._searchServices, {
+    int? categoryId,
+    String? categoryName,
+    int? regionId,
+    String? regionName,
+  }) : _categoryId = categoryId,
+       _categoryName = categoryName,
+       _regionId = regionId,
+       _regionName = regionName,
+       super(const ServicesSearchState());
 
   final SearchServices _searchServices;
 

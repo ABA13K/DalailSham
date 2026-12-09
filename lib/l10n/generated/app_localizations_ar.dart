@@ -9,7 +9,7 @@ class AppLocalizationsAr extends AppLocalizations {
   AppLocalizationsAr([String locale = 'ar']) : super(locale);
 
   @override
-  String get appTitle => 'دلي الشام';
+  String get appTitle => 'دليل دمشق';
 
   @override
   String get appTagline => 'اكتشف الأماكن من حولك';
@@ -24,7 +24,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get onboardingStart => 'ابدأ الاستكشاف';
 
   @override
-  String get onboardingWelcomeTitle => 'أهلاً بك في دلي الشام';
+  String get onboardingWelcomeTitle => 'أهلاً بك في دليل دمشق';
 
   @override
   String get onboardingWelcomeBody =>
@@ -48,7 +48,22 @@ class AppLocalizationsAr extends AppLocalizations {
   String get homeTitle => 'الأماكن القريبة';
 
   @override
-  String get searchHint => 'ابحث عن الأماكن…';
+  String get searchHint => 'ابحث عن الأماكن';
+
+  @override
+  String get searchTitle => 'بحث';
+
+  @override
+  String get searchEmptyHint => 'جرّب كلمات أخرى أو عدّل عوامل التصفية';
+
+  @override
+  String get searchRegionsHint => 'ابحث عن المناطق';
+
+  @override
+  String get searchCategoriesHint => 'ابحث عن الفئات';
+
+  @override
+  String get searchTypesHint => 'ابحث عن الأنواع';
 
   @override
   String get categoryAll => 'الكل';
@@ -276,10 +291,28 @@ class AppLocalizationsAr extends AppLocalizations {
   String get chatRoomTitle => 'غرفة النقاش';
 
   @override
-  String get chatHint => 'اكتب رسالة…';
+  String get chatHint => 'اكتب رسالة';
 
   @override
   String get chatSend => 'إرسال';
+
+  @override
+  String get serviceChatsTitle => 'محادثات الخدمات';
+
+  @override
+  String get customerChatsTitle => 'محادثات العملاء';
+
+  @override
+  String get serviceChatsIntro => 'المحادثات التي بدأها القراء مع خدمتك';
+
+  @override
+  String get serviceChatEmpty => 'لا توجد محادثات مع الخدمات بعد';
+
+  @override
+  String get serviceChatError => 'تعذّر تحميل محادثاتك';
+
+  @override
+  String get chatWithService => 'محادثة';
 
   @override
   String get chatEmpty => 'لا توجد رسائل بعد — ابدأ النقاش.';
@@ -290,6 +323,43 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get chatLocalNotice =>
       'تبقى الرسائل على هذا الجهاز فقط — المحادثة غير متصلة بعد.';
+
+  @override
+  String get chatSpeak => 'تحدّث';
+
+  @override
+  String get speechUnavailable => 'التعرّف على الكلام غير متاح على هذا الجهاز';
+
+  @override
+  String get speechError => 'تعذّر بدء الاستماع';
+
+  @override
+  String get conversationsTitle => 'المحادثة';
+
+  @override
+  String get newConversation => 'محادثة جديدة';
+
+  @override
+  String get conversationsEmpty => 'لا توجد محادثات بعد — ابدأ محادثة جديدة.';
+
+  @override
+  String get conversationsError => 'تعذّر تحميل محادثاتك';
+
+  @override
+  String get conversationsNeedLogin => 'سجّل الدخول لمحادثة المساعد.';
+
+  @override
+  String get conversationEmpty => 'ابدأ المحادثة مع مساعد دليل دمشق.';
+
+  @override
+  String get deleteConversationTitle => 'حذف المحادثة';
+
+  @override
+  String get deleteConversationBody =>
+      'هل تريد حذف هذه المحادثة؟ لا يمكن التراجع عن ذلك.';
+
+  @override
+  String get delete => 'حذف';
 
   @override
   String get servicesEmpty => 'لا توجد خدمات هنا بعد';
@@ -337,6 +407,13 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get loginTitle => 'تسجيل الدخول';
+
+  @override
+  String get welcomeTitle => 'أهلاً بك في دليل دمشق';
+
+  @override
+  String get welcomeBody =>
+      'سجّل الدخول لحفظ المفضلة وتقييم الأماكن ومتابعة ما هو قريب منك.';
 
   @override
   String get registerTitle => 'إنشاء حساب';
@@ -452,6 +529,30 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get cancel => 'إلغاء';
+
+  @override
+  String get vendorTitle => 'لوحة الخدمة';
+
+  @override
+  String get vendorServiceIntro => 'تفاصيل خدمتك وصورة الغلاف وكلمة المرور.';
+
+  @override
+  String get vendorTabService => 'الخدمة';
+
+  @override
+  String get vendorTabContacts => 'التواصل';
+
+  @override
+  String get vendorTabImages => 'الصور';
+
+  @override
+  String get vendorTabProducts => 'المنتجات';
+
+  @override
+  String get vendorTabAmenities => 'المرافق';
+
+  @override
+  String get vendorTabStory => 'قصة';
 
   @override
   String get vendorServiceTitle => 'خدمي';
@@ -653,6 +754,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get searchPrompt => 'اكتب للبحث في الخدمات المدرجة';
 
   @override
+  String get searchServicesHint => 'ابحث في هذه الخدمات';
+
+  @override
   String get filterCategory => 'الفئة';
 
   @override
@@ -687,7 +791,7 @@ class AppLocalizationsAr extends AppLocalizations {
       'كل ما تبيعه خدمتك. المنتج الجديد أو المعدّل ينتظر موافقة الإدارة قبل أن يراه العملاء.';
 
   @override
-  String get productsSearchHint => 'ابحث في المنتجات…';
+  String get productsSearchHint => 'ابحث في المنتجات';
 
   @override
   String get productsEmpty => 'لا توجد منتجات بعد';
@@ -911,7 +1015,42 @@ class AppLocalizationsAr extends AppLocalizations {
   String get notificationsTitle => 'الإشعارات';
 
   @override
+  String get notificationsMarkAllRead => 'تحديد الكل كمقروء';
+
+  @override
+  String get notificationsPermissionOff =>
+      'الإشعارات متوقفة. اسمح بها لتصلك التحديثات.';
+
+  @override
+  String get notificationsAllow => 'السماح';
+
+  @override
+  String get notificationsPermissionDenied =>
+      'الإشعارات ما زالت متوقفة. فعّلها من الإعدادات.';
+
+  @override
+  String get notificationsMarkedAll => 'تم تحديد جميع الإشعارات كمقروءة';
+
+  @override
+  String get notificationsError => 'حدث خطأ أثناء تحميل الإشعارات';
+
+  @override
   String get navHome => 'الرئيسية';
+
+  @override
+  String get scrollToTop => 'العودة إلى الأعلى';
+
+  @override
+  String get iconBrowserTitle => 'الأيقونات';
+
+  @override
+  String get iconBrowserSearch => 'ابحث عن أيقونة';
+
+  @override
+  String get iconBrowserList => 'عرض قائمة';
+
+  @override
+  String get iconBrowserGrid => 'عرض شبكي';
 
   @override
   String get navCategories => 'الفئات';
@@ -1018,4 +1157,355 @@ class AppLocalizationsAr extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get writeReview => 'اكتب تقييمًا';
+
+  @override
+  String get editYourReview => 'عدّل تقييمك';
+
+  @override
+  String get writeReviewTitle => 'قيّم هذه الخدمة';
+
+  @override
+  String get editReviewTitle => 'تعديل التقييم';
+
+  @override
+  String get reviewRatingLabel => 'تقييمك';
+
+  @override
+  String get reviewRatingRequired => 'اختر تقييمًا';
+
+  @override
+  String get reviewCommentLabel => 'تعليق (اختياري)';
+
+  @override
+  String get submitReview => 'إرسال التقييم';
+
+  @override
+  String get editReview => 'تعديل التقييم';
+
+  @override
+  String get deleteReview => 'حذف التقييم';
+
+  @override
+  String get deleteReviewQuestion => 'هل تريد حذف تقييمك؟';
+
+  @override
+  String get loginToReview => 'سجّل الدخول لكتابة تقييم';
+
+  @override
+  String get reviewAdded => 'تمت إضافة تقييمك.';
+
+  @override
+  String get reviewUpdated => 'تم تحديث تقييمك.';
+
+  @override
+  String get reviewDeleted => 'تم حذف التقييم.';
+
+  @override
+  String get myReviewsTitle => 'تقييماتي';
+
+  @override
+  String get myReviewsEmpty => 'لم تقم بتقييم أي خدمة بعد.';
+
+  @override
+  String get myReviewsError => 'حدث خطأ أثناء تحميل تقييماتك';
+
+  @override
+  String get myReviewsNeedLogin =>
+      'تقييماتك تحتاج حساباً. سجّل الدخول ثم حاول مجدداً.';
+
+  @override
+  String get myReviewsOpenService => 'فتح الخدمة';
+
+  @override
+  String get editReviewAction => 'تعديل';
+
+  @override
+  String get deleteReviewAction => 'حذف';
+
+  @override
+  String get sectionNearby => 'أماكن قريبة';
+
+  @override
+  String get nearbyEmpty => 'لا توجد أماكن قريبة بعد';
+
+  @override
+  String get nearbyError => 'تعذّر تحميل الأماكن القريبة';
+
+  @override
+  String get aboutTitle => 'من نحن';
+
+  @override
+  String get privacyTitle => 'سياسة الخصوصية';
+
+  @override
+  String get termsTitle => 'شروط الخدمة';
+
+  @override
+  String get labelEmail => 'البريد الإلكتروني';
+
+  @override
+  String get labelMap => 'الخريطة';
+
+  @override
+  String get lastUpdatedLabel => 'آخر تحديث';
+
+  @override
+  String get infoSectionTitle => 'معلومات';
+
+  @override
+  String get sectionPhones => 'أرقام الهواتف';
+
+  @override
+  String get sectionSocial => 'وسائل التواصل الاجتماعي';
+
+  @override
+  String get tabOverview => 'نظرة عامة';
+
+  @override
+  String get tabContact => 'التواصل';
+
+  @override
+  String get profileDetailsTitle => 'بيانات الحساب';
+
+  @override
+  String get settingsTitle => 'الإعدادات';
+
+  @override
+  String get logoutConfirmBody => 'هل تريد تسجيل الخروج من حسابك؟';
+
+  @override
+  String get vendorWorkingHoursTitle => 'أوقات الدوام';
+
+  @override
+  String get vendorEventsTitle => 'فعاليات أسبوع دمشق';
+
+  @override
+  String get vendorEventsIntro => 'الفعاليات التي تقيمها خدمتك هذا الأسبوع.';
+
+  @override
+  String get addEvent => 'إضافة فعالية';
+
+  @override
+  String get eventStartsAt => 'تبدأ';
+
+  @override
+  String get eventEndsAt => 'تنتهي';
+
+  @override
+  String get eventInfoArabicLabel => 'تفاصيل الفعالية (عربي)';
+
+  @override
+  String get eventInfoEnglishLabel => 'تفاصيل الفعالية (إنجليزي)';
+
+  @override
+  String get eventImageLabel => 'رابط الصورة (اختياري)';
+
+  @override
+  String get eventMaxBookingsLabel => 'الحد الأقصى للحجوزات';
+
+  @override
+  String get eventFeaturesTitle => 'المزايا';
+
+  @override
+  String eventFeatureLabel(int number) {
+    return 'ميزة $number';
+  }
+
+  @override
+  String get addEventFeature => 'إضافة ميزة';
+
+  @override
+  String get removeEventFeature => 'حذف الميزة';
+
+  @override
+  String get eventSaved => 'تم إنشاء الفعالية';
+
+  @override
+  String get eventUpdated => 'تم تحديث الفعالية';
+
+  @override
+  String get eventDeleted => 'تم حذف الفعالية';
+
+  @override
+  String get editEvent => 'تعديل الفعالية';
+
+  @override
+  String get deleteEvent => 'حذف الفعالية';
+
+  @override
+  String get eventDeleteQuestion => 'هل تريد حذف هذه الفعالية؟';
+
+  @override
+  String get eventStatusPending => 'بانتظار الموافقة';
+
+  @override
+  String get eventStatusApproved => 'معتمدة';
+
+  @override
+  String get eventStatusRejected => 'مرفوضة';
+
+  @override
+  String get eventFilterAll => 'الكل';
+
+  @override
+  String get eventBookingsTitle => 'الحجوزات';
+
+  @override
+  String get eventNoBookings => 'لا توجد حجوزات بعد';
+
+  @override
+  String eventBookingsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count حجوزات',
+      one: 'حجز واحد',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String eventSeats(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count مقاعد',
+      one: 'مقعد واحد',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String eventRemainingSeats(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'بقي $count مقاعد',
+      one: 'بقي مقعد واحد',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get eventError => 'تعذّر تحميل الفعاليات';
+
+  @override
+  String get weekEventsIntro => 'ما يحدث في دمشق هذا الأسبوع.';
+
+  @override
+  String get bookEvent => 'احجز';
+
+  @override
+  String get eventBookingSheetTitle => 'احجز مقاعدك';
+
+  @override
+  String get eventNotesLabel => 'ملاحظات (اختياري)';
+
+  @override
+  String get eventConfirmBooking => 'تأكيد الحجز';
+
+  @override
+  String get eventBookingConfirmed => 'تم تأكيد حجزك';
+
+  @override
+  String get eventFull => 'لا مقاعد متبقية';
+
+  @override
+  String get eventSignInToBook =>
+      'حجز الفعاليات يحتاج حسابًا. سجّل الدخول ثم حاول مجددًا.';
+
+  @override
+  String get myEventBookingsTitle => 'حجوزات فعاليّاتي';
+
+  @override
+  String get myEventBookingsEmpty => 'لا توجد حجوزات فعاليّات بعد';
+
+  @override
+  String get bookingStatusConfirmed => 'مؤكد';
+
+  @override
+  String get bookingStatusCancelled => 'ملغى';
+
+  @override
+  String get eventEndBeforeStart => 'يجب أن تكون النهاية بعد البداية';
+
+  @override
+  String get eventChooseDate => 'اختر التاريخ';
+
+  @override
+  String get eventChooseTime => 'اختر الوقت';
+
+  @override
+  String get pickLocationTitle => 'موقع الخدمة';
+
+  @override
+  String get pickLocationHint =>
+      'اضغط على الخريطة لوضع الدبوس ثم اعتمد الموقع.';
+
+  @override
+  String get pickOnMap => 'حدد الموقع على الخريطة';
+
+  @override
+  String get useThisLocation => 'اعتماد هذا الموقع';
+
+  @override
+  String get myLocation => 'موقعي الحالي';
+
+  @override
+  String get locationReadFailed => 'تعذّر قراءة موقعك';
+
+  @override
+  String get searchOnMap => 'ابحث عن مكان';
+
+  @override
+  String get noMapResults => 'لم يُعثر على مكان';
+
+  @override
+  String get vendorWorkingHoursIntro =>
+      'أيام دوام خدمتك وساعات الفتح والإغلاق.';
+
+  @override
+  String get hoursOpenNow => 'مفتوح الآن';
+
+  @override
+  String get hoursClosedNow => 'مغلق الآن';
+
+  @override
+  String get hoursOpen => 'مفتوح';
+
+  @override
+  String get hoursClosed => 'مغلق';
+
+  @override
+  String get hoursFrom => 'من';
+
+  @override
+  String get hoursTo => 'إلى';
+
+  @override
+  String get hoursSaveAll => 'حفظ كل الأيام';
+
+  @override
+  String get hoursApplyAll => 'تطبيق على كل الأيام';
+
+  @override
+  String get hoursApplyAllBody => 'ستأخذ كل الأيام أوقات أول يوم مفتوح.';
+
+  @override
+  String get hoursSaved => 'تم حفظ أوقات الدوام';
+
+  @override
+  String get hoursDaySaved => 'تم تحديث اليوم';
+
+  @override
+  String get hoursApplied => 'تم تطبيق الأوقات على كل الأيام';
+
+  @override
+  String get hoursError => 'تعذّر تحميل أوقات الدوام';
+
+  @override
+  String get hoursEmpty => 'لا توجد أوقات دوام بعد';
 }

@@ -1,4 +1,4 @@
-import 'package:dio/dio.dart';
+﻿import 'package:dio/dio.dart';
 
 import '../../../../core/error/exceptions.dart';
 import '../../../../core/network/api_client.dart';
@@ -12,7 +12,7 @@ abstract interface class FavoritesRemoteDataSource {
   Future<FavoriteMutation> unfavorite(String slug);
 }
 
-/// Remote data source backed by the Dali Alsham favorites endpoints.
+/// Remote data source backed by the Dalil Dimashq favorites endpoints.
 ///
 /// Both calls are authenticated: the shared Dio carries the bearer token
 /// through `AuthInterceptor`.

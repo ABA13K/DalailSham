@@ -1,4 +1,4 @@
-# Dali Alsham — دلي الشام
+# Dalil Dimashq — دليل دمشق
 
 A Flutter app that advertises and discovers **places around you**: restaurants,
 cafés, shops, hotels, attractions, pharmacies, fuel stations and banks — with

@@ -25,4 +25,15 @@ abstract interface class ServiceRepository {
 
   /// One page of the search for [ServiceSearchQuery.text].
   Future<Result<ServicePage>> search(ServiceSearchQuery query);
+
+  /// One page of the services around the service identified by [slug], nearest
+  /// first when both coordinates are given.
+  Future<Result<ServicePage>> getNearbyServices({
+    required String slug,
+    required String locale,
+    required int page,
+    bool authenticated,
+    double? userLat,
+    double? userLng,
+  });
 }

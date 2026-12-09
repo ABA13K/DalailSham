@@ -167,6 +167,7 @@ void main() {
     expect(service.regionName, 'المزة');
     expect(service.categoryName, 'مطاعم');
     expect(service.distanceText, '400 m');
+    expect(service.distanceKm, 0.4);
     expect(service.rating, 4.5);
     expect(service.reviewsCount, 7);
     expect(
@@ -300,6 +301,78 @@ void main() {
     expect(service.regionName, 'المزة');
     expect(service.categoryName, 'مطاعم');
     expect(service.imageUrl, 'https://dalildimashq.com/storage/services/x.png');
+  });
+
+  test('the public nearby path sits under the service', () async {
+    final adapter = _CapturingAdapter(
+      _listingBody(<String, dynamic>{
+        'id': 2,
+        'name': 'عمران',
+        'slug': 'amran-1',
+        'region': {'id': 1, 'name': 'المزة'},
+        'rating': 5,
+        'distance_km': 0.72,
+        'is_favorited': false,
+      }),
+    );
+
+    final page =
+        await DalilServiceRemoteDataSource(
+          Dio()..httpClientAdapter = adapter,
+        ).fetchNearbyServices(
+          slug: 'amran',
+          locale: 'ar',
+          page: 1,
+          userLat: 33.505,
+          userLng: 36.285,
+        );
+
+    expect(
+      adapter.captured?.path,
+      '${ApiConstants.dalilBaseUrl}/services/amran/nearby',
+    );
+    expect(adapter.captured?.queryParameters, {
+      'locale': 'ar',
+      'page': 1,
+      'user_lat': 33.505,
+      'user_lng': 36.285,
+    });
+    final service = page.services.single;
+    expect(service.name, 'عمران');
+    expect(service.regionName, 'المزة');
+    expect(service.distanceKm, 0.72);
+    expect(service.isFavorited, isFalse);
+  });
+
+  // The signed-in reading knows which of the nearby services the reader
+  // favorited, so it lives under the same `/user/services` prefix.
+  test('the signed-in nearby path is under /user/services', () async {
+    final adapter = _CapturingAdapter(
+      _listingBody(<String, dynamic>{
+        'id': 2,
+        'name': 'عمران',
+        'slug': 'amran-1',
+        'distance_km': 0.72,
+        'is_favorited': true,
+      }),
+    );
+
+    final page =
+        await DalilServiceRemoteDataSource(
+          Dio()..httpClientAdapter = adapter,
+        ).fetchNearbyServices(
+          slug: 'amran',
+          locale: 'en',
+          page: 2,
+          authenticated: true,
+        );
+
+    expect(
+      adapter.captured?.path,
+      '${ApiConstants.dalilBaseUrl}/user/services/amran/nearby',
+    );
+    expect(adapter.captured?.queryParameters, {'locale': 'en', 'page': 2});
+    expect(page.services.single.isFavorited, isTrue);
   });
 
   test('asks the public search with the words and the language', () async {

@@ -1,13 +1,19 @@
+import 'package:dali_alsham/core/icons/app_icons.dart';
 import 'package:flutter/material.dart';
 
+import '../../../../core/animation/app_motion.dart';
+import '../../../../core/widgets/precache_image_url.dart';
 import '../../../../core/widgets/shimmer.dart';
+import '../../../../l10n/generated/app_localizations.dart';
 import '../../../favorites/presentation/widgets/favorite_button.dart';
 import '../../domain/entities/service_summary.dart';
 import '../cubit/services_cubit.dart';
 import '../open_service_profile.dart';
+import '../service_distance.dart';
+import '../service_photo_tag.dart';
 
-/// Showcase of a short services listing on the home feed, styled as a vertical
-/// stack of horizontal cards matching the "الأماكن الأعلى تقييماً" design.
+/// Horizontally scrolling showcase of a short services listing on the home
+/// feed: compact image cards with name, distance and rating.
 class ServicesRail extends StatelessWidget {
   const ServicesRail({
     super.key,
@@ -17,6 +23,7 @@ class ServicesRail extends StatelessWidget {
     required this.services,
     this.onMoreTap,
     this.maxItems = 5,
+    this.heroSurface = 'rail',
   });
 
   final String title;
@@ -26,13 +33,19 @@ class ServicesRail extends StatelessWidget {
   final VoidCallback? onMoreTap;
   final int maxItems;
 
-  static const double cardWidth = 340;
-  static const double cardHeight = 128;
-  static const double imageWidth = 148;
-  static const double imageHeight = 112;
+  /// Whose cards these are; it keeps two rails showing one service from sharing
+  /// a Hero tag on the same screen.
+  final String heroSurface;
+
+  static const double cardWidth = 176;
+  static const double cardHeight = 216;
+
+  /// Every rail picture keeps a 16:9 frame, so a photo is cropped the same way
+  /// whatever the card's width becomes.
+  static const double imageAspectRatio = 16 / 9;
 
   static double cardHeightFor(BuildContext context) =>
-      cardHeight + (MediaQuery.textScalerOf(context).scale(14) / 14 - 1) * 44;
+      cardHeight + (MediaQuery.textScalerOf(context).scale(14) / 14 - 1) * 90;
 
   @override
   Widget build(BuildContext context) {
@@ -53,6 +66,9 @@ class ServicesRail extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          PrecacheImages(
+            urls: visibleServices.map((service) => service.imageUrl),
+          ),
           Padding(
             padding: const EdgeInsetsDirectional.fromSTEB(16, 0, 16, 0),
             child: Row(
@@ -84,15 +100,26 @@ class ServicesRail extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 12),
-          ListView.separated(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            itemCount: visibleServices.length,
-            separatorBuilder: (_, _) => const SizedBox(height: 12),
-            itemBuilder: (context, index) => SizedBox(
-              height: cardHeightFor(context),
-              child: _ServiceTile(service: visibleServices[index]),
+          SizedBox(
+            height: cardHeightFor(context),
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              itemCount: visibleServices.length,
+              separatorBuilder: (_, _) => const SizedBox(width: 12),
+              itemBuilder: (context, index) => SizedBox(
+                width: cardWidth,
+                child: FadeSlideIn(
+                  delay: AppMotion.stagger * (index % 6),
+                  child: _ServiceTile(
+                    service: visibleServices[index],
+                    heroTag: servicePhotoTag(
+                      visibleServices[index].slug,
+                      surface: '$heroSurface-$index',
+                    ),
+                  ),
+                ),
+              ),
             ),
           ),
         ],
@@ -102,22 +129,27 @@ class ServicesRail extends StatelessWidget {
 }
 
 class _ServiceTile extends StatelessWidget {
-  const _ServiceTile({required this.service});
+  const _ServiceTile({required this.service, required this.heroTag});
 
   final ServiceSummary service;
+  final String? heroTag;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    final tag = heroTag;
 
     final locationLabel = [service.regionName, service.categoryName]
         .whereType<String>()
         .where((s) => s.trim().isNotEmpty)
         .join(isArabic ? '، ' : ' · ');
 
-    final rawDistance = service.distanceText?.trim();
+    final rawDistance = serviceDistanceLabel(
+      AppLocalizations.of(context),
+      service,
+    )?.trim();
     final distanceSentence = rawDistance == null || rawDistance.isEmpty
         ? null
         : (isArabic && !rawDistance.startsWith('يبعد')
@@ -130,7 +162,7 @@ class _ServiceTile extends StatelessWidget {
 
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
-      onTap: () => openServiceProfile(context, service),
+      onTap: () => openServiceProfile(context, service, heroTag: heroTag),
       child: Container(
         decoration: BoxDecoration(
           color: scheme.surface,
@@ -141,19 +173,24 @@ class _ServiceTile extends StatelessWidget {
           ),
         ),
         padding: const EdgeInsets.all(8),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.center,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            // Start side (Right in RTL): Rounded image with rating pill & heart button
-            SizedBox(
-              width: ServicesRail.imageWidth,
-              height: double.infinity,
+            // The picture keeps a 16:9 frame; the words sit under it.
+            AspectRatio(
+              aspectRatio: ServicesRail.imageAspectRatio,
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(14),
                 child: Stack(
                   fit: StackFit.expand,
                   children: [
-                    _TileImage(url: service.imageUrl),
+                    if (tag == null)
+                      _TileImage(url: service.imageUrl)
+                    else
+                      Hero(
+                        tag: tag,
+                        child: _TileImage(url: service.imageUrl),
+                      ),
                     Positioned(
                       top: 8,
                       left: 8,
@@ -164,72 +201,72 @@ class _ServiceTile extends StatelessWidget {
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
                             // Rating pill: ★ 4.5 (25+)
-                            Flexible(
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 7,
-                                  vertical: 3.5,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: Colors.black.withValues(alpha: 0.45),
-                                  borderRadius: BorderRadius.circular(20),
-                                ),
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    const Icon(
-                                      Icons.star_rounded,
-                                      size: 13,
-                                      color: Color(0xFFFFC107),
-                                    ),
-                                    const SizedBox(width: 2.5),
-                                    Text(
-                                      service.rating.toStringAsFixed(1),
-                                      style: theme.textTheme.labelSmall
-                                          ?.copyWith(
-                                            color: Colors.white,
-                                            fontWeight: FontWeight.w700,
-                                            fontSize: 10.5,
-                                            height: 1.1,
-                                          ),
-                                    ),
-                                    const SizedBox(width: 2.5),
-                                    Flexible(
-                                      child: Text(
-                                        reviewLabel,
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
+                            if (service.rating > 0)
+                              Flexible(
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 7,
+                                    vertical: 3.5,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: Colors.black.withValues(alpha: 0.45),
+                                    borderRadius: BorderRadius.circular(20),
+                                  ),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      const Icon(
+                                        AppIcons.star_rounded,
+                                        size: 13,
+                                        color: Color(0xFFFFC107),
+                                      ),
+                                      const SizedBox(width: 2.5),
+                                      Text(
+                                        service.rating.toStringAsFixed(1),
                                         style: theme.textTheme.labelSmall
                                             ?.copyWith(
-                                              color: Colors.white.withValues(
-                                                alpha: 0.85,
-                                              ),
-                                              fontSize: 9.5,
+                                              color: Colors.white,
+                                              fontWeight: FontWeight.w700,
+                                              fontSize: 10.5,
                                               height: 1.1,
                                             ),
                                       ),
-                                    ),
-                                  ],
+                                      const SizedBox(width: 2.5),
+                                      Flexible(
+                                        child: Text(
+                                          reviewLabel,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: theme.textTheme.labelSmall
+                                              ?.copyWith(
+                                                color: Colors.white.withValues(
+                                                  alpha: 0.85,
+                                                ),
+                                                fontSize: 9.5,
+                                                height: 1.1,
+                                              ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
                                 ),
                               ),
-                            ),
 
                             // Favorite heart overlay
                             Container(
-                              width: 26,
-                              height: 26,
+                              width: 36,
+                              height: 36,
                               decoration: BoxDecoration(
                                 shape: BoxShape.circle,
                                 color: Colors.black.withValues(alpha: 0.38),
                               ),
                               child: FittedBox(
                                 fit: BoxFit.scaleDown,
-                                child: IconTheme(
-                                  data: const IconThemeData(
-                                    color: Colors.white,
-                                    size: 16,
-                                  ),
-                                  child: FavoriteButton(service: service),
+                                child: FavoriteButton(
+                                  service: service,
+                                  color: Colors.white,
+                                  activeColor: const Color(0xFFFF5252),
+                                  iconSize: 28,
                                 ),
                               ),
                             ),
@@ -241,12 +278,12 @@ class _ServiceTile extends StatelessWidget {
                 ),
               ),
             ),
-            const SizedBox(width: 12),
+            const SizedBox(height: 8),
 
-            // End side (Left in RTL): Distance, Title, Location pin
+            // Under the picture: distance, title and the location pin.
             Expanded(
               child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 4),
+                padding: const EdgeInsets.symmetric(horizontal: 4),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisAlignment: MainAxisAlignment.center,
@@ -265,11 +302,12 @@ class _ServiceTile extends StatelessWidget {
                     ],
                     Text(
                       service.name,
-                      maxLines: 1,
+                      maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: theme.textTheme.titleSmall?.copyWith(
                         fontWeight: FontWeight.w800,
                         fontSize: 15,
+                        height: 1.2,
                       ),
                     ),
                     if (locationLabel.isNotEmpty) ...[
@@ -278,7 +316,7 @@ class _ServiceTile extends StatelessWidget {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Icon(
-                            Icons.location_on_rounded,
+                            AppIcons.location_on_rounded,
                             size: 15,
                             color: scheme.primary,
                           ),
@@ -317,31 +355,33 @@ class _TileImage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final imageUrl = url;
+    final imageUrl = url?.trim();
 
-    if (imageUrl == null) {
-      return DecoratedBox(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [scheme.primary, scheme.primaryContainer],
-          ),
+    final placeholder = DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [scheme.primary, scheme.primaryContainer],
         ),
-        child: Icon(
-          Icons.storefront_rounded,
-          size: 26,
-          color: scheme.onPrimary.withValues(alpha: 0.8),
-        ),
-      );
-    }
+      ),
+      child: Icon(
+        AppIcons.storefront_rounded,
+        size: 26,
+        color: scheme.onPrimary.withValues(alpha: 0.8),
+      ),
+    );
+
+    if (imageUrl == null || imageUrl.isEmpty) return placeholder;
 
     return Image.network(
       imageUrl,
       fit: BoxFit.cover,
-      errorBuilder: (_, _, _) => const _TileImage(url: null),
+      errorBuilder: (_, _, _) => placeholder,
+      // Keep the brand colour while the photo arrives so the rail never shows
+      // an empty tile (and the hero never starts from a blank square).
       loadingBuilder: (context, child, progress) =>
-          progress == null ? child : const SizedBox.shrink(),
+          progress == null ? child : placeholder,
     );
   }
 }
@@ -361,15 +401,17 @@ class _RailShimmer extends StatelessWidget {
             child: ShimmerBox(width: 170, height: 18, borderRadius: 6),
           ),
           const SizedBox(height: 12),
-          ListView.separated(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            itemCount: 3,
-            separatorBuilder: (_, _) => const SizedBox(height: 12),
-            itemBuilder: (_, _) => SizedBox(
-              height: ServicesRail.cardHeightFor(context),
-              child: const ShimmerBox(borderRadius: 18),
+          SizedBox(
+            height: ServicesRail.cardHeightFor(context),
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              itemCount: 3,
+              separatorBuilder: (_, _) => const SizedBox(width: 12),
+              itemBuilder: (_, _) => SizedBox(
+                width: ServicesRail.cardWidth,
+                child: const ShimmerBox(borderRadius: 18),
+              ),
             ),
           ),
         ],

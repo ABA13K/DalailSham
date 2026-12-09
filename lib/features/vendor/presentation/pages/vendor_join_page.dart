@@ -1,8 +1,10 @@
+import 'package:dali_alsham/core/icons/app_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/settings/presentation/locale_cubit.dart';
+import '../../../../core/translation/auto_translation.dart';
 import '../../../../core/widgets/centered_content.dart';
 import '../../../../di/injection.dart';
 import '../../../../l10n/generated/app_localizations.dart';
@@ -52,8 +54,28 @@ class _VendorJoinPageState extends State<VendorJoinPage> {
   String? _categoryName;
   AvatarFile? _cover;
 
+  /// The Arabic service fields keep their English twins filled.
+  late final AutoTranslation _nameAuto;
+  late final AutoTranslation _addressAuto;
+  late final AutoTranslation _descriptionAuto;
+
+  @override
+  void initState() {
+    super.initState();
+    _nameAuto = AutoTranslation(source: _nameAr, target: _nameEn)..start();
+    _addressAuto = AutoTranslation(source: _addressAr, target: _addressEn)
+      ..start();
+    _descriptionAuto = AutoTranslation(
+      source: _descriptionAr,
+      target: _descriptionEn,
+    )..start();
+  }
+
   @override
   void dispose() {
+    _nameAuto.dispose();
+    _addressAuto.dispose();
+    _descriptionAuto.dispose();
     for (final controller in [
       _fullName,
       _mobile,
@@ -83,6 +105,15 @@ class _VendorJoinPageState extends State<VendorJoinPage> {
         ..showSnackBar(SnackBar(content: Text(message)));
     }
 
+    final auth = context.read<AuthCubit>();
+    final localeCubit = context.read<LocaleCubit>();
+    final router = GoRouter.of(context);
+
+    // The English lines are filled before validation and the request.
+    await _nameAuto.settle();
+    await _addressAuto.settle();
+    await _descriptionAuto.settle();
+
     if (!(_formKey.currentState?.validate() ?? false)) return;
 
     // The three choices a text field cannot express, checked the same way the
@@ -102,10 +133,6 @@ class _VendorJoinPageState extends State<VendorJoinPage> {
       notify(l10n.categoryRequired);
       return;
     }
-
-    final auth = context.read<AuthCubit>();
-    final localeCubit = context.read<LocaleCubit>();
-    final router = GoRouter.of(context);
 
     final message = await auth.joinRequest(
       JoinRequest(
@@ -154,6 +181,7 @@ class _VendorJoinPageState extends State<VendorJoinPage> {
     final region = await showOptionSheet<Region>(
       context,
       title: l10n.chooseRegion,
+      hintText: l10n.searchRegionsHint,
       label: (region) => region.name,
       load: _loadRegions,
     );
@@ -169,6 +197,7 @@ class _VendorJoinPageState extends State<VendorJoinPage> {
     final category = await showOptionSheet<ExploreCategory>(
       context,
       title: l10n.chooseCategory,
+      hintText: l10n.searchCategoriesHint,
       label: (category) => category.name,
       load: _loadCategories,
     );
@@ -478,7 +507,7 @@ class _CoverField extends StatelessWidget {
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
                           Icon(
-                            Icons.add_photo_alternate_rounded,
+                            AppIcons.add_photo_alternate_rounded,
                             size: 40,
                             color: theme.colorScheme.onPrimaryContainer,
                           ),
@@ -496,7 +525,7 @@ class _CoverField extends StatelessWidget {
                       image.bytes,
                       fit: BoxFit.cover,
                       errorBuilder: (context, error, stack) => Icon(
-                        Icons.broken_image_rounded,
+                        AppIcons.broken_image_rounded,
                         color: theme.colorScheme.onPrimaryContainer,
                       ),
                     ),
@@ -509,7 +538,7 @@ class _CoverField extends StatelessWidget {
             child: TextButton.icon(
               key: const ValueKey('join-remove-cover'),
               onPressed: onRemove,
-              icon: const Icon(Icons.close_rounded, size: 18),
+              icon: const Icon(AppIcons.close_rounded, size: 18),
               label: Text(l10n.removePhoto),
             ),
           ),
@@ -545,7 +574,7 @@ class _ChoiceTile extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: 10),
         child: Row(
           children: [
-            Icon(Icons.explore_outlined, color: theme.colorScheme.primary),
+            Icon(AppIcons.explore_outlined, color: theme.colorScheme.primary),
             const SizedBox(width: 12),
             Expanded(
               child: Column(
@@ -566,7 +595,7 @@ class _ChoiceTile extends StatelessWidget {
               ),
             ),
             Icon(
-              Icons.chevron_right_rounded,
+              AppIcons.chevron_right_rounded,
               color: theme.colorScheme.onSurfaceVariant,
             ),
           ],

@@ -1,4 +1,4 @@
-import 'package:dio/dio.dart';
+﻿import 'package:dio/dio.dart';
 
 import '../../../../core/error/exceptions.dart';
 import '../../../../core/network/api_client.dart';
@@ -38,7 +38,7 @@ abstract interface class VendorContactRemoteDataSource {
   Future<VendorContact> setPrimary({required int id, required String locale});
 }
 
-/// Remote data source backed by the Dali Alsham vendor contact endpoints.
+/// Remote data source backed by the Dalil Dimashq vendor contact endpoints.
 ///
 /// All six are authenticated and scoped to the signed-in vendor's own service;
 /// the shared Dio carries the bearer token through `AuthInterceptor`.

@@ -1,3 +1,4 @@
+import 'package:dali_alsham/core/icons/app_icons.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -12,23 +13,26 @@ import '../../l10n/generated/app_localizations.dart';
 Future<T?> showOptionSheet<T>(
   BuildContext context, {
   required String title,
+  required String hintText,
   required String Function(T option) label,
   required Future<List<T>> Function(String locale, String? query) load,
 }) => showModalBottomSheet<T>(
   context: context,
   isScrollControlled: true,
   builder: (sheetContext) =>
-      _OptionSheet<T>(title: title, label: label, load: load),
+      _OptionSheet<T>(title: title, hintText: hintText, label: label, load: load),
 );
 
 class _OptionSheet<T> extends StatefulWidget {
   const _OptionSheet({
     required this.title,
+    required this.hintText,
     required this.label,
     required this.load,
   });
 
   final String title;
+  final String hintText;
   final String Function(T option) label;
   final Future<List<T>> Function(String locale, String? query) load;
 
@@ -121,10 +125,9 @@ class _OptionSheetState<T> extends State<_OptionSheet<T>> {
               autofocus: true,
               onChanged: (_) => _onTextChanged(),
               decoration: InputDecoration(
-                hintText: l10n.searchHint,
+                hintText: widget.hintText,
                 isDense: true,
-                prefixIcon: const Icon(Icons.search_rounded),
-                border: const OutlineInputBorder(),
+                prefixIcon: const Icon(AppIcons.search_rounded),
               ),
             ),
             const SizedBox(height: 8),
@@ -170,3 +173,4 @@ class _OptionSheetState<T> extends State<_OptionSheet<T>> {
     );
   }
 }
+

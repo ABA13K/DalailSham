@@ -104,7 +104,7 @@ class ServicesCubit extends Cubit<ServicesState> {
 
   Future<void> loadMore() async {
     final next = _nextPage;
-    if (next == null) return;
+    if (next == null || state.isLoadingMore) return;
     emit(state.copyWith(isLoadingMore: true));
     await _fetch(++_requestId, page: next, replace: false);
   }

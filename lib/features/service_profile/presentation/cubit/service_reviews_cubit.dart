@@ -112,11 +112,8 @@ class ServiceReviewsCubit extends Cubit<ServiceReviewsState> {
     await _fetch(++_requestId, page: next, replace: false);
   }
 
-  Future<void> retry() => load(
-    slug: _slug,
-    locale: _locale,
-    authenticated: _authenticated,
-  );
+  Future<void> retry() =>
+      load(slug: _slug, locale: _locale, authenticated: _authenticated);
 
   Future<void> _fetch(
     int requestId, {

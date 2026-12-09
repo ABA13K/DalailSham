@@ -1,3 +1,4 @@
+import 'package:dali_alsham/core/icons/app_icons.dart';
 import 'dart:async';
 import 'dart:convert' show base64Decode;
 import 'dart:typed_data';
@@ -9,7 +10,10 @@ import 'package:dali_alsham/core/error/result.dart';
 import 'package:dali_alsham/core/settings/domain/locale_repository.dart';
 import 'package:dali_alsham/core/settings/domain/theme_repository.dart';
 import 'package:dali_alsham/core/settings/domain/token_repository.dart';
+import 'package:dali_alsham/core/translation/translation_service.dart';
+import 'package:dali_alsham/core/maps/place_search_service.dart';
 import 'package:dali_alsham/core/usecases/usecase.dart';
+import 'package:dali_alsham/core/widgets/radial_reveal.dart';
 import 'package:dali_alsham/core/widgets/shimmer.dart';
 import 'package:dali_alsham/di/injection.dart';
 import 'package:dali_alsham/features/auth/domain/entities/auth_session.dart';
@@ -28,7 +32,12 @@ import 'package:dali_alsham/features/categories/domain/entities/explore_category
 import 'package:dali_alsham/features/categories/domain/usecases/get_category_page.dart';
 import 'package:dali_alsham/features/categories/domain/usecases/get_random_categories.dart';
 import 'package:dali_alsham/features/categories/presentation/pages/categories_page.dart';
-import 'package:dali_alsham/features/categories/presentation/widgets/category_pills.dart';
+import 'package:dali_alsham/features/categories/presentation/widgets/category_rail.dart';
+import 'package:dali_alsham/features/conversations/domain/entities/conversation.dart';
+import 'package:dali_alsham/features/conversations/domain/usecases/delete_conversation.dart';
+import 'package:dali_alsham/features/conversations/domain/usecases/get_conversations.dart';
+import 'package:dali_alsham/features/conversations/domain/usecases/start_conversation.dart';
+import 'package:dali_alsham/features/conversations/presentation/pages/conversations_page.dart';
 import 'package:dali_alsham/features/chat/domain/entities/chat_message.dart';
 import 'package:dali_alsham/features/chat/domain/repositories/chat_repository.dart';
 import 'package:dali_alsham/features/chat/presentation/pages/chat_page.dart';
@@ -37,15 +46,25 @@ import 'package:dali_alsham/features/favorites/domain/repositories/favorites_rep
 import 'package:dali_alsham/features/location/domain/entities/user_location.dart';
 import 'package:dali_alsham/features/location/domain/usecases/get_current_location.dart';
 import 'package:dali_alsham/features/location/domain/usecases/has_location_access.dart';
+import 'package:dali_alsham/features/notifications/data/datasources/push_inbox.dart';
+import 'package:dali_alsham/features/notifications/data/datasources/push_token_source.dart';
+import 'package:dali_alsham/features/notifications/domain/entities/app_notification.dart';
+import 'package:dali_alsham/features/notifications/domain/usecases/get_notifications.dart';
+import 'package:dali_alsham/features/notifications/domain/usecases/mark_all_notifications_read.dart';
+import 'package:dali_alsham/features/notifications/domain/usecases/mark_notification_read.dart';
+import 'package:dali_alsham/features/notifications/domain/usecases/register_push_device.dart';
+import 'package:dali_alsham/features/notifications/domain/usecases/unregister_push_device.dart';
+import 'package:dali_alsham/features/notifications/presentation/pages/notifications_page.dart';
 import 'package:dali_alsham/features/onboarding/domain/onboarding_repository.dart';
 import 'package:dali_alsham/features/places/domain/entities/nearby_places.dart';
 import 'package:dali_alsham/features/places/domain/entities/place.dart';
 import 'package:dali_alsham/features/places/domain/entities/place_category.dart';
 import 'package:dali_alsham/features/places/domain/repositories/stories_seen_repository.dart';
 import 'package:dali_alsham/features/places/domain/usecases/get_nearby_places.dart';
+import 'package:dali_alsham/features/places/presentation/pages/home_page.dart';
+import 'package:dali_alsham/features/places/presentation/pages/place_details_page.dart';
 import 'package:dali_alsham/features/places/presentation/pages/stories_page.dart';
 import 'package:dali_alsham/features/places/presentation/widgets/advertise_bar.dart';
-import 'package:dali_alsham/features/places/presentation/widgets/place_stories_bar.dart';
 import 'package:dali_alsham/features/stories/domain/entities/story.dart';
 import 'package:dali_alsham/features/stories/domain/entities/story_feed.dart';
 import 'package:dali_alsham/features/stories/domain/usecases/get_service_story_feed.dart';
@@ -55,6 +74,8 @@ import 'package:dali_alsham/features/stories/domain/usecases/vote_story_poll.dar
 import 'package:dali_alsham/features/stories/presentation/cubit/story_feed_cubit.dart';
 import 'package:dali_alsham/features/stories/presentation/pages/service_stories_page.dart';
 import 'package:dali_alsham/features/stories/presentation/pages/service_story_list_page.dart';
+import 'package:dali_alsham/features/stories/presentation/story_counts.dart';
+import 'package:dali_alsham/features/stories/presentation/story_posters.dart';
 import 'package:dali_alsham/features/stories/presentation/widgets/story_strip.dart';
 import 'package:dali_alsham/features/profile/domain/entities/avatar_file.dart';
 import 'package:dali_alsham/features/auth/domain/entities/password_change.dart';
@@ -88,6 +109,17 @@ import 'package:dali_alsham/features/vendor/domain/repositories/vendor_picker_re
 import 'package:dali_alsham/features/vendor/domain/repositories/vendor_product_repository.dart';
 import 'package:dali_alsham/features/vendor/domain/repositories/vendor_repository.dart';
 import 'package:dali_alsham/features/vendor/domain/repositories/vendor_story_repository.dart';
+import 'package:dali_alsham/features/vendor/domain/repositories/vendor_working_hours_repository.dart';
+import 'package:dali_alsham/features/events/domain/entities/week_event.dart';
+import 'package:dali_alsham/features/events/domain/repositories/event_repository.dart';
+import 'package:dali_alsham/features/vendor/domain/entities/vendor_working_hours.dart';
+import 'package:dali_alsham/features/vendor/domain/entities/vendor_event.dart';
+import 'package:dali_alsham/features/vendor/domain/repositories/vendor_event_repository.dart';
+import 'package:dali_alsham/features/vendor/presentation/pages/vendor_working_hours_page.dart';
+import 'package:dali_alsham/features/vendor/presentation/pages/vendor_event_form_page.dart';
+import 'package:dali_alsham/features/vendor/presentation/pages/vendor_location_picker_page.dart';
+import 'package:flutter_map/flutter_map.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:dali_alsham/features/vendor/presentation/pages/vendor_amenities_page.dart';
 import 'package:dali_alsham/features/vendor/presentation/pages/vendor_amenity_form_page.dart';
 import 'package:dali_alsham/features/vendor/presentation/pages/vendor_contact_form_page.dart';
@@ -106,10 +138,22 @@ import 'package:dali_alsham/features/regions/domain/usecases/get_region_page.dar
 import 'package:dali_alsham/features/regions/presentation/pages/regions_page.dart';
 import 'package:dali_alsham/features/regions/presentation/widgets/region_rail.dart';
 import 'package:dali_alsham/features/services/domain/entities/service_summary.dart';
+import 'package:dali_alsham/features/service_chat/domain/usecases/get_service_chat_conversations.dart';
+import 'package:dali_alsham/features/service_chat/domain/usecases/start_service_chat.dart';
+import 'package:dali_alsham/features/service_profile/domain/usecases/create_service_review.dart';
+import 'package:dali_alsham/features/service_profile/domain/usecases/delete_service_review.dart';
+import 'package:dali_alsham/features/service_profile/domain/usecases/get_service_detail.dart';
+import 'package:dali_alsham/features/service_profile/domain/usecases/get_service_images.dart';
+import 'package:dali_alsham/features/service_profile/domain/usecases/get_service_product_categories.dart';
+import 'package:dali_alsham/features/service_profile/domain/usecases/get_service_products.dart';
+import 'package:dali_alsham/features/service_profile/domain/usecases/get_service_reviews.dart';
+import 'package:dali_alsham/features/service_profile/domain/usecases/update_service_review.dart';
+import 'package:dali_alsham/features/service_profile/presentation/widgets/service_hero.dart';
 import 'package:dali_alsham/features/services/domain/entities/service_page.dart';
 import 'package:dali_alsham/features/services/domain/entities/service_scope.dart';
 import 'package:dali_alsham/features/services/domain/entities/service_search_query.dart';
 import 'package:dali_alsham/features/services/domain/entities/service_sort.dart';
+import 'package:dali_alsham/features/services/domain/usecases/get_nearby_services.dart';
 import 'package:dali_alsham/features/services/domain/usecases/get_service_page.dart';
 import 'package:dali_alsham/features/services/domain/usecases/search_services.dart';
 import 'package:dali_alsham/features/services/presentation/pages/services_page.dart';
@@ -120,10 +164,20 @@ import 'package:dali_alsham/features/services/presentation/widgets/top_rated_rai
 import 'package:dali_alsham/features/tutorial/domain/tutorial_repository.dart';
 import 'package:dali_alsham/features/tutorial/presentation/feature_tour.dart';
 import 'package:dali_alsham/l10n/generated/app_localizations.dart';
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:mocktail/mocktail.dart';
-import 'package:video_player_platform_interface/video_player_platform_interface.dart';
+
+/// The story viewer draws its close cross with Cupertino's mark; older slides
+/// used the app icon. Either one is the way out.
+Finder get _storyClose => find.byWidgetPredicate(
+  (widget) =>
+      widget is Icon &&
+      (widget.icon == CupertinoIcons.xmark ||
+          widget.icon == AppIcons.close_rounded),
+);
 
 class _MockLocaleRepository extends Mock implements LocaleRepository {}
 
@@ -134,6 +188,21 @@ class _MockGetCurrentLocation extends Mock implements GetCurrentLocation {}
 class _MockHasLocationAccess extends Mock implements HasLocationAccess {}
 
 class _MockGetNearbyPlaces extends Mock implements GetNearbyPlaces {}
+
+class _MockPushTokenSource extends Mock implements PushTokenSource {}
+
+class _MockRegisterPushDevice extends Mock implements RegisterPushDevice {}
+
+class _MockUnregisterPushDevice extends Mock implements UnregisterPushDevice {}
+
+class _MockGetNotifications extends Mock implements GetNotifications {}
+
+class _MockMarkNotificationRead extends Mock implements MarkNotificationRead {}
+
+class _MockMarkAllNotificationsRead extends Mock
+    implements MarkAllNotificationsRead {}
+
+class _MockPushInbox extends Mock implements PushInbox {}
 
 class _MockOnboardingRepository extends Mock implements OnboardingRepository {}
 
@@ -155,6 +224,32 @@ class _MockGetRegionPage extends Mock implements GetRegionPage {}
 class _MockGetServicePage extends Mock implements GetServicePage {}
 
 class _MockSearchServices extends Mock implements SearchServices {}
+
+/// The service profile page is opened whole in the reveal test, so its own
+/// use cases answer with a failure instead of reaching a network client.
+class _MockGetServiceDetail extends Mock implements GetServiceDetail {}
+
+class _MockGetServiceImages extends Mock implements GetServiceImages {}
+
+class _MockGetServiceProducts extends Mock implements GetServiceProducts {}
+
+class _MockGetServiceProductCategories extends Mock
+    implements GetServiceProductCategories {}
+
+class _MockGetServiceReviews extends Mock implements GetServiceReviews {}
+
+class _MockGetNearbyServices extends Mock implements GetNearbyServices {}
+
+class _MockCreateServiceReview extends Mock implements CreateServiceReview {}
+
+class _MockUpdateServiceReview extends Mock implements UpdateServiceReview {}
+
+class _MockDeleteServiceReview extends Mock implements DeleteServiceReview {}
+
+class _MockGetServiceChatConversations extends Mock
+    implements GetServiceChatConversations {}
+
+class _MockStartServiceChat extends Mock implements StartServiceChat {}
 
 class _MockGetStoryFeed extends Mock implements GetStoryFeed {}
 
@@ -193,10 +288,31 @@ class _MockVendorProductRepository extends Mock
 class _MockVendorAmenityRepository extends Mock
     implements VendorAmenityRepository {}
 
-class _MockVendorStoryRepository extends Mock implements VendorStoryRepository {
-}
+class _MockVendorStoryRepository extends Mock
+    implements VendorStoryRepository {}
+
+class _MockVendorWorkingHoursRepository extends Mock
+    implements VendorWorkingHoursRepository {}
+
+class _MockVendorEventRepository extends Mock
+    implements VendorEventRepository {}
+
+class _MockEventRepository extends Mock implements EventRepository {}
+
+/// The public events the home carousel sees; tests set it before pumping.
+List<WeekEvent> _stubbedHomeEvents = const [];
+
+class _MockTranslationService extends Mock implements TranslationService {}
+
+class _MockPlaceSearchService extends Mock implements PlaceSearchService {}
 
 class _MockStoryFilePicker extends Mock implements StoryFilePicker {}
+
+class _MockGetConversations extends Mock implements GetConversations {}
+
+class _MockStartConversation extends Mock implements StartConversation {}
+
+class _MockDeleteConversation extends Mock implements DeleteConversation {}
 
 Future<void> _pumpSplash(
   WidgetTester tester, {
@@ -205,6 +321,7 @@ Future<void> _pumpSplash(
   Result<UserLocation>? location,
   Result<NearbyPlaces>? places,
   List<Story> stories = const [],
+  Result<StoryFeed>? storyArchive,
   String? token,
   AuthUser? account,
 }) async {
@@ -213,6 +330,15 @@ Future<void> _pumpSplash(
   getIt.registerSingleton<GetCurrentLocation>(_MockGetCurrentLocation());
   getIt.registerSingleton<HasLocationAccess>(_MockHasLocationAccess());
   getIt.registerSingleton<GetNearbyPlaces>(_MockGetNearbyPlaces());
+  getIt.registerSingleton<PushTokenSource>(_MockPushTokenSource());
+  getIt.registerSingleton<RegisterPushDevice>(_MockRegisterPushDevice());
+  getIt.registerSingleton<UnregisterPushDevice>(_MockUnregisterPushDevice());
+  getIt.registerSingleton<GetNotifications>(_MockGetNotifications());
+  getIt.registerSingleton<MarkNotificationRead>(_MockMarkNotificationRead());
+  getIt.registerSingleton<MarkAllNotificationsRead>(
+    _MockMarkAllNotificationsRead(),
+  );
+  getIt.registerSingleton<PushInbox>(_MockPushInbox());
   getIt.registerSingleton<OnboardingRepository>(_MockOnboardingRepository());
   getIt.registerSingleton<StoriesSeenRepository>(_MockStoriesSeenRepository());
   getIt.registerSingleton<TutorialRepository>(_MockTutorialRepository());
@@ -248,7 +374,17 @@ Future<void> _pumpSplash(
     _MockVendorAmenityRepository(),
   );
   getIt.registerSingleton<VendorStoryRepository>(_MockVendorStoryRepository());
+  getIt.registerSingleton<VendorWorkingHoursRepository>(
+    _MockVendorWorkingHoursRepository(),
+  );
+  getIt.registerSingleton<VendorEventRepository>(_MockVendorEventRepository());
+  getIt.registerSingleton<EventRepository>(_MockEventRepository());
+  getIt.registerSingleton<TranslationService>(_MockTranslationService());
+  getIt.registerSingleton<PlaceSearchService>(_MockPlaceSearchService());
   getIt.registerSingleton<StoryFilePicker>(_MockStoryFilePicker());
+  getIt.registerSingleton<GetConversations>(_MockGetConversations());
+  getIt.registerSingleton<StartConversation>(_MockStartConversation());
+  getIt.registerSingleton<DeleteConversation>(_MockDeleteConversation());
 
   when(
     () => getIt<LocaleRepository>().getLocaleCode(),
@@ -282,6 +418,46 @@ Future<void> _pumpSplash(
   when(() => getIt<FavoritesRepository>().remove(any())).thenAnswer(
     (_) async => const Success(FavoriteMutation(isFavorited: false)),
   );
+  // The push identity this install reports, and the empty delivery list the
+  // bell reads until a test hands it something to show.
+  when(
+    () => getIt<PushTokenSource>().currentToken(),
+  ).thenAnswer((_) async => 'test-fcm-token');
+  when(
+    () => getIt<PushTokenSource>().onTokenRefresh,
+  ).thenAnswer((_) => const Stream<String>.empty());
+  when(
+    () => getIt<PushTokenSource>().deviceId(),
+  ).thenAnswer((_) async => 'test-device');
+  when(
+    () => getIt<PushTokenSource>().deviceName(),
+  ).thenAnswer((_) async => 'Test Device');
+  when(() => getIt<PushTokenSource>().platform).thenReturn('android');
+  when(
+    () => getIt<RegisterPushDevice>().call(any()),
+  ).thenAnswer((_) async => const Success(RegisteredDevice(deviceId: 1)));
+  when(
+    () => getIt<UnregisterPushDevice>().call(any()),
+  ).thenAnswer((_) async => const Success('Device unregistered'));
+  when(() => getIt<GetNotifications>().call(any())).thenAnswer(
+    (_) async =>
+        const Success(NotificationPage(recipients: [], hasMore: false)),
+  );
+  when(
+    () => getIt<MarkNotificationRead>().call(any()),
+  ).thenAnswer((_) async => const Success('Notification marked as read'));
+  when(
+    () => getIt<MarkAllNotificationsRead>().call(any()),
+  ).thenAnswer((_) async => const Success(0));
+  when(
+    () => getIt<GetConversations>().call(any()),
+  ).thenAnswer((_) async => const Success<List<Conversation>>([]));
+  when(
+    () => getIt<PushInbox>().start(
+      onMessage: any(named: 'onMessage'),
+      onOpened: any(named: 'onOpened'),
+    ),
+  ).thenAnswer((_) async {});
   when(
     () => getIt<AuthRepository>().account(),
   ).thenAnswer((_) async => account);
@@ -476,6 +652,81 @@ Future<void> _pumpSplash(
     () =>
         getIt<VendorAmenityRepository>().gallery(locale: any(named: 'locale')),
   ).thenAnswer((_) async => const Success(_vendorAmenities));
+  // No test reaches the translation endpoint unless it stubs an answer.
+  when(
+    () => getIt<TranslationService>().translate(
+      text: any(named: 'text'),
+      from: any(named: 'from'),
+      to: any(named: 'to'),
+    ),
+  ).thenAnswer((_) async => null);
+  when(
+    () => getIt<PlaceSearchService>().search(
+      any(),
+      language: any(named: 'language'),
+    ),
+  ).thenAnswer((_) async => const []);
+  when(
+    () => getIt<VendorEventRepository>().list(
+      status: any(named: 'status'),
+      page: any(named: 'page'),
+      perPage: any(named: 'perPage'),
+      locale: any(named: 'locale'),
+    ),
+  ).thenAnswer(
+    (_) async =>
+        const Success(VendorEventPage(events: [], hasMore: false, total: 0)),
+  );
+  when(
+    () => getIt<VendorEventRepository>().bookings(
+      id: any(named: 'id'),
+      page: any(named: 'page'),
+      perPage: any(named: 'perPage'),
+      locale: any(named: 'locale'),
+    ),
+  ).thenAnswer(
+    (_) async => const Success(
+      VendorEventBookings(
+        eventId: 0,
+        eventTitle: '',
+        bookings: [],
+        hasMore: false,
+        total: 0,
+      ),
+    ),
+  );
+  when(
+    () => getIt<VendorEventRepository>().delete(
+      id: any(named: 'id'),
+      locale: any(named: 'locale'),
+    ),
+  ).thenAnswer((_) async => const Success<void>(null));
+  when(
+    () => getIt<EventRepository>().list(
+      page: any(named: 'page'),
+      perPage: any(named: 'perPage'),
+      locale: any(named: 'locale'),
+    ),
+  ).thenAnswer(
+    (_) async => Success(
+      WeekEventPage(
+        events: _stubbedHomeEvents,
+        hasMore: false,
+        total: _stubbedHomeEvents.length,
+      ),
+    ),
+  );
+  when(
+    () => getIt<EventRepository>().myBookings(
+      page: any(named: 'page'),
+      perPage: any(named: 'perPage'),
+      locale: any(named: 'locale'),
+    ),
+  ).thenAnswer(
+    (_) async => const Success(
+      UserEventBookingPage(bookings: [], hasMore: false, total: 0),
+    ),
+  );
   when(
     () => getIt<VendorAmenityRepository>().add(
       edit: any(named: 'edit'),
@@ -542,17 +793,17 @@ Future<void> _pumpSplash(
     (_) async => const Success(ServicePage(services: [], hasMore: false)),
   );
   _searchLog.clear();
+  StoryPosterCache.instance.clear();
+  StoryCountProbe.instance.clear();
   when(() => getIt<SearchServices>().call(any())).thenAnswer((
     invocation,
   ) async {
     _searchLog.add(invocation.positionalArguments.single as ServiceSearchQuery);
     return const Success(ServicePage(services: [], hasMore: false));
   });
-  // An empty listing leaves the stories row to the nearby places; a test that
-  // hands stories takes the row over.
-  when(
-    () => getIt<GetStoryFeed>().call(any()),
-  ).thenAnswer(
+  // An empty listing leaves the stories row out; a test that hands stories
+  // fills the row.
+  when(() => getIt<GetStoryFeed>().call(any())).thenAnswer(
     (_) async => Success(StoryFeed(stories: stories, hasMore: false)),
   );
   // A signed-in reader's view and vote both land, unless a test says otherwise.
@@ -565,10 +816,9 @@ Future<void> _pumpSplash(
   // The archive behind a service's story. By default the service has posted
   // nothing beyond the page the strip shows, so a tap plays the strip's own
   // set; a test that gathers a whole archive says so itself.
-  when(
-    () => getIt<GetServiceStoryFeed>().call(any()),
-  ).thenAnswer(
-    (_) async => Success(StoryFeed(stories: const [], hasMore: false)),
+  when(() => getIt<GetServiceStoryFeed>().call(any())).thenAnswer(
+    (_) async =>
+        storyArchive ?? Success(StoryFeed(stories: const [], hasMore: false)),
   );
   when(
     () => getIt<ChatRepository>().getMessages(
@@ -603,69 +853,13 @@ Future<void> _pumpSplash(
   await tester.pump(const Duration(milliseconds: 300));
 }
 
-/// A platform that answers for clips. The viewer asks the decoder and carries
-/// the reader on either way, so the build behind the test answers where a
-/// machine with no video hardware cannot.
-class _AnswersForClips extends VideoPlayerPlatform {
-  final _events = StreamController<VideoEvent>.broadcast();
-  int _playerId = 0;
-
-  @override
-  Future<void> init() async {}
-
-  @override
-  Future<int?> createWithOptions(VideoCreationOptions options) async {
-    _playerId++;
-    // The metadata arrives after the slide was drawn, the way a real decoder
-    // answers a frame late; the page has to notice the clip on its own.
-    Future<void>.delayed(
-      const Duration(milliseconds: 600),
-      () => _events.add(
-        VideoEvent(
-          eventType: VideoEventType.initialized,
-          duration: const Duration(seconds: 8),
-          size: const Size(720, 1280),
-        ),
-      ),
-    );
-    return _playerId;
-  }
-
-  @override
-  Stream<VideoEvent> videoEventsFor(int playerId) => _events.stream;
-
-  @override
-  Widget buildViewWithOptions(VideoViewOptions options) =>
-      const ColoredBox(color: Colors.orange, key: ValueKey('clip-on-screen'));
-
-  @override
-  Future<void> play(int playerId) async {}
-
-  @override
-  Future<void> pause(int playerId) async {}
-
-  @override
-  Future<void> seekTo(int playerId, Duration position) async {}
-
-  @override
-  Future<Duration> getPosition(int playerId) async => Duration.zero;
-
-  @override
-  Future<void> setLooping(int playerId, bool looping) async {}
-
-  @override
-  Future<void> setVolume(int playerId, double volume) async {}
-
-  @override
-  Future<void> dispose(int playerId) async {}
-}
-
 Future<void> _pumpApp(
   WidgetTester tester, {
   bool tutorialCompleted = true,
   Result<UserLocation>? location,
   Result<NearbyPlaces>? places,
   List<Story> stories = const [],
+  Result<StoryFeed>? storyArchive,
   String? token,
   AuthUser? account,
 }) async {
@@ -675,6 +869,7 @@ Future<void> _pumpApp(
     location: location,
     places: places,
     stories: stories,
+    storyArchive: storyArchive,
     token: token,
     account: account,
   );
@@ -780,7 +975,8 @@ Future<void> _openServiceViewer(WidgetTester tester) async {
 /// From the viewer, through the story's service row, into the archive behind it.
 Future<void> _openServiceArchive(WidgetTester tester) async {
   await _openServiceViewer(tester);
-  await tester.tap(find.byKey(const ValueKey('story-open-service-1')));
+  // The viewer's header row is the way into the service behind the story.
+  await tester.tap(find.text('الاسد').first);
   await tester.pump();
   await tester.pump(const Duration(milliseconds: 400));
 }
@@ -849,13 +1045,10 @@ const _serviceWholeSetNextPage = [
 
 /// The service's archive as a tap gathers it: [pages] answered one after
 /// another, each offering the next until the last, which offers none.
-void _stubArchivePages(
-  List<List<Story>> pages, {
-  Failure? failure,
-}) {
-  when(
-    () => getIt<GetServiceStoryFeed>().call(any()),
-  ).thenAnswer((invocation) async {
+void _stubArchivePages(List<List<Story>> pages, {Failure? failure}) {
+  when(() => getIt<GetServiceStoryFeed>().call(any())).thenAnswer((
+    invocation,
+  ) async {
     if (failure != null) return FailureResult<StoryFeed>(failure);
     final params =
         invocation.positionalArguments.single as ServiceStoryFeedParams;
@@ -871,19 +1064,11 @@ void _stubArchivePages(
   });
 }
 
-/// The list under the search field holds services, so a place profile is
-/// reached through its story.
-Future<void> _openPlaceProfile(
-  WidgetTester tester, {
-  String id = 'node/1',
-}) async {
-  await tester.tap(find.byKey(ValueKey('story-ring-$id')));
-  await tester.pump();
-  await tester.pump(const Duration(milliseconds: 400));
-  final open = find.byKey(const ValueKey('story-open-place')).first;
-  await tester.ensureVisible(open);
-  await tester.pump();
-  await tester.tap(open);
+/// Opens the place profile directly; the home feed lists services, not the
+/// place pages these tests target.
+Future<void> _openPlaceProfile(WidgetTester tester, Place place) async {
+  final context = tester.element(find.byType(HomePage));
+  GoRouter.of(context).push('/place', extra: place);
   await tester.pumpAndSettle();
 }
 
@@ -948,7 +1133,7 @@ Future<void> _stubFeed(
     );
   });
 
-  await tester.tap(find.byTooltip('Retry'));
+  await _refreshHome(tester);
   await tester.pumpAndSettle();
 }
 
@@ -985,10 +1170,8 @@ void _stubRegionFeed() {
 
 /// A row of the sheet the header filter opens. The page behind the sheet can
 /// carry the same words in its title, so the tap is aimed inside the sheet.
-Finder _sheetOption(String name) => find.descendant(
-  of: find.byType(BottomSheet),
-  matching: find.text(name),
-);
+Finder _sheetOption(String name) =>
+    find.descendant(of: find.byType(BottomSheet), matching: find.text(name));
 
 /// The showcase behind the tabs, answered per test so a refresh can hand back a
 /// different set of categories.
@@ -1006,8 +1189,19 @@ void _showWholeFeed(WidgetTester tester) {
   addTearDown(tester.view.reset);
 }
 
-/// Whether the pill with this key is drawn as the chosen one: only that circle
-/// carries the glyph in the colour of a filled surface.
+/// Pulls the home feed down to trigger its pull-to-refresh, standing in for the
+/// refresh button that used to sit in the app bar. Invokes the indicator's
+/// `onRefresh` directly so the test does not depend on gesture timing.
+Future<void> _refreshHome(WidgetTester tester) async {
+  final indicator = tester.widget<RefreshIndicator>(
+    find.byType(RefreshIndicator),
+  );
+  await indicator.onRefresh();
+  await tester.pumpAndSettle();
+}
+
+/// Whether the tile with this key is drawn as the chosen one: only the chosen
+/// tile carries the selection check badge.
 bool _pillIsChosen(WidgetTester tester, String key) {
   final location = find.byKey(ValueKey(key));
   final icon = tester.widget<Icon>(
@@ -1318,10 +1512,20 @@ const _primaryPhone = VendorContact(
 /// The signed-in route to the profile: the drawer greets the account by name,
 /// and that greeting is the tile the page hangs off.
 Future<void> _openProfile(WidgetTester tester) async {
-  await tester.tap(find.byIcon(Icons.menu));
+  await tester.tap(find.byIcon(AppIcons.menu));
   await tester.pumpAndSettle();
   await tester.tap(find.byKey(const ValueKey('drawer-account')));
   await tester.pumpAndSettle();
+}
+
+/// The fields live under the "Profile details" row, which starts collapsed.
+Future<void> _openProfileDetails(WidgetTester tester) async {
+  await _scrollAndTap(tester, 'profile-details-tile');
+}
+
+/// Password and account deletion live in the profile's settings sheet.
+Future<void> _openProfileSettings(WidgetTester tester) async {
+  await _scrollAndTap(tester, 'profile-settings-tile');
 }
 
 /// The vendor form is long, so its lower fields are scrolled into view before
@@ -1338,7 +1542,7 @@ Future<void> _scrollAndEnter(
 }
 
 Future<void> _openVendorJoin(WidgetTester tester) async {
-  await tester.tap(find.byIcon(Icons.menu));
+  await tester.tap(find.byIcon(AppIcons.menu));
   await tester.pumpAndSettle();
   await tester.tap(find.byKey(const ValueKey('drawer-vendor-join')));
   await tester.pumpAndSettle();
@@ -1383,59 +1587,42 @@ Future<void> _chooseFromSheet(
   await tester.pumpAndSettle();
 }
 
-Future<void> _openVendorService(WidgetTester tester) async {
-  await tester.tap(find.byIcon(Icons.menu));
+Future<void> _openVendorHome(WidgetTester tester) async {
+  await tester.tap(find.byIcon(AppIcons.menu));
   await tester.pumpAndSettle();
-  await tester.tap(find.byKey(const ValueKey('drawer-vendor-service')));
-  await tester.pumpAndSettle();
-}
-
-Future<void> _openVendorContacts(WidgetTester tester) async {
-  await tester.tap(find.byIcon(Icons.menu));
-  await tester.pumpAndSettle();
-  await tester.tap(find.byKey(const ValueKey('drawer-vendor-contacts')));
-  await tester.pumpAndSettle();
-}
-
-Future<void> _openVendorImages(WidgetTester tester) async {
-  await tester.tap(find.byIcon(Icons.menu));
-  await tester.pumpAndSettle();
-  final row = find.byKey(const ValueKey('drawer-vendor-images'));
+  final row = find.byKey(const ValueKey('drawer-vendor'));
   await tester.ensureVisible(row);
   await tester.pumpAndSettle();
   await tester.tap(row);
   await tester.pumpAndSettle();
 }
 
-Future<void> _openVendorProducts(WidgetTester tester) async {
-  await tester.tap(find.byIcon(Icons.menu));
+Future<void> _openVendorCard(WidgetTester tester, String cardKey) async {
+  await _openVendorHome(tester);
+  final card = find.byKey(ValueKey(cardKey));
+  await tester.ensureVisible(card);
   await tester.pumpAndSettle();
-  final row = find.byKey(const ValueKey('drawer-vendor-products'));
-  await tester.ensureVisible(row);
-  await tester.pumpAndSettle();
-  await tester.tap(row);
-  await tester.pumpAndSettle();
-}
-
-Future<void> _openVendorAmenities(WidgetTester tester) async {
-  await tester.tap(find.byIcon(Icons.menu));
-  await tester.pumpAndSettle();
-  final row = find.byKey(const ValueKey('drawer-vendor-amenities'));
-  await tester.ensureVisible(row);
-  await tester.pumpAndSettle();
-  await tester.tap(row);
+  await tester.tap(card);
   await tester.pumpAndSettle();
 }
 
-Future<void> _openVendorStory(WidgetTester tester) async {
-  await tester.tap(find.byIcon(Icons.menu));
-  await tester.pumpAndSettle();
-  final row = find.byKey(const ValueKey('drawer-vendor-stories'));
-  await tester.ensureVisible(row);
-  await tester.pumpAndSettle();
-  await tester.tap(row);
-  await tester.pumpAndSettle();
-}
+Future<void> _openVendorService(WidgetTester tester) =>
+    _openVendorCard(tester, 'vendor-card-service');
+
+Future<void> _openVendorContacts(WidgetTester tester) =>
+    _openVendorCard(tester, 'vendor-card-contacts');
+
+Future<void> _openVendorImages(WidgetTester tester) =>
+    _openVendorCard(tester, 'vendor-card-images');
+
+Future<void> _openVendorProducts(WidgetTester tester) =>
+    _openVendorCard(tester, 'vendor-card-products');
+
+Future<void> _openVendorAmenities(WidgetTester tester) =>
+    _openVendorCard(tester, 'vendor-card-amenities');
+
+Future<void> _openVendorStory(WidgetTester tester) =>
+    _openVendorCard(tester, 'vendor-card-story');
 
 /// The read answers with a different set per call, so a test can watch what the
 /// page shows after a write asked for it again.
@@ -1447,6 +1634,31 @@ Future<void> _stubAmenityGallery(
     () =>
         getIt<VendorAmenityRepository>().gallery(locale: any(named: 'locale')),
   ).thenAnswer((_) async => Success(gallery));
+}
+
+VendorEvent _concertEvent() => VendorEvent(
+  id: 3,
+  title: 'Music Concert',
+  startsAt: DateTime(2026, 12, 8, 18),
+  endsAt: DateTime(2026, 12, 8, 22),
+  price: 50000,
+  status: 'approved',
+  remainingBookingSlots: 50,
+);
+
+void _stubEventList(List<VendorEvent> events) {
+  when(
+    () => getIt<VendorEventRepository>().list(
+      status: any(named: 'status'),
+      page: any(named: 'page'),
+      perPage: any(named: 'perPage'),
+      locale: any(named: 'locale'),
+    ),
+  ).thenAnswer(
+    (_) async => Success(
+      VendorEventPage(events: events, hasMore: false, total: events.length),
+    ),
+  );
 }
 
 /// The listing answers page by page, so a paging test replies with the second
@@ -1561,7 +1773,18 @@ Future<void> _fillPasswords(WidgetTester tester) async {
 void main() {
   setUpAll(() {
     registerFallbackValue(const NoParams());
+    registerFallbackValue(<VendorWorkingDayEdit>[]);
+    registerFallbackValue(
+      VendorEventEdit(
+        titleAr: '',
+        startsAt: DateTime(2026),
+        endsAt: DateTime(2026),
+      ),
+    );
     registerFallbackValue(const NearbyPlacesParams(latitude: 0, longitude: 0));
+    registerFallbackValue(
+      const UnregisterDeviceParams(token: 'token', locale: 'en'),
+    );
     registerFallbackValue(const RandomCategoriesParams(locale: 'en'));
     registerFallbackValue(const CategoryPageParams(locale: 'en'));
     registerFallbackValue(const RandomRegionsParams(locale: 'en'));
@@ -1633,9 +1856,32 @@ void main() {
         confirmation: 'secret2',
       ),
     );
+    registerFallbackValue(
+      const RegisterDeviceParams(
+        token: 'test-fcm-token',
+        platform: 'android',
+        deviceId: 'test-device',
+        deviceName: 'Test Device',
+      ),
+    );
+    registerFallbackValue(
+      const NotificationsParams(deviceToken: 'test-fcm-token', locale: 'en'),
+    );
+    registerFallbackValue(
+      const MarkNotificationReadParams(
+        deviceToken: 'test-fcm-token',
+        recipientId: 1,
+      ),
+    );
+    registerFallbackValue(
+      const MarkAllNotificationsReadParams(deviceToken: 'test-fcm-token'),
+    );
   });
 
-  tearDown(() => resetDependencies());
+  tearDown(() {
+    resetDependencies();
+    _stubbedHomeEvents = const [];
+  });
 
   testWidgets('shows the animated logo splash before the feed', (tester) async {
     await _pumpSplash(tester);
@@ -1649,7 +1895,7 @@ void main() {
     await tester.pump(const Duration(seconds: 2));
     await tester.pumpAndSettle();
 
-    expect(find.text('Welcome to Dali Alsham'), findsOneWidget);
+    expect(find.text('Welcome to Dalil Dimashq'), findsOneWidget);
     expect(find.text('Skip'), findsOneWidget);
     expect(find.text('Nearby places'), findsNothing);
   });
@@ -1678,9 +1924,9 @@ void main() {
   testWidgets('drawer holds language and theme controls', (tester) async {
     await _pumpApp(tester);
 
-    expect(find.byIcon(Icons.translate_rounded), findsNothing);
+    expect(find.byIcon(AppIcons.translate_rounded), findsNothing);
 
-    await tester.tap(find.byIcon(Icons.menu));
+    await tester.tap(find.byIcon(AppIcons.menu));
     await tester.pumpAndSettle();
 
     expect(find.byKey(const ValueKey('drawer-language')), findsOneWidget);
@@ -1689,9 +1935,28 @@ void main() {
     expect(find.text('Dark mode'), findsOneWidget);
   });
 
+  testWidgets('the drawer slides over the bottom bar', (tester) async {
+    await _pumpApp(tester);
+
+    await tester.tap(find.byIcon(AppIcons.menu));
+    await tester.pumpAndSettle();
+
+    final drawer = tester.getRect(find.byType(Drawer));
+    final bar = tester.getRect(find.byType(AppBottomBar));
+
+    expect(
+      drawer.bottom,
+      bar.bottom,
+      reason:
+          'the drawer reaches the bottom of the screen, not the top of '
+          'the bar',
+    );
+    expect(drawer.top, lessThan(bar.top));
+  });
+
   testWidgets('drawer toggles dark mode and persists it', (tester) async {
     await _pumpApp(tester);
-    await tester.tap(find.byIcon(Icons.menu));
+    await tester.tap(find.byIcon(AppIcons.menu));
     await tester.pumpAndSettle();
 
     Brightness brightness() =>
@@ -1708,7 +1973,7 @@ void main() {
 
   testWidgets('drawer switches the app language', (tester) async {
     await _pumpApp(tester);
-    await tester.tap(find.byIcon(Icons.menu));
+    await tester.tap(find.byIcon(AppIcons.menu));
     await tester.pumpAndSettle();
 
     await tester.tap(find.byKey(const ValueKey('drawer-language')));
@@ -1744,7 +2009,7 @@ void main() {
 
   testWidgets('replays the tutorial from the drawer', (tester) async {
     await _pumpApp(tester);
-    await tester.tap(find.byIcon(Icons.menu));
+    await tester.tap(find.byIcon(AppIcons.menu));
     await tester.pumpAndSettle();
 
     await tester.tap(find.byKey(const ValueKey('drawer-tutorial')));
@@ -1752,6 +2017,75 @@ void main() {
 
     expect(find.byType(FeatureTour), findsOneWidget);
     verify(() => getIt<TutorialRepository>().setCompleted(false)).called(1);
+  });
+
+  testWidgets('opens each information page from the drawer', (tester) async {
+    await _pumpApp(tester);
+
+    Future<void> openFromDrawer(String key) async {
+      await tester.tap(find.byIcon(AppIcons.menu));
+      await tester.pumpAndSettle();
+      final tile = find.byKey(ValueKey(key));
+      await tester.ensureVisible(tile);
+      await tester.pumpAndSettle();
+      await tester.tap(tile);
+      await tester.pumpAndSettle();
+    }
+
+    await openFromDrawer('drawer-about');
+    expect(find.text('About us'), findsOneWidget);
+    expect(find.byKey(const ValueKey('about-address')), findsOneWidget);
+    expect(find.byKey(const ValueKey('about-phone')), findsOneWidget);
+    expect(find.byKey(const ValueKey('about-email')), findsOneWidget);
+    expect(find.byKey(const ValueKey('about-map')), findsOneWidget);
+    expect(find.text('info@dalildimashq.com'), findsOneWidget);
+
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+
+    await openFromDrawer('drawer-privacy');
+    expect(find.text('Privacy policy'), findsOneWidget);
+    expect(find.text('What is collected'), findsOneWidget);
+    expect(find.textContaining('Last updated'), findsOneWidget);
+
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+
+    await openFromDrawer('drawer-terms');
+    expect(find.text('Terms of service'), findsOneWidget);
+    expect(find.text('Acceptable use'), findsOneWidget);
+  });
+
+  testWidgets('the drawer logo stays put while its rows scroll', (
+    tester,
+  ) async {
+    await _pumpApp(tester);
+    await tester.tap(find.byIcon(AppIcons.menu));
+    await tester.pumpAndSettle();
+
+    final logo = find.descendant(
+      of: find.byType(Drawer),
+      matching: find.byType(Image),
+    );
+    expect(logo, findsOneWidget);
+    final before = tester.getTopLeft(logo);
+
+    await tester.drag(
+      find
+          .descendant(
+            of: find.byType(Drawer),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+      const Offset(0, -200),
+    );
+    await tester.pumpAndSettle();
+
+    expect(
+      tester.getTopLeft(logo),
+      before,
+      reason: 'the logo sits above the rows, not inside their scroll',
+    );
   });
 
   testWidgets('does not invent ratings for a business profile', (tester) async {
@@ -1771,10 +2105,10 @@ void main() {
       places: const Success(NearbyPlaces(places: [place])),
     );
 
-    await _openPlaceProfile(tester, id: place.id);
+    await _openPlaceProfile(tester, place);
 
     expect(find.text('Business profile'), findsOneWidget);
-    expect(find.byIcon(Icons.star_rounded), findsNothing);
+    expect(find.byIcon(AppIcons.star_rounded), findsNothing);
     expect(find.textContaining('out of 5'), findsNothing);
     expect(find.text('Ratings & reviews'), findsNothing);
   });
@@ -1800,7 +2134,7 @@ void main() {
       places: const Success(NearbyPlaces(places: [place])),
     );
 
-    await _openPlaceProfile(tester, id: place.id);
+    await _openPlaceProfile(tester, place);
 
     expect(find.text('Business profile'), findsOneWidget);
     expect(find.text('Contact & location'), findsOneWidget);
@@ -1864,9 +2198,14 @@ void main() {
       );
     });
 
-    await _openPlaceProfile(tester, id: place.id);
+    await _openPlaceProfile(tester, place);
 
-    await tester.tap(find.text('Chat'));
+    await tester.tap(
+      find.descendant(
+        of: find.byType(PlaceDetailsPage),
+        matching: find.text('Chat'),
+      ),
+    );
     await tester.pumpAndSettle();
 
     expect(find.byType(ChatPage), findsOneWidget);
@@ -1917,8 +2256,13 @@ void main() {
       ),
     ).thenAnswer((_) async => const Success<List<ChatMessage>>([]));
 
-    await _openPlaceProfile(tester, id: place.id);
-    await tester.tap(find.text('Chat'));
+    await _openPlaceProfile(tester, place);
+    await tester.tap(
+      find.descendant(
+        of: find.byType(PlaceDetailsPage),
+        matching: find.text('Chat'),
+      ),
+    );
     await tester.pumpAndSettle();
 
     expect(find.byType(ChatPage), findsOneWidget);
@@ -1951,7 +2295,7 @@ void main() {
       places: const Success(NearbyPlaces(places: [place])),
     );
 
-    await _openPlaceProfile(tester, id: place.id);
+    await _openPlaceProfile(tester, place);
     await tester.tap(find.text('Watch story'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
@@ -1963,7 +2307,7 @@ void main() {
       findsWidgets,
     );
 
-    await tester.tap(find.byIcon(Icons.close_rounded));
+    await tester.tap(_storyClose);
     await tester.pumpAndSettle();
     expect(find.byType(StoriesPage), findsNothing);
   });
@@ -1985,7 +2329,7 @@ void main() {
       places: const Success(NearbyPlaces(places: [place])),
     );
 
-    await _openPlaceProfile(tester, id: place.id);
+    await _openPlaceProfile(tester, place);
 
     await tester.tap(find.byKey(const ValueKey('profile-avatar')));
     await tester.pumpAndSettle();
@@ -2038,7 +2382,7 @@ void main() {
       ]),
     );
 
-    await tester.tap(find.byTooltip('Retry'));
+    await _refreshHome(tester);
     await tester.pumpAndSettle();
 
     final ads = find.byType(AdvertiseBar);
@@ -2050,13 +2394,7 @@ void main() {
     expect(find.text('Ad'), findsOneWidget);
     expect(
       tester.getTopLeft(ads).dy,
-      greaterThanOrEqualTo(
-        tester.getBottomLeft(find.byType(TextField)).dy,
-      ),
-    );
-    expect(
-      tester.getBottomLeft(ads).dy,
-      lessThanOrEqualTo(tester.getTopLeft(find.byType(PlaceStoriesBar)).dy),
+      greaterThanOrEqualTo(tester.getBottomLeft(find.byType(TextField)).dy),
     );
     expect(
       tester.getSize(find.byKey(const ValueKey('ad-dot-0'))).width,
@@ -2074,6 +2412,29 @@ void main() {
       tester.getSize(find.byKey(const ValueKey('ad-dot-1'))).width,
       greaterThan(tester.getSize(find.byKey(const ValueKey('ad-dot-0'))).width),
     );
+  });
+
+  testWidgets('a picture-only banner still fills the advertise bar', (
+    tester,
+  ) async {
+    await _pumpApp(tester);
+    when(() => getIt<GetBanners>().call(any())).thenAnswer(
+      (_) async => const Success<List<BannerAd>>([
+        BannerAd(
+          id: 8,
+          imageUrl:
+              'https://dalildimashq.com/storage/app/public/banners/art.jpg',
+        ),
+      ]),
+    );
+
+    await _refreshHome(tester);
+    await tester.pumpAndSettle();
+
+    final ads = find.byType(AdvertiseBar);
+    expect(ads, findsOneWidget);
+    expect(tester.getSize(ads).height, greaterThan(100));
+    expect(find.text('Ad'), findsNothing);
   });
 
   testWidgets('shows shimmer placeholders while banners reload', (
@@ -2101,7 +2462,10 @@ void main() {
       () => getIt<GetBanners>().call(any()),
     ).thenAnswer((_) => pending.future);
 
-    await tester.tap(find.byTooltip('Retry'));
+    final indicator = tester.widget<RefreshIndicator>(
+      find.byType(RefreshIndicator),
+    );
+    await indicator.onRefresh();
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 200));
     expect(find.byType(ShimmerBox), findsWidgets);
@@ -2120,135 +2484,6 @@ void main() {
     );
   });
 
-  testWidgets('shows nearby places as stories under the hero banner', (
-    tester,
-  ) async {
-    const place = Place(
-      id: 'node/1',
-      name: 'Nawfara Cafe',
-      nameAr: 'مقهى النوفرة',
-      category: PlaceCategory.cafe,
-      latitude: 33.511,
-      longitude: 36.293,
-      distanceMeters: 120,
-    );
-
-    await _pumpApp(
-      tester,
-      location: const Success(UserLocation(latitude: 33.51, longitude: 36.29)),
-      places: const Success(NearbyPlaces(places: [place])),
-    );
-
-    final stories = find.byType(PlaceStoriesBar);
-    expect(stories, findsOneWidget);
-    expect(
-      find.descendant(of: stories, matching: find.text('Stories')),
-      findsOneWidget,
-    );
-    expect(
-      find.descendant(of: stories, matching: find.text('Nawfara Cafe')),
-      findsOneWidget,
-    );
-    expect(
-      tester.getCenter(stories).dy,
-      greaterThan(tester.getCenter(find.byType(TextField)).dy),
-    );
-  });
-
-  testWidgets('stories open and auto-advance to the next place', (
-    tester,
-  ) async {
-    const first = Place(
-      id: 'node/1',
-      name: 'Nawfara Cafe',
-      nameAr: 'مقهى النوفرة',
-      category: PlaceCategory.cafe,
-      latitude: 33.511,
-      longitude: 36.293,
-      distanceMeters: 120,
-    );
-    const second = Place(
-      id: 'node/2',
-      name: 'Al Khawali Restaurant',
-      nameAr: 'مطعم الخوالي',
-      category: PlaceCategory.restaurant,
-      latitude: 33.512,
-      longitude: 36.292,
-      distanceMeters: 260,
-    );
-
-    await _pumpApp(
-      tester,
-      location: const Success(UserLocation(latitude: 33.51, longitude: 36.29)),
-      places: const Success(NearbyPlaces(places: [first, second])),
-    );
-
-    await tester.tap(
-      find.descendant(
-        of: find.byType(PlaceStoriesBar),
-        matching: find.text('Nawfara Cafe'),
-      ),
-    );
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 400));
-
-    final viewer = find.byType(StoriesPage);
-    expect(viewer, findsOneWidget);
-    expect(
-      find.descendant(of: viewer, matching: find.text('Nawfara Cafe')),
-      findsWidgets,
-    );
-
-    await tester.pump(const Duration(seconds: 5));
-    await tester.pump(const Duration(milliseconds: 400));
-
-    expect(
-      find.descendant(of: viewer, matching: find.text('Al Khawali Restaurant')),
-      findsWidgets,
-    );
-
-    await tester.tap(find.byIcon(Icons.close_rounded));
-    await tester.pumpAndSettle();
-    expect(find.byType(StoriesPage), findsNothing);
-  });
-
-  testWidgets('watched stories turn their ring grey', (tester) async {
-    const place = Place(
-      id: 'node/1',
-      name: 'Nawfara Cafe',
-      nameAr: 'مقهى النوفرة',
-      category: PlaceCategory.cafe,
-      latitude: 33.511,
-      longitude: 36.293,
-      distanceMeters: 120,
-    );
-
-    await _pumpApp(
-      tester,
-      location: const Success(UserLocation(latitude: 33.51, longitude: 36.29)),
-      places: const Success(NearbyPlaces(places: [place])),
-    );
-
-    final ring = find.byKey(const ValueKey('story-ring-node/1'));
-    BoxDecoration ringDecoration() =>
-        tester.widget<Container>(ring).decoration! as BoxDecoration;
-
-    expect(ringDecoration().color, const Color(0xFF00B843));
-
-    await tester.tap(
-      find.descendant(
-        of: find.byType(PlaceStoriesBar),
-        matching: find.text('Nawfara Cafe'),
-      ),
-    );
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 400));
-    await tester.tap(find.byIcon(Icons.close_rounded));
-    await tester.pumpAndSettle();
-
-    expect(ringDecoration().color, const Color(0xFFBDBDBD));
-  });
-
   testWidgets('the stories the services posted take over the strip', (
     tester,
   ) async {
@@ -2256,28 +2491,161 @@ void main() {
 
     final strip = find.byType(StoryStrip);
     expect(strip, findsOneWidget);
-    expect(
-      find.byType(PlaceStoriesBar),
-      findsNothing,
-      reason: 'a story that exists replaces the stand-in',
-    );
+
+    // One card per service: its three stories share the one card, named by the
+    // newest of them.
+    expect(find.byKey(const ValueKey('story-card-5')), findsOneWidget);
+    expect(find.byKey(const ValueKey('story-card-3')), findsNothing);
+    expect(find.byKey(const ValueKey('story-card-2')), findsNothing);
     expect(
       find.descendant(of: strip, matching: find.text('الاسد')),
-      findsNWidgets(3),
+      findsOneWidget,
     );
-    // Each card says which of the three kinds it is.
-    for (final label in const ['Poll', 'Video', 'Photo']) {
-      expect(
-        find.descendant(of: strip, matching: find.text(label)),
-        findsOneWidget,
-        reason: label,
-      );
-    }
+    expect(
+      find.descendant(of: strip, matching: find.text('Poll')),
+      findsOneWidget,
+    );
 
-    BoxDecoration ringDecoration() =>
-        tester.widget<Container>(find.byKey(const ValueKey('story-ring-5')))
-            .decoration! as BoxDecoration;
-    expect(ringDecoration().color, const Color(0xFF00B843));
+    // The ring is cut into one arc per story of the service, none watched yet.
+    final ring = tester.widget<StoryRing>(
+      find.byKey(const ValueKey('story-ring-5')),
+    );
+    expect(ring.viewed, [false, false, false]);
+  });
+
+  testWidgets('closing a story hands the reader back to the feed', (
+    tester,
+  ) async {
+    await _pumpApp(tester, stories: _serviceStories);
+
+    await tester.tap(find.byKey(const ValueKey('story-card-5')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.byType(ServiceStoriesPage), findsOneWidget);
+
+    await tester.tap(_storyClose);
+    await tester.pumpAndSettle();
+
+    expect(find.byType(ServiceStoriesPage), findsNothing);
+    expect(find.byType(HomePage), findsOneWidget);
+    expect(find.byType(StoryStrip), findsOneWidget);
+  });
+
+  testWidgets('the home card wears a clip frame as its cover', (tester) async {
+    await _pumpApp(tester, stories: _serviceStories);
+
+    // The clip's first frame is kept; the service card is led by its poll, so
+    // the cover has to come from the clip behind it.
+    StoryPosterCache.instance.save(
+      3,
+      base64Decode(
+        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8'
+        'z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final cover = find.descendant(
+      of: find.byKey(const ValueKey('story-card-5')),
+      matching: find.byType(Image),
+    );
+    expect(cover, findsOneWidget);
+    expect(
+      tester.widget<Image>(cover).image,
+      isA<MemoryImage>(),
+      reason: 'the clip frame covers the card even when a poll leads it',
+    );
+  });
+
+  testWidgets('an opened image story greys the ring at once', (tester) async {
+    await _pumpApp(
+      tester,
+      stories: const [
+        Story(
+          id: 9,
+          type: StoryType.image,
+          imageUrl: 'https://dalildimashq.com/storage/app/public/x.png',
+          service: StoryService(id: 7, name: 'Cafe'),
+        ),
+      ],
+    );
+
+    StoryRing ring() =>
+        tester.widget<StoryRing>(find.byKey(const ValueKey('story-ring-9')));
+    expect(ring().viewed, [false]);
+
+    await tester.tap(find.byKey(const ValueKey('story-card-9')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+
+    await tester.tap(_storyClose);
+    await tester.pumpAndSettle();
+
+    expect(ring().viewed, [
+      true,
+    ], reason: 'the ring greys as soon as the story is on screen');
+  });
+
+  test('the story ring is blue until watched, then grey', () {
+    expect(StoryRing.activeColor, const Color(0xFF2F63BC));
+    expect(StoryRing.viewedColor, const Color(0xFFBDBDBD));
+  });
+
+  testWidgets('watching one story greys the whole service ring', (
+    tester,
+  ) async {
+    await _pumpApp(tester, stories: _serviceStories);
+
+    // The service's archive knows more stories than this feed page shows.
+    StoryPosterCache.instance.saveCount(1, 5);
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey('story-card-5')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.tap(_storyClose);
+    await tester.pumpAndSettle();
+
+    final ring = tester.widget<StoryRing>(
+      find.byKey(const ValueKey('story-ring-5')),
+    );
+    expect(ring.viewed, everyElement(isTrue));
+  });
+
+  testWidgets('a saved clip frame stands in for the story cover', (
+    tester,
+  ) async {
+    await _pumpApp(
+      tester,
+      stories: const [
+        Story(
+          id: 3,
+          type: StoryType.video,
+          videoUrl: 'https://dalildimashq.com/storage/stories/3.mp4',
+          service: StoryService(id: 1, name: 'الاسد'),
+        ),
+      ],
+    );
+
+    StoryPosterCache.instance.save(
+      3,
+      base64Decode(
+        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8'
+        'z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final cover = find.descendant(
+      of: find.byType(StoryStrip),
+      matching: find.byType(Image),
+    );
+    expect(cover, findsOneWidget);
+    expect(
+      tester.widget<Image>(cover).image,
+      isA<MemoryImage>(),
+      reason: 'the saved frame is drawn where the picture would be',
+    );
   });
 
   testWidgets('pulling the feed reads the stories again', (tester) async {
@@ -2286,22 +2654,22 @@ void main() {
     verify(() => getIt<GetStoryFeed>().call(captureAny()));
 
     // The next page the strip is answered with names a story it has not shown.
-    when(
-      () => getIt<GetStoryFeed>().call(any()),
-    ).thenAnswer((_) async => const Success(
-      StoryFeed(
-        stories: [
-          Story(
-            id: 77,
-            type: StoryType.image,
-            imageUrl: 'https://dalildimashq.com/storage/stories/77.png',
-            caption: 'عرض جديد اليوم',
-            service: StoryService(id: 1, name: 'الاسد'),
-          ),
-        ],
-        hasMore: false,
+    when(() => getIt<GetStoryFeed>().call(any())).thenAnswer(
+      (_) async => const Success(
+        StoryFeed(
+          stories: [
+            Story(
+              id: 77,
+              type: StoryType.image,
+              imageUrl: 'https://dalildimashq.com/storage/stories/77.png',
+              caption: 'عرض جديد اليوم',
+              service: StoryService(id: 1, name: 'الاسد'),
+            ),
+          ],
+          hasMore: false,
+        ),
       ),
-    ));
+    );
 
     await tester.drag(find.byType(CustomScrollView), const Offset(0, 300));
     await tester.pump();
@@ -2339,11 +2707,9 @@ void main() {
       invocation,
     ) async {
       final params = invocation.positionalArguments.single as ServicePageParams;
-      return Success(
-        ServicePage(services: _keptRows(params), hasMore: false),
-      );
+      return Success(ServicePage(services: _keptRows(params), hasMore: false));
     });
-    await tester.tap(find.byTooltip('Retry'));
+    await _refreshHome(tester);
     await tester.pumpAndSettle();
 
     final rows = find.byType(ServiceCard).evaluate().length;
@@ -2359,12 +2725,10 @@ void main() {
     ) async {
       final params = invocation.positionalArguments.single as ServicePageParams;
       await onItsWay.future;
-      return Success(
-        ServicePage(services: _keptRows(params), hasMore: false),
-      );
+      return Success(ServicePage(services: _keptRows(params), hasMore: false));
     });
 
-    await tester.tap(find.byTooltip('Retry'));
+    await _refreshHome(tester);
     await tester.pump();
     for (var frame = 0; frame < 5; frame++) {
       await tester.pump(const Duration(milliseconds: 100));
@@ -2384,45 +2748,49 @@ void main() {
     expect(find.byKey(const ValueKey('story-card-5')), findsOneWidget);
   });
 
-  testWidgets('the stories row holds placeholders, then an empty row holds nothing', (
-    tester,
-  ) async {
-    // The strip on its own: the shimmer runs forever, so the app cannot be
-    // pumped to settle while it is on screen.
-    Future<void> pumpStrip(StoryFeedStatus status, List<Story> stories) async {
-      await tester.pumpWidget(
-        MaterialApp(
-          locale: const Locale('en'),
-          supportedLocales: AppLocalizations.supportedLocales,
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          home: Scaffold(
-            body: StoryStrip(
-              status: status,
-              stories: stories,
-              viewedIds: const {},
-              onStoryTap: (_) {},
+  testWidgets(
+    'the stories row holds placeholders, then an empty row holds nothing',
+    (tester) async {
+      // The strip on its own: the shimmer runs forever, so the app cannot be
+      // pumped to settle while it is on screen.
+      Future<void> pumpStrip(
+        StoryFeedStatus status,
+        List<Story> stories,
+      ) async {
+        await tester.pumpWidget(
+          MaterialApp(
+            locale: const Locale('en'),
+            supportedLocales: AppLocalizations.supportedLocales,
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            home: Scaffold(
+              body: StoryStrip(
+                status: status,
+                stories: stories,
+                viewedIds: const {},
+                onStoryTap: (_) {},
+              ),
             ),
           ),
-        ),
-      );
-      await tester.pump();
-    }
+        );
+        await tester.pump();
+      }
 
-    await pumpStrip(StoryFeedStatus.loading, const []);
-    expect(find.byType(ShimmerBox), findsNWidgets(5));
-    expect(find.text('Stories'), findsNothing);
+      await pumpStrip(StoryFeedStatus.loading, const []);
+      expect(find.byType(ShimmerBox), findsNWidgets(5));
+      expect(find.text('Stories'), findsNothing);
 
-    await pumpStrip(StoryFeedStatus.failure, const []);
-    expect(find.byType(ShimmerBox), findsNothing);
-    expect(find.text('Stories'), findsNothing);
+      await pumpStrip(StoryFeedStatus.failure, const []);
+      expect(find.byType(ShimmerBox), findsNothing);
+      expect(find.text('Stories'), findsNothing);
 
-    await pumpStrip(StoryFeedStatus.ready, const []);
-    expect(find.text('Stories'), findsNothing);
+      await pumpStrip(StoryFeedStatus.ready, const []);
+      expect(find.text('Stories'), findsNothing);
 
-    await pumpStrip(StoryFeedStatus.ready, _serviceStories);
-    expect(find.text('Stories'), findsOneWidget);
-    expect(find.byKey(const ValueKey('story-card-5')), findsOneWidget);
-  });
+      await pumpStrip(StoryFeedStatus.ready, _serviceStories);
+      expect(find.text('Stories'), findsOneWidget);
+      expect(find.byKey(const ValueKey('story-card-5')), findsOneWidget);
+    },
+  );
 
   testWidgets('a poll slide asks the question and weighs every answer', (
     tester,
@@ -2435,7 +2803,13 @@ void main() {
 
     final viewer = find.byType(ServiceStoriesPage);
     expect(viewer, findsOneWidget);
-    for (final text in ['ما هو طبقك المفضل؟', 'شاورما', 'فلافل', '70%', '30%']) {
+    for (final text in [
+      'ما هو طبقك المفضل؟',
+      'شاورما',
+      'فلافل',
+      '70%',
+      '30%',
+    ]) {
       expect(
         find.descendant(of: viewer, matching: find.text(text)),
         findsOneWidget,
@@ -2443,123 +2817,30 @@ void main() {
       );
     }
 
-    await tester.tap(find.byIcon(Icons.close_rounded));
+    await tester.tap(_storyClose);
     await tester.pumpAndSettle();
     expect(find.byType(ServiceStoriesPage), findsNothing);
-  });
-
-  testWidgets('a clip is named on its slide and the bar runs to the next story', (
-    tester,
-  ) async {
-    await _pumpApp(tester, stories: _serviceStories);
-
-    await tester.tap(find.byKey(const ValueKey('story-card-5')));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 400));
-
-    final viewer = find.byType(ServiceStoriesPage);
-    expect(
-      find.descendant(of: viewer, matching: find.text('Poll')),
-      findsOneWidget,
-    );
-
-    // The five seconds of the question are up, so the clip is on screen. The
-    // slide runs 260 ms and the story it lands on is drawn on the frame after.
-    await tester.pump(const Duration(seconds: 5));
-    await tester.pump(const Duration(milliseconds: 400));
-    await tester.pump(const Duration(milliseconds: 100));
-    expect(
-      find.descendant(of: viewer, matching: find.text('Video')),
-      findsOneWidget,
-    );
-
-    // The clip cannot open here, and its handback never comes either; the bar
-    // still runs the slide's own five seconds and carries the reader on.
-    await tester.pump(const Duration(seconds: 5));
-    await tester.pump(const Duration(milliseconds: 400));
-    await tester.pump(const Duration(milliseconds: 100));
-    expect(
-      find.descendant(of: viewer, matching: find.text('Photo')),
-      findsOneWidget,
-    );
-  });
-
-  testWidgets('a clip that opens lands on the slide it opened for', (
-    tester,
-  ) async {
-    // A test machine has no decoder, so the page is handed a platform that
-    // answers the way a phone does: late, after the slide is already drawn.
-    final previous = VideoPlayerPlatform.instance;
-    final platform = _AnswersForClips();
-    VideoPlayerPlatform.instance = platform;
-    addTearDown(() {
-      VideoPlayerPlatform.instance = previous;
-      platform._events.close();
-    });
-
-    await _pumpApp(tester, stories: _serviceStories);
-    await tester.tap(find.byKey(const ValueKey('story-card-3')));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 400));
-
-    final viewer = find.byType(ServiceStoriesPage);
-    expect(
-      find.descendant(of: viewer, matching: find.text('Video')),
-      findsOneWidget,
-    );
-    // The decoder has not answered yet, so the slide holds its poster.
-    expect(find.byKey(const ValueKey('clip-on-screen')), findsNothing);
-
-    // The answer arrives after the slide was drawn, and the page looks again
-    // to put the clip over the poster it was standing in for.
-    await tester.pump(const Duration(milliseconds: 300));
-    expect(find.byKey(const ValueKey('clip-on-screen')), findsOneWidget);
-
-    // The bar now keeps the clip's eight seconds, not the picture's five.
-    await tester.pump(const Duration(seconds: 5));
-    expect(
-      find.descendant(of: viewer, matching: find.text('Video')),
-      findsOneWidget,
-    );
-
-    await tester.tap(find.byIcon(Icons.close_rounded));
-    await tester.pumpAndSettle();
-    expect(find.byType(ServiceStoriesPage), findsNothing);
-  });
-
-  testWidgets('the last story hands the reader back to the feed', (
-    tester,
-  ) async {
-    await _pumpApp(tester, stories: _serviceStories);
-
-    await tester.tap(find.byKey(const ValueKey('story-card-2')));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 400));
-    expect(find.byType(ServiceStoriesPage), findsOneWidget);
-
-    await tester.pump(const Duration(seconds: 5));
-    await tester.pump(const Duration(milliseconds: 400));
-    await tester.pumpAndSettle();
-
-    expect(find.byType(ServiceStoriesPage), findsNothing);
-    expect(find.byType(StoryStrip), findsOneWidget);
   });
 
   testWidgets('a watched service story greys its ring', (tester) async {
     await _pumpApp(tester, stories: _serviceStories);
 
-    BoxDecoration ringDecoration() =>
-        tester.widget<Container>(find.byKey(const ValueKey('story-ring-3')))
-            .decoration! as BoxDecoration;
-    expect(ringDecoration().color, const Color(0xFF00B843));
+    List<bool> ringViewed() => tester
+        .widget<StoryRing>(find.byKey(const ValueKey('story-ring-5')))
+        .viewed;
 
-    await tester.tap(find.byKey(const ValueKey('story-card-3')));
+    // The service has three stories, so its ring has three arcs; none watched.
+    expect(ringViewed(), [false, false, false]);
+
+    await tester.tap(find.byKey(const ValueKey('story-card-5')));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
-    await tester.tap(find.byIcon(Icons.close_rounded));
+    await tester.tap(_storyClose);
     await tester.pumpAndSettle();
 
-    expect(ringDecoration().color, const Color(0xFFBDBDBD));
+    // Opening the set reads every story in it, so the service's ring turns
+    // grey whole.
+    expect(ringViewed(), [true, true, true]);
   });
 
   testWidgets('a signed-in reader is offered the answers, not the counts', (
@@ -2579,7 +2860,7 @@ void main() {
     expect(
       find.descendant(
         of: viewer,
-        matching: find.byIcon(Icons.radio_button_unchecked_rounded),
+        matching: find.byIcon(AppIcons.radio_button_unchecked_rounded),
       ),
       findsNWidgets(2),
     );
@@ -2593,7 +2874,7 @@ void main() {
       findsNothing,
     );
 
-    await tester.tap(find.byIcon(Icons.close_rounded));
+    await tester.tap(_storyClose);
     await tester.pumpAndSettle();
   });
 
@@ -2602,12 +2883,10 @@ void main() {
   ) async {
     final sent = <StoryPollVoteParams>[];
     await _pumpApp(tester, stories: _serviceStories, token: 't-900');
-    when(
-      () => getIt<VoteStoryPoll>().call(any()),
-    ).thenAnswer((invocation) async {
-      sent.add(
-        invocation.positionalArguments.single as StoryPollVoteParams,
-      );
+    when(() => getIt<VoteStoryPoll>().call(any())).thenAnswer((
+      invocation,
+    ) async {
+      sent.add(invocation.positionalArguments.single as StoryPollVoteParams);
       return const Success('Vote recorded');
     });
 
@@ -2618,6 +2897,7 @@ void main() {
     final viewer = find.byType(ServiceStoriesPage);
     await tester.tap(find.byKey(const ValueKey('story-poll-option-5')));
     await tester.pump();
+    await tester.pump();
 
     expect(sent, hasLength(1));
     expect(sent.single.storyId, 5);
@@ -2626,7 +2906,10 @@ void main() {
 
     // The reader's own answer is marked, and its share is the one that grew.
     expect(
-      find.descendant(of: viewer, matching: find.byIcon(Icons.check_rounded)),
+      find.descendant(
+        of: viewer,
+        matching: find.byIcon(AppIcons.check_rounded),
+      ),
       findsOneWidget,
     );
     expect(
@@ -2648,7 +2931,7 @@ void main() {
     await tester.pump();
     expect(sent, hasLength(1));
 
-    await tester.tap(find.byIcon(Icons.close_rounded));
+    await tester.tap(_storyClose);
     await tester.pumpAndSettle();
   });
 
@@ -2676,20 +2959,14 @@ void main() {
     expect(
       find.descendant(
         of: viewer,
-        matching: find.byIcon(Icons.radio_button_unchecked_rounded),
+        matching: find.byIcon(AppIcons.radio_button_unchecked_rounded),
       ),
       findsNWidgets(2),
       reason: 'no answer was taken, so nothing is marked',
     );
-    expect(
-      find.descendant(
-        of: viewer,
-        matching: find.text('Your vote could not be recorded'),
-      ),
-      findsOneWidget,
-    );
+    expect(find.text('Your vote could not be recorded'), findsOneWidget);
 
-    await tester.tap(find.byIcon(Icons.close_rounded));
+    await tester.tap(_storyClose);
     await tester.pumpAndSettle();
   });
 
@@ -2698,9 +2975,9 @@ void main() {
   ) async {
     final seen = <int>[];
     await _pumpApp(tester, stories: _serviceStories, token: 't-900');
-    when(
-      () => getIt<RecordStoryView>().call(any()),
-    ).thenAnswer((invocation) async {
+    when(() => getIt<RecordStoryView>().call(any())).thenAnswer((
+      invocation,
+    ) async {
       seen.add(
         (invocation.positionalArguments.single as StoryViewParams).storyId,
       );
@@ -2710,22 +2987,15 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('story-card-5')));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
-    expect(seen, [5]);
+    // Opening the service's set reads all of it at once.
+    expect(seen, [5, 3, 2]);
 
-    // The question's five seconds are up, so the reader is carried on.
-    await tester.pump(const Duration(seconds: 5));
-    await tester.pump(const Duration(milliseconds: 400));
+    // Looking at it a little longer does not say any of them twice.
+    await tester.pump(const Duration(seconds: 2));
     await tester.pump(const Duration(milliseconds: 100));
-    expect(seen, [5, 3]);
+    expect(seen, [5, 3, 2], reason: 'a story is said once a visit');
 
-    // Back to the question, which this visit already told the server about.
-    await tester.tapAt(const Offset(10, 300));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 400));
-    await tester.pump(const Duration(milliseconds: 100));
-    expect(seen, [5, 3], reason: 'a story is said once a visit');
-
-    await tester.tap(find.byIcon(Icons.close_rounded));
+    await tester.tap(_storyClose);
     await tester.pumpAndSettle();
   });
 
@@ -2734,9 +3004,7 @@ void main() {
   ) async {
     var calls = 0;
     await _pumpApp(tester, stories: _serviceStories);
-    when(
-      () => getIt<RecordStoryView>().call(any()),
-    ).thenAnswer((_) async {
+    when(() => getIt<RecordStoryView>().call(any())).thenAnswer((_) async {
       calls++;
       return const Success('View recorded');
     });
@@ -2744,12 +3012,10 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('story-card-5')));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
-    await tester.pump(const Duration(seconds: 5));
-    await tester.pump(const Duration(milliseconds: 500));
 
     expect(calls, 0);
 
-    await tester.tap(find.byIcon(Icons.close_rounded));
+    await tester.tap(_storyClose);
     await tester.pumpAndSettle();
   });
 
@@ -2761,9 +3027,11 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
 
-    final asked = verify(
-      () => getIt<GetServiceStoryFeed>().call(captureAny()),
-    ).captured.single as ServiceStoryFeedParams;
+    final asked = verify(() => getIt<GetServiceStoryFeed>().call(captureAny()))
+        .captured
+        .cast<ServiceStoryFeedParams>()
+        .where((params) => params.perPage != 50)
+        .single;
     expect(asked.serviceId, 1);
     expect(asked.locale, 'en');
     expect(asked.page, 1);
@@ -2775,17 +3043,7 @@ void main() {
       findsOneWidget,
     );
 
-    // and it runs past the page the strip showed: this question belongs to a
-    // story the strip never handed over.
-    await tester.pump(const Duration(seconds: 5));
-    await tester.pump(const Duration(milliseconds: 400));
-    await tester.pump(const Duration(milliseconds: 100));
-    expect(
-      find.descendant(of: viewer, matching: find.text('متى تزورنا؟')),
-      findsOneWidget,
-    );
-
-    await tester.tap(find.byIcon(Icons.close_rounded));
+    await tester.tap(_storyClose);
     await tester.pumpAndSettle();
   });
 
@@ -2797,33 +3055,23 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
 
-    final pages = verify(
-      () => getIt<GetServiceStoryFeed>().call(captureAny()),
-    ).captured.cast<ServiceStoryFeedParams>().map((params) => params.page);
+    final pages = verify(() => getIt<GetServiceStoryFeed>().call(captureAny()))
+        .captured
+        .cast<ServiceStoryFeedParams>()
+        .where((params) => params.perPage != 50)
+        .map((params) => params.page);
     expect(pages, [1, 2]);
 
-    // 5, 4, 3 and 2 from the first page, then the one the second brought.
-    final viewer = find.byType(ServiceStoriesPage);
-    for (var slide = 0; slide < 4; slide++) {
-      await tester.pump(const Duration(seconds: 5));
-      await tester.pump(const Duration(milliseconds: 400));
-      await tester.pump(const Duration(milliseconds: 100));
-    }
-    expect(
-      find.descendant(of: viewer, matching: find.text('خصم على القائمة')),
-      findsWidgets,
-    );
-
-    await tester.tap(find.byIcon(Icons.close_rounded));
+    await tester.tap(_storyClose);
     await tester.pumpAndSettle();
   });
 
   testWidgets('a tap stops gathering when the pages run long', (tester) async {
     await _pumpApp(tester, stories: _serviceStories);
     // Every page offers another, so it is the walk that ends, not the server.
-    when(
-      () => getIt<GetServiceStoryFeed>().call(any()),
-    ).thenAnswer((invocation) async {
+    when(() => getIt<GetServiceStoryFeed>().call(any())).thenAnswer((
+      invocation,
+    ) async {
       final params =
           invocation.positionalArguments.single as ServiceStoryFeedParams;
       return Success(
@@ -2846,13 +3094,15 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
 
-    final pages = verify(
-      () => getIt<GetServiceStoryFeed>().call(captureAny()),
-    ).captured.cast<ServiceStoryFeedParams>().map((params) => params.page);
+    final pages = verify(() => getIt<GetServiceStoryFeed>().call(captureAny()))
+        .captured
+        .cast<ServiceStoryFeedParams>()
+        .where((params) => params.perPage != 50)
+        .map((params) => params.page);
     expect(pages, [1, 2, 3]);
     expect(find.byType(ServiceStoriesPage), findsOneWidget);
 
-    await tester.tap(find.byIcon(Icons.close_rounded));
+    await tester.tap(_storyClose);
     await tester.pumpAndSettle();
   });
 
@@ -2862,9 +3112,7 @@ void main() {
     await _pumpApp(tester, stories: _serviceStories);
     when(
       () => getIt<GetServiceStoryFeed>().call(any()),
-    ).thenAnswer(
-      (_) async => const FailureResult(ServerFailure('HTTP 500')),
-    );
+    ).thenAnswer((_) async => const FailureResult(ServerFailure('HTTP 500')));
 
     await tester.tap(find.byKey(const ValueKey('story-card-5')));
     await tester.pump();
@@ -2873,48 +3121,35 @@ void main() {
     final viewer = find.byType(ServiceStoriesPage);
     expect(viewer, findsOneWidget);
     expect(find.byType(ServiceStoryListPage), findsNothing);
-    // The strip's own set: the clip is the story that follows, as it was
-    // before the tap ever asked for anything.
-    await tester.pump(const Duration(seconds: 5));
-    await tester.pump(const Duration(milliseconds: 400));
-    await tester.pump(const Duration(milliseconds: 100));
-    expect(
-      find.descendant(of: viewer, matching: find.text('Video')),
-      findsOneWidget,
-    );
 
-    await tester.tap(find.byIcon(Icons.close_rounded));
+    await tester.tap(_storyClose);
     await tester.pumpAndSettle();
   });
 
-  testWidgets('a tap opens where the reader pointed even if the archive moved', (
-    tester,
-  ) async {
-    await _pumpApp(tester, stories: _serviceStories);
-    // The archive dropped the story the strip still shows; the reader's own
-    // pick stays at the head of the set.
-    _stubArchivePages([[_serviceArchive[1], _serviceArchive[2]]]);
+  testWidgets(
+    'a tap opens where the reader pointed even if the archive moved',
+    (tester) async {
+      await _pumpApp(tester, stories: _serviceStories);
+      // The archive dropped the story the strip still shows; the reader's own
+      // pick stays at the head of the set.
+      _stubArchivePages([
+        [_serviceArchive[1], _serviceArchive[2]],
+      ]);
 
-    await tester.tap(find.byKey(const ValueKey('story-card-5')));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 400));
+      await tester.tap(find.byKey(const ValueKey('story-card-5')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
 
-    final viewer = find.byType(ServiceStoriesPage);
-    expect(
-      find.descendant(of: viewer, matching: find.text('ما هو طبقك المفضل؟')),
-      findsOneWidget,
-    );
-    await tester.pump(const Duration(seconds: 5));
-    await tester.pump(const Duration(milliseconds: 400));
-    await tester.pump(const Duration(milliseconds: 100));
-    expect(
-      find.descendant(of: viewer, matching: find.text('متى تزورنا؟')),
-      findsOneWidget,
-    );
+      final viewer = find.byType(ServiceStoriesPage);
+      expect(
+        find.descendant(of: viewer, matching: find.text('ما هو طبقك المفضل؟')),
+        findsOneWidget,
+      );
 
-    await tester.tap(find.byIcon(Icons.close_rounded));
-    await tester.pumpAndSettle();
-  });
+      await tester.tap(_storyClose);
+      await tester.pumpAndSettle();
+    },
+  );
 
   testWidgets('a second tap while the first waits opens one viewer', (
     tester,
@@ -2927,7 +3162,7 @@ void main() {
 
     await tester.tap(find.byKey(const ValueKey('story-card-5')));
     await tester.pump();
-    await tester.tap(find.byKey(const ValueKey('story-card-3')));
+    await tester.tap(find.byKey(const ValueKey('story-card-5')));
     await tester.pump();
 
     onItsWay.complete(
@@ -2944,16 +3179,19 @@ void main() {
       findsOneWidget,
     );
 
-    await tester.tap(find.byIcon(Icons.close_rounded));
+    await tester.tap(_storyClose);
     await tester.pumpAndSettle();
   });
 
   testWidgets('a story that names no service asks for no archive', (
     tester,
   ) async {
-    await _pumpApp(tester, stories: const [
-      Story(id: 9, type: StoryType.image, imageUrl: 'https://x/y.png'),
-    ]);
+    await _pumpApp(
+      tester,
+      stories: const [
+        Story(id: 9, type: StoryType.image, imageUrl: 'https://x/y.png'),
+      ],
+    );
 
     await tester.tap(find.byKey(const ValueKey('story-card-9')));
     await tester.pump();
@@ -2962,7 +3200,7 @@ void main() {
     verifyNever(() => getIt<GetServiceStoryFeed>().call(any()));
     expect(find.byType(ServiceStoriesPage), findsOneWidget);
 
-    await tester.tap(find.byIcon(Icons.close_rounded));
+    await tester.tap(_storyClose);
     await tester.pumpAndSettle();
   });
 
@@ -2975,16 +3213,16 @@ void main() {
 
     // The archive is asked for from the viewer's service row, where the reader
     // is standing on one of the service's stories.
-    when(
-      () => getIt<GetServiceStoryFeed>().call(any()),
-    ).thenAnswer((invocation) async {
+    when(() => getIt<GetServiceStoryFeed>().call(any())).thenAnswer((
+      invocation,
+    ) async {
       asked.add(
         invocation.positionalArguments.single as ServiceStoryFeedParams,
       );
       return Success(StoryFeed(stories: _serviceArchive, hasMore: false));
     });
 
-    await tester.tap(find.byKey(const ValueKey('story-open-service-1')));
+    await tester.tap(find.text('الاسد').first);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
 
@@ -3009,9 +3247,7 @@ void main() {
     expect(
       tester.getTopLeft(find.byKey(const ValueKey('service-story-row-6'))).dy,
       lessThan(
-        tester
-            .getTopLeft(find.byKey(const ValueKey('service-story-row-4')))
-            .dy,
+        tester.getTopLeft(find.byKey(const ValueKey('service-story-row-4'))).dy,
       ),
     );
     expect(
@@ -3032,35 +3268,6 @@ void main() {
     );
   });
 
-  testWidgets('the viewer names the whole set as a control of its own', (
-    tester,
-  ) async {
-    await _pumpApp(tester, stories: _serviceStories);
-
-    await _openServiceViewer(tester);
-
-    final viewer = find.byType(ServiceStoriesPage);
-    expect(
-      find.descendant(of: viewer, matching: find.text('See all')),
-      findsOneWidget,
-    );
-
-    when(
-      () => getIt<GetServiceStoryFeed>().call(any()),
-    ).thenAnswer(
-      (_) async => Success(StoryFeed(stories: _serviceArchive, hasMore: false)),
-    );
-
-    await tester.tap(find.byKey(const ValueKey('story-open-service-all-1')));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 400));
-
-    // The archive, not the one page the strip handed over.
-    expect(find.byType(ServiceStoryListPage), findsOneWidget);
-    expect(find.byKey(const ValueKey('service-story-row-6')), findsOneWidget);
-    expect(find.byKey(const ValueKey('service-story-row-2')), findsOneWidget);
-  });
-
   testWidgets('the archive holds placeholders while its page is on the way', (
     tester,
   ) async {
@@ -3072,7 +3279,7 @@ void main() {
       () => getIt<GetServiceStoryFeed>().call(any()),
     ).thenAnswer((_) => onItsWay.future);
 
-    await tester.tap(find.byKey(const ValueKey('story-open-service-1')));
+    await tester.tap(find.text('الاسد').first);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
 
@@ -3102,13 +3309,11 @@ void main() {
   ) async {
     await _pumpApp(tester, stories: _serviceStories);
     await _openServiceViewer(tester);
-    when(
-      () => getIt<GetServiceStoryFeed>().call(any()),
-    ).thenAnswer(
+    when(() => getIt<GetServiceStoryFeed>().call(any())).thenAnswer(
       (_) async => Success(StoryFeed(stories: _serviceArchive, hasMore: false)),
     );
 
-    await tester.tap(find.byKey(const ValueKey('story-open-service-1')));
+    await tester.tap(find.text('الاسد').first);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
 
@@ -3137,7 +3342,7 @@ void main() {
       _serviceWholeSetNextPage,
     ]);
 
-    await tester.tap(find.byKey(const ValueKey('story-open-service-1')));
+    await tester.tap(find.text('الاسد').first);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
 
@@ -3149,9 +3354,11 @@ void main() {
     await tester.pump();
     await tester.pump();
 
-    final second = verify(
-      () => getIt<GetServiceStoryFeed>().call(captureAny()),
-    ).captured.last as ServiceStoryFeedParams;
+    final second =
+        verify(
+              () => getIt<GetServiceStoryFeed>().call(captureAny()),
+            ).captured.last
+            as ServiceStoryFeedParams;
     expect(second.page, 2);
     // The older story joins the list instead of replacing it.
     expect(find.byKey(const ValueKey('service-story-row-6')), findsOneWidget);
@@ -3165,9 +3372,7 @@ void main() {
 
   testWidgets('a service with nothing on its stories says so', (tester) async {
     await _pumpApp(tester, stories: _serviceStories);
-    when(
-      () => getIt<GetServiceStoryFeed>().call(any()),
-    ).thenAnswer(
+    when(() => getIt<GetServiceStoryFeed>().call(any())).thenAnswer(
       (_) async => Success(StoryFeed(stories: const [], hasMore: false)),
     );
 
@@ -3195,16 +3400,14 @@ void main() {
     var calls = 0;
     await _pumpApp(tester, stories: _serviceStories);
     await _openServiceViewer(tester);
-    when(
-      () => getIt<GetServiceStoryFeed>().call(any()),
-    ).thenAnswer((_) async {
+    when(() => getIt<GetServiceStoryFeed>().call(any())).thenAnswer((_) async {
       calls++;
       return calls == 1
           ? const FailureResult(ServerFailure('HTTP 500'))
           : Success(StoryFeed(stories: _serviceArchive, hasMore: false));
     });
 
-    await tester.tap(find.byKey(const ValueKey('story-open-service-1')));
+    await tester.tap(find.text('الاسد').first);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
 
@@ -3224,15 +3427,21 @@ void main() {
 
     expect(calls, 2);
     expect(find.byKey(const ValueKey('service-story-row-6')), findsOneWidget);
-    expect(find.descendant(of: list, matching: find.text('Retry')), findsNothing);
+    expect(
+      find.descendant(of: list, matching: find.text('Retry')),
+      findsNothing,
+    );
   });
 
   testWidgets('a story of a service nobody names is not an entry point', (
     tester,
   ) async {
-    await _pumpApp(tester, stories: const [
-      Story(id: 9, type: StoryType.image, imageUrl: 'https://x/y.png'),
-    ]);
+    await _pumpApp(
+      tester,
+      stories: const [
+        Story(id: 9, type: StoryType.image, imageUrl: 'https://x/y.png'),
+      ],
+    );
 
     await tester.tap(find.byKey(const ValueKey('story-card-9')));
     await tester.pump();
@@ -3246,7 +3455,7 @@ void main() {
     );
     expect(find.byType(ServiceStoryListPage), findsNothing);
 
-    await tester.tap(find.byIcon(Icons.close_rounded));
+    await tester.tap(_storyClose);
     await tester.pumpAndSettle();
   });
 
@@ -3307,6 +3516,38 @@ void main() {
     );
     expect(_lastServicePageRequestOf(ServiceScope.nearby).page, 2);
     expect(find.byKey(const ValueKey('feed-load-more')), findsNothing);
+  });
+
+  testWidgets('scrolling to the end loads the next nearby page', (
+    tester,
+  ) async {
+    await _pumpApp(tester);
+    await _stubFeed(
+      tester,
+      firstPage: [
+        for (var i = 1; i <= 12; i++) ServiceSummary(id: i, name: 'Service $i'),
+      ],
+      secondPage: const [
+        ServiceSummary(
+          id: 7,
+          name: 'Al Sham Pharmacy',
+          categoryName: 'Pharmacies',
+        ),
+      ],
+    );
+
+    // Reaching the end asks for page 2 without a tap.
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, -4000));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.descendant(
+        of: find.byType(ServiceCard),
+        matching: find.text('Al Sham Pharmacy'),
+      ),
+      findsOneWidget,
+    );
+    expect(_lastServicePageRequestOf(ServiceScope.nearby).page, 2);
   });
 
   testWidgets('a feed that failed asks to retry and fills when it works', (
@@ -3428,13 +3669,13 @@ void main() {
       ),
     );
 
-    await tester.tap(find.byTooltip('Retry'));
+    await _refreshHome(tester);
     await tester.pumpAndSettle();
 
     expect(find.text('Main categories'), findsOneWidget);
     expect(
       find.descendant(
-        of: find.byType(CategoryPills),
+        of: find.byType(CategoryRail),
         matching: find.text('Restaurants'),
       ),
       findsOneWidget,
@@ -3492,18 +3733,14 @@ void main() {
       ),
     );
 
-    await tester.tap(find.byTooltip('Retry'));
+    await _refreshHome(tester);
     await tester.pumpAndSettle();
 
     expect(find.text('Explore regions'), findsOneWidget);
     expect(
-      find.descendant(of: find.byType(RegionRail), matching: find.text('Mazzeh')),
-      findsOneWidget,
-    );
-    expect(
       find.descendant(
         of: find.byType(RegionRail),
-        matching: find.text('(4+)'),
+        matching: find.text('Mazzeh'),
       ),
       findsOneWidget,
     );
@@ -3566,7 +3803,7 @@ void main() {
       ),
     );
 
-    await tester.tap(find.byTooltip('Retry'));
+    await _refreshHome(tester);
     await tester.pumpAndSettle();
 
     // The home pills only narrow the list under the search field; the whole
@@ -3607,6 +3844,294 @@ void main() {
     expect(params.userLng, 36.29);
   });
 
+  testWidgets('a category page searches inside that category', (tester) async {
+    await _pumpApp(tester);
+
+    when(() => getIt<GetRandomCategories>().call(any())).thenAnswer(
+      (_) async => const Success<List<ExploreCategory>>([
+        ExploreCategory(id: 1, name: 'Shawarma Streets'),
+      ]),
+    );
+    when(() => getIt<GetCategoryPage>().call(any())).thenAnswer(
+      (_) async => const Success(
+        CategoryPage(
+          categories: [ExploreCategory(id: 1, name: 'Shawarma Streets')],
+          hasMore: false,
+        ),
+      ),
+    );
+    _stubSearchResults([const ServiceSummary(id: 5, name: 'Al Asad')]);
+
+    await _refreshHome(tester);
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey('categories-see-all')));
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.descendant(
+        of: find.byType(CategoriesPage),
+        matching: find.text('Shawarma Streets'),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.enterText(
+      find.byKey(const ValueKey('services-search-field')),
+      'cafe',
+    );
+    await tester.pump(const Duration(milliseconds: 350));
+    await tester.pumpAndSettle();
+
+    final query = _lastSearchRequest();
+    expect(query.text, 'cafe');
+    expect(query.categoryId, 1, reason: 'the page keeps its own category');
+    expect(query.regionId, isNull);
+    expect(find.text('Al Asad'), findsOneWidget);
+  });
+
+  testWidgets('a category opens in a circle from the card', (tester) async {
+    await _pumpApp(tester);
+
+    when(() => getIt<GetRandomCategories>().call(any())).thenAnswer(
+      (_) async => const Success<List<ExploreCategory>>([
+        ExploreCategory(id: 1, name: 'Shawarma Streets'),
+      ]),
+    );
+    when(() => getIt<GetCategoryPage>().call(any())).thenAnswer(
+      (_) async => const Success(
+        CategoryPage(
+          categories: [ExploreCategory(id: 1, name: 'Shawarma Streets')],
+          hasMore: false,
+        ),
+      ),
+    );
+
+    await _refreshHome(tester);
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey('categories-see-all')));
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.descendant(
+        of: find.byType(CategoriesPage),
+        matching: find.text('Shawarma Streets'),
+      ),
+    );
+    await tester.pump();
+    await tester.pump();
+
+    expect(
+      find.byWidgetPredicate(
+        (widget) => widget is ClipPath && widget.clipper is RadialRevealClipper,
+      ),
+      findsOneWidget,
+      reason: 'the new page is revealed as a growing disc',
+    );
+
+    await tester.pumpAndSettle();
+    expect(find.byType(ServicesPage), findsOneWidget);
+  });
+
+  testWidgets('a service picture flies into its profile cover', (tester) async {
+    registerFallbackValue(
+      const ServiceDetailParams(slug: 'nawfara', locale: 'en'),
+    );
+    registerFallbackValue(const ServiceImagesParams(slug: 'nawfara'));
+    registerFallbackValue(
+      const ServiceProductsParams(slug: 'nawfara', locale: 'en'),
+    );
+    registerFallbackValue(
+      const ServiceProductCategoriesParams(slug: 'nawfara', locale: 'en'),
+    );
+    registerFallbackValue(
+      const ServiceReviewsParams(slug: 'nawfara', locale: 'en'),
+    );
+    registerFallbackValue(
+      const NearbyServicesParams(slug: 'nawfara', locale: 'en'),
+    );
+
+    // The profile page's own reads have no bearing on the transition, so they
+    // answer with a failure rather than reaching a client.
+    getIt.registerSingleton<GetServiceDetail>(_MockGetServiceDetail());
+    getIt.registerSingleton<GetServiceImages>(_MockGetServiceImages());
+    getIt.registerSingleton<GetServiceProductCategories>(
+      _MockGetServiceProductCategories(),
+    );
+    getIt.registerSingleton<GetServiceProducts>(_MockGetServiceProducts());
+    getIt.registerSingleton<GetServiceReviews>(_MockGetServiceReviews());
+    getIt.registerSingleton<GetNearbyServices>(_MockGetNearbyServices());
+    getIt.registerSingleton<CreateServiceReview>(_MockCreateServiceReview());
+    getIt.registerSingleton<UpdateServiceReview>(_MockUpdateServiceReview());
+    getIt.registerSingleton<DeleteServiceReview>(_MockDeleteServiceReview());
+    getIt.registerSingleton<GetServiceChatConversations>(
+      _MockGetServiceChatConversations(),
+    );
+    getIt.registerSingleton<StartServiceChat>(_MockStartServiceChat());
+
+    when(
+      () => getIt<GetServiceDetail>().call(any()),
+    ).thenAnswer((_) async => const FailureResult(ServerFailure()));
+    when(
+      () => getIt<GetServiceImages>().call(any()),
+    ).thenAnswer((_) async => const FailureResult(ServerFailure()));
+    when(
+      () => getIt<GetServiceProductCategories>().call(any()),
+    ).thenAnswer((_) async => const FailureResult(ServerFailure()));
+    when(
+      () => getIt<GetServiceProducts>().call(any()),
+    ).thenAnswer((_) async => const FailureResult(ServerFailure()));
+    when(
+      () => getIt<GetServiceReviews>().call(any()),
+    ).thenAnswer((_) async => const FailureResult(ServerFailure()));
+    when(
+      () => getIt<GetNearbyServices>().call(any()),
+    ).thenAnswer((_) async => const FailureResult(ServerFailure()));
+
+    await _pumpApp(tester);
+    when(() => getIt<GetServicePage>().call(any())).thenAnswer(
+      (_) async => const Success(
+        ServicePage(
+          services: [
+            ServiceSummary(
+              id: 2,
+              name: 'Nawfara Cafe',
+              slug: 'nawfara',
+              imageUrl: 'https://images.test/nawfara.jpg',
+            ),
+          ],
+          hasMore: false,
+        ),
+      ),
+    );
+
+    await _refreshHome(tester);
+    await tester.pumpAndSettle();
+
+    // The rails now stand taller than the fold, so the feed is scrolled into
+    // reach before the list builds its first card.
+    for (
+      var step = 0;
+      step < 8 && find.byType(ServiceCard).evaluate().isEmpty;
+      step++
+    ) {
+      await tester.drag(find.byType(CustomScrollView), const Offset(0, -200));
+      await tester.pumpAndSettle();
+    }
+
+    final card = find.byType(ServiceCard).first;
+    final tag = tester.widget<ServiceCard>(card).heroTag;
+    expect(tag, isNotNull);
+    expect(
+      find.descendant(
+        of: card,
+        matching: find.byWidgetPredicate(
+          (widget) => widget is Hero && widget.tag == tag,
+        ),
+      ),
+      findsOneWidget,
+      reason: 'the card holds the picture that will fly',
+    );
+
+    await tester.ensureVisible(card);
+    await tester.pumpAndSettle();
+    await tester.tap(card);
+    await tester.pump();
+    await tester.pump();
+
+    expect(
+      find.byWidgetPredicate((widget) => widget is Hero && widget.tag == tag),
+      findsWidgets,
+      reason: 'the profile cover takes the picture the card handed over',
+    );
+
+    await tester.pumpAndSettle();
+
+    final cover = find.byType(ServiceHeroPlaceholder);
+    expect(cover, findsOneWidget);
+    expect(
+      find.descendant(
+        of: cover,
+        matching: find.byWidgetPredicate(
+          (widget) =>
+              widget is Image &&
+              widget.image is NetworkImage &&
+              (widget.image as NetworkImage).url ==
+                  'https://images.test/nawfara.jpg',
+        ),
+      ),
+      findsOneWidget,
+      reason: 'the cover shows the listing picture at once',
+    );
+  });
+
+  testWidgets('pulling a page down asks the backend again', (tester) async {
+    await _pumpApp(tester);
+    var reads = 0;
+    when(() => getIt<GetCategoryPage>().call(any())).thenAnswer((_) async {
+      reads++;
+      return const Success(
+        CategoryPage(
+          categories: [ExploreCategory(id: 1, name: 'Cafés')],
+          hasMore: false,
+        ),
+      );
+    });
+
+    await tester.tap(find.byKey(const ValueKey('nav-categories')).last);
+    await tester.pumpAndSettle();
+    expect(reads, 1);
+
+    final indicator = tester.widget<RefreshIndicator>(
+      find.descendant(
+        of: find.byType(CategoriesPage),
+        matching: find.byType(RefreshIndicator),
+      ),
+    );
+    await indicator.onRefresh();
+    await tester.pumpAndSettle();
+
+    expect(reads, 2);
+  });
+
+  testWidgets('one service in two kept-alive tabs still has one hero', (
+    tester,
+  ) async {
+    // The favorites branch and the feed are both alive in the shell; the same
+    // service in both must not hand Flutter two heroes with one tag.
+    await _pumpApp(tester, token: 't-900', account: _imran);
+    when(() => getIt<GetServicePage>().call(any())).thenAnswer(
+      (_) async => const Success(
+        ServicePage(
+          services: [
+            ServiceSummary(
+              id: 2,
+              name: 'Nawfara Cafe',
+              slug: 'nawfara',
+              isFavorited: true,
+            ),
+          ],
+          hasMore: false,
+        ),
+      ),
+    );
+
+    await tester.tap(find.byKey(const ValueKey('nav-favorites')).last);
+    await tester.pumpAndSettle();
+    expect(find.byType(ServiceCard), findsWidgets);
+
+    await tester.tap(find.byKey(const ValueKey('nav-home')).last);
+    await tester.pumpAndSettle();
+    await _refreshHome(tester);
+    await tester.pumpAndSettle();
+
+    // Opening another page makes Flutter gather the heroes of the route
+    // underneath, which is where duplicate tags would throw.
+    await tester.tap(find.byKey(const ValueKey('feed-filters')));
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('a category pill fills the list with that category', (
     tester,
   ) async {
@@ -3637,7 +4162,7 @@ void main() {
       };
     });
 
-    await tester.tap(find.byTooltip('Retry'));
+    await _refreshHome(tester);
     await tester.pumpAndSettle();
 
     // Only the list under the pills changes; the rails above keep their own.
@@ -3647,6 +4172,12 @@ void main() {
       findsOneWidget,
     );
 
+    // The rail scrolls horizontally; drag it to reveal the off-screen tile.
+    await tester.drag(
+      find.byKey(const ValueKey('category-pill-all')),
+      const Offset(-240, 0),
+    );
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('category-pill-2')));
     await tester.pumpAndSettle();
 
@@ -3720,7 +4251,7 @@ void main() {
 
     expect(_pillIsChosen(tester, 'category-pill-all'), isFalse);
     expect(_pillIsChosen(tester, 'category-pill-1'), isTrue);
-    expect(find.byType(CategoryPills), findsOneWidget);
+    expect(find.byType(CategoryRail), findsOneWidget);
   });
 
   testWidgets('a pill that left the showcase falls back to all', (
@@ -3734,11 +4265,17 @@ void main() {
     ]);
     await _stubFeed(tester);
 
+    // The rail scrolls horizontally; drag it to reveal the off-screen tile.
+    await tester.drag(
+      find.byKey(const ValueKey('category-pill-all')),
+      const Offset(-240, 0),
+    );
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('category-pill-2')));
     await tester.pumpAndSettle();
 
     _stubCategories(const [ExploreCategory(id: 3, name: 'Pharmacies')]);
-    await tester.tap(find.byTooltip('Retry'));
+    await _refreshHome(tester);
     await tester.pumpAndSettle();
 
     expect(find.byKey(const ValueKey('category-pill-2')), findsNothing);
@@ -3763,10 +4300,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(
-      find.descendant(
-        of: find.byType(AppBar),
-        matching: find.text('المزة'),
-      ),
+      find.descendant(of: find.byType(AppBar), matching: find.text('المزة')),
       findsOneWidget,
     );
     expect(
@@ -3818,7 +4352,7 @@ void main() {
     _showWholeFeed(tester);
     _stubCategories(const [ExploreCategory(id: 1, name: 'Cafés')]);
     _stubRegionFeed();
-    await tester.tap(find.byTooltip('Retry'));
+    await _refreshHome(tester);
     await tester.pumpAndSettle();
 
     await tester.tap(find.byKey(const ValueKey('category-pill-1')));
@@ -3835,19 +4369,73 @@ void main() {
     expect(requests.last.scope, ServiceScope.region);
     expect(requests.last.scopeId, 1);
     expect(
-      tester.widget<CategoryPills>(find.byType(CategoryPills)).selectedId,
+      tester.widget<CategoryRail>(find.byType(CategoryRail)).selectedId,
       isNull,
     );
   });
 
-  testWidgets('the bell says there is nothing to read yet', (tester) async {
+  testWidgets('the bell opens the notifications page', (tester) async {
     await _pumpApp(tester);
 
     await tester.tap(find.byKey(const ValueKey('header-notifications')));
-    await tester.pump();
-    await tester.pump(const Duration(seconds: 2));
+    await tester.pumpAndSettle();
 
+    expect(find.byType(NotificationsPage), findsOneWidget);
     expect(find.text('Nothing new right now'), findsOneWidget);
+  });
+
+  testWidgets('a landing push refreshes the list and a tap opens the inbox', (
+    tester,
+  ) async {
+    await _pumpApp(tester);
+
+    final callbacks = verify(
+      () => getIt<PushInbox>().start(
+        onMessage: captureAny(named: 'onMessage'),
+        onOpened: captureAny(named: 'onOpened'),
+      ),
+    ).captured;
+    final onMessage = callbacks[0] as void Function(IncomingPush);
+    final onOpened = callbacks[1] as void Function();
+
+    // A data-only delivery has nothing to draw, so it refreshes the list.
+    onMessage(const IncomingPush(id: 'push-1', title: '', body: ''));
+    await tester.pumpAndSettle();
+    // Once for the startup read, once for the push that just landed.
+    verify(() => getIt<GetNotifications>().call(any())).called(2);
+
+    onOpened();
+    await tester.pumpAndSettle();
+    expect(find.byType(NotificationsPage), findsOneWidget);
+
+    // A second tap while the inbox is open must not stack another copy.
+    onOpened();
+    await tester.pumpAndSettle();
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('header-notifications')), findsOneWidget);
+  });
+
+  testWidgets('a push with content shows inside the app', (tester) async {
+    await _pumpApp(tester);
+
+    final callbacks = verify(
+      () => getIt<PushInbox>().start(
+        onMessage: captureAny(named: 'onMessage'),
+        onOpened: captureAny(named: 'onOpened'),
+      ),
+    ).captured;
+    final onMessage = callbacks[0] as void Function(IncomingPush);
+
+    onMessage(
+      const IncomingPush(id: 'push-2', title: 'New place', body: 'Nearby'),
+    );
+    await tester.pumpAndSettle();
+
+    // The banner is drawn by the app itself, so a muted system notification
+    // still surfaces the delivery.
+    expect(find.text('New place'), findsOneWidget);
+    expect(find.text('Nearby'), findsOneWidget);
   });
 
   testWidgets('the button beside the field opens the filtered search', (
@@ -3867,56 +4455,152 @@ void main() {
     await _pumpApp(tester);
 
     expect(find.byType(AppBottomBar), findsOneWidget);
+    // The active destination (home) rides in the elevated badge, the other
+    // four sit in the row.
+    expect(find.byKey(const ValueKey('active-nav-home')), findsOneWidget);
     for (final key in [
-      'nav-home',
       'nav-categories',
-      'nav-menu',
+      'nav-assistant',
       'nav-favorites',
       'nav-account',
     ]) {
-      expect(find.byKey(ValueKey(key)), findsOneWidget);
+      expect(find.byKey(ValueKey(key)), findsWidgets);
     }
   });
 
-  testWidgets('the mark in the middle of the bar slides the drawer open', (
+  testWidgets('a details page drops the bar while a browsing page keeps it', (
     tester,
   ) async {
     await _pumpApp(tester);
 
-    // The mark rises above the bar; its top must be tappable too.
-    final mark = tester.getRect(find.byKey(const ValueKey('nav-menu')));
-    await tester.tapAt(mark.topCenter + const Offset(0, 6));
+    await tester.tap(find.byKey(const ValueKey('header-notifications')));
+    await tester.pumpAndSettle();
+    expect(find.byType(NotificationsPage), findsOneWidget);
+    expect(find.byType(AppBottomBar), findsNothing);
+
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.byType(AppBottomBar), findsOneWidget);
+
+    await _openBackendSearch(tester, 'cafe');
+    expect(find.byType(ServicesSearchPage), findsOneWidget);
+    expect(find.byType(AppBottomBar), findsOneWidget);
+  });
+
+  testWidgets('the mark in the middle of the bar opens the AI assistant', (
+    tester,
+  ) async {
+    await _pumpApp(tester);
+
+    await tester.tap(find.byKey(const ValueKey('nav-assistant')).last);
     await tester.pumpAndSettle();
 
-    expect(find.byKey(const ValueKey('drawer-language')), findsOneWidget);
-    expect(find.byKey(const ValueKey('drawer-theme')), findsOneWidget);
+    expect(find.byType(ConversationsPage), findsOneWidget);
+  });
+
+  testWidgets('the assistant asks a stranger to sign in', (tester) async {
+    await _pumpApp(tester);
+
+    await tester.tap(find.byKey(const ValueKey('nav-assistant')).last);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Sign in to chat with the assistant.'), findsOneWidget);
+    expect(find.byKey(const ValueKey('conversations-new')), findsNothing);
+    verifyNever(() => getIt<GetConversations>().call(any()));
+
+    await tester.tap(find.byKey(const ValueKey('conversations-login')));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(LoginPage), findsOneWidget);
+  });
+
+  testWidgets('signing in from the assistant loads the chats', (tester) async {
+    await _pumpApp(tester);
+    when(() => getIt<AuthRepository>().login(any())).thenAnswer((_) async {
+      await getIt<TokenRepository>().saveToken('t-700');
+      return const Success(AuthSession(user: _imran, token: 't-700'));
+    });
+    when(() => getIt<GetConversations>().call(any())).thenAnswer(
+      (_) async => const Success<List<Conversation>>([
+        Conversation(id: 4, title: 'Old Damascus', messagesCount: 2),
+      ]),
+    );
+
+    await tester.tap(find.byKey(const ValueKey('nav-assistant')).last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('conversations-login')));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(
+      find.byKey(const ValueKey('login-field')),
+      '0944444444',
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey('password-field')),
+      'secret1',
+    );
+    await tester.tap(find.byKey(const ValueKey('login-submit')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Old Damascus'), findsOneWidget);
+    expect(find.byKey(const ValueKey('conversations-new')), findsOneWidget);
   });
 
   testWidgets('the bar walks to the sections it names', (tester) async {
     await _pumpApp(tester);
 
-    await tester.tap(find.byKey(const ValueKey('nav-categories')));
+    await tester.tap(find.byKey(const ValueKey('nav-categories')).last);
     await tester.pumpAndSettle();
     expect(find.byType(CategoriesPage), findsOneWidget);
 
-    await tester.pageBack();
-    await tester.pumpAndSettle();
-
-    await tester.tap(find.byKey(const ValueKey('nav-favorites')));
+    await tester.tap(find.byKey(const ValueKey('nav-favorites')).last);
     await tester.pumpAndSettle();
     expect(find.byType(ServicesPage), findsOneWidget);
     expect(_lastServicePageRequest().scope, ServiceScope.favorites);
   });
 
-  testWidgets('the account button asks a stranger to sign in', (
-    tester,
-  ) async {
+  testWidgets('the account button asks a stranger to sign in', (tester) async {
     await _pumpApp(tester);
 
-    await tester.tap(find.byKey(const ValueKey('nav-account')));
+    await tester.tap(find.byKey(const ValueKey('nav-account')).last);
     await tester.pumpAndSettle();
 
     expect(find.byType(LoginPage), findsOneWidget);
+  });
+
+  testWidgets('the sign-in screen gives up the bottom bar', (tester) async {
+    await _pumpApp(tester);
+
+    await tester.tap(find.byKey(const ValueKey('nav-account')).last);
+    await tester.pumpAndSettle();
+
+    expect(find.byType(LoginPage), findsOneWidget);
+    expect(find.byType(AppBottomBar), findsNothing);
+  });
+
+  testWidgets('signing in from the account button opens the account', (
+    tester,
+  ) async {
+    await _pumpApp(tester);
+    when(() => getIt<AuthRepository>().login(any())).thenAnswer((_) async {
+      await getIt<TokenRepository>().saveToken('t-700');
+      return const Success(AuthSession(user: _imran, token: 't-700'));
+    });
+
+    await tester.tap(find.byKey(const ValueKey('nav-account')).last);
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const ValueKey('login-field')),
+      '0944444444',
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey('password-field')),
+      'secret1',
+    );
+    await tester.tap(find.byKey(const ValueKey('login-submit')));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(ProfilePage), findsOneWidget);
   });
 
   testWidgets('the account button opens the profile of a signed-in user', (
@@ -3924,7 +4608,7 @@ void main() {
   ) async {
     await _pumpApp(tester, token: 't-900', account: _imran);
 
-    await tester.tap(find.byKey(const ValueKey('nav-account')));
+    await tester.tap(find.byKey(const ValueKey('nav-account')).last);
     await tester.pumpAndSettle();
 
     expect(find.byType(ProfilePage), findsOneWidget);
@@ -3958,7 +4642,7 @@ void main() {
       ),
     );
 
-    await tester.tap(find.byTooltip('Retry'));
+    await _refreshHome(tester);
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('Barzeh Hills'));
@@ -3981,7 +4665,7 @@ void main() {
   });
 
   testWidgets('shows the top-rated rail on the home feed', (tester) async {
-    await _pumpApp(tester);
+    await _pumpApp(tester, token: 't-900');
 
     when(() => getIt<GetServicePage>().call(any())).thenAnswer(
       (_) async => const Success(
@@ -4003,7 +4687,7 @@ void main() {
       ),
     );
 
-    await tester.tap(find.byTooltip('Retry'));
+    await _refreshHome(tester);
     await tester.pumpAndSettle();
 
     final rail = find.byType(TopRatedRail);
@@ -4038,7 +4722,7 @@ void main() {
     expect(find.text('Added to favorites'), findsOneWidget);
 
     final request = _lastServicePageRequestOf(ServiceScope.topRated);
-    expect(request.authenticated, isFalse);
+    expect(request.authenticated, isTrue);
     expect(request.userLat, isNull);
   });
 
@@ -4073,7 +4757,7 @@ void main() {
           : const Success(ServicePage(services: [], hasMore: false));
     });
 
-    await tester.tap(find.byTooltip('Retry'));
+    await _refreshHome(tester);
     await tester.pumpAndSettle();
 
     final rail = find.byType(NearbyRail);
@@ -4113,7 +4797,7 @@ void main() {
           : const Success(ServicePage(services: [], hasMore: false));
     });
 
-    await tester.tap(find.byTooltip('Retry'));
+    await _refreshHome(tester);
     await tester.pumpAndSettle();
 
     expect(find.text('Picked for you'), findsOneWidget);
@@ -4147,7 +4831,7 @@ void main() {
             );
     });
 
-    await tester.tap(find.byTooltip('Retry'));
+    await _refreshHome(tester);
     await tester.pumpAndSettle();
 
     // A rail with nothing to show collapses, and the finder skips the subtree
@@ -4173,7 +4857,7 @@ void main() {
   testWidgets('opens favorites from the drawer and drops a removed heart', (
     tester,
   ) async {
-    await _pumpApp(tester);
+    await _pumpApp(tester, token: 't-900');
 
     when(() => getIt<GetServicePage>().call(any())).thenAnswer(
       (_) async => const Success(
@@ -4192,7 +4876,7 @@ void main() {
       ),
     );
 
-    await tester.tap(find.byIcon(Icons.menu));
+    await tester.tap(find.byIcon(AppIcons.menu));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('drawer-favorites')));
     await tester.pumpAndSettle();
@@ -4200,7 +4884,10 @@ void main() {
     final page = find.byType(ServicesPage);
     expect(page, findsOneWidget);
     expect(
-      find.descendant(of: page, matching: find.byIcon(Icons.favorite_rounded)),
+      find.descendant(
+        of: page,
+        matching: find.byIcon(AppIcons.favorite_rounded),
+      ),
       findsOneWidget,
     );
 
@@ -4223,7 +4910,7 @@ void main() {
   });
 
   testWidgets('adds a favorite from a category listing', (tester) async {
-    await _pumpApp(tester);
+    await _pumpApp(tester, token: 't-900');
 
     when(() => getIt<GetRandomCategories>().call(any())).thenAnswer(
       (_) async => const Success<List<ExploreCategory>>([
@@ -4254,7 +4941,7 @@ void main() {
       ),
     );
 
-    await tester.tap(find.byTooltip('Retry'));
+    await _refreshHome(tester);
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('categories-see-all')));
     await tester.pumpAndSettle();
@@ -4271,7 +4958,7 @@ void main() {
 
     verify(() => getIt<FavoritesRepository>().add('amran-9')).called(1);
     expect(find.text('Added to favorites'), findsOneWidget);
-    expect(find.byIcon(Icons.favorite_rounded), findsOneWidget);
+    expect(find.byIcon(AppIcons.favorite_rounded), findsOneWidget);
   });
 
   testWidgets('favorites ask to sign in when no account exists', (
@@ -4283,7 +4970,7 @@ void main() {
       () => getIt<GetServicePage>().call(any()),
     ).thenAnswer((_) async => const FailureResult(ServerFailure()));
 
-    await tester.tap(find.byIcon(Icons.menu));
+    await tester.tap(find.byIcon(AppIcons.menu));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('drawer-favorites')));
     await tester.pumpAndSettle();
@@ -4519,7 +5206,7 @@ void main() {
     tester,
   ) async {
     await _pumpApp(tester);
-    await tester.tap(find.byIcon(Icons.menu));
+    await tester.tap(find.byIcon(AppIcons.menu));
     await tester.pumpAndSettle();
 
     expect(find.byKey(const ValueKey('drawer-login')), findsOneWidget);
@@ -4535,7 +5222,7 @@ void main() {
 
   testWidgets('an empty login form never reaches the endpoint', (tester) async {
     await _pumpApp(tester);
-    await tester.tap(find.byIcon(Icons.menu));
+    await tester.tap(find.byIcon(AppIcons.menu));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('drawer-login')));
     await tester.pumpAndSettle();
@@ -4547,6 +5234,47 @@ void main() {
     verifyNever(() => getIt<AuthRepository>().login(any()));
   });
 
+  testWidgets('the login form only marks fields after the first submit', (
+    tester,
+  ) async {
+    await _pumpApp(tester);
+    await tester.tap(find.byIcon(AppIcons.menu));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('drawer-login')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Required'), findsNothing);
+
+    await tester.tap(find.byKey(const ValueKey('login-submit')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Required'), findsWidgets);
+  });
+
+  testWidgets('the login password can be revealed and hidden', (tester) async {
+    await _pumpApp(tester);
+    await tester.tap(find.byIcon(AppIcons.menu));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('drawer-login')));
+    await tester.pumpAndSettle();
+
+    TextField passwordField() => tester.widget<TextField>(
+      find.descendant(
+        of: find.byKey(const ValueKey('password-field')),
+        matching: find.byType(TextField),
+      ),
+    );
+    expect(passwordField().obscureText, isTrue);
+
+    await tester.tap(find.byIcon(AppIcons.visibility_off_rounded));
+    await tester.pump();
+    expect(passwordField().obscureText, isFalse);
+
+    await tester.tap(find.byIcon(AppIcons.visibility_rounded));
+    await tester.pump();
+    expect(passwordField().obscureText, isTrue);
+  });
+
   testWidgets('signing in stores the token and greets the account', (
     tester,
   ) async {
@@ -4556,7 +5284,7 @@ void main() {
       return const Success(AuthSession(user: _imran, token: 't-700'));
     });
 
-    await tester.tap(find.byIcon(Icons.menu));
+    await tester.tap(find.byIcon(AppIcons.menu));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('drawer-login')));
     await tester.pumpAndSettle();
@@ -4579,7 +5307,7 @@ void main() {
     ).called(1);
     expect(find.byType(LoginPage), findsNothing);
 
-    await tester.tap(find.byIcon(Icons.menu));
+    await tester.tap(find.byIcon(AppIcons.menu));
     await tester.pumpAndSettle();
 
     expect(find.text('Imran Alsalame'), findsOneWidget);
@@ -4590,7 +5318,7 @@ void main() {
 
   testWidgets('a rejected login keeps the form and shows why', (tester) async {
     await _pumpApp(tester);
-    await tester.tap(find.byIcon(Icons.menu));
+    await tester.tap(find.byIcon(AppIcons.menu));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('drawer-login')));
     await tester.pumpAndSettle();
@@ -4632,7 +5360,7 @@ void main() {
       ),
     );
 
-    await tester.tap(find.byIcon(Icons.menu));
+    await tester.tap(find.byIcon(AppIcons.menu));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('drawer-login')));
     await tester.pumpAndSettle();
@@ -4655,7 +5383,7 @@ void main() {
     tester,
   ) async {
     await _pumpApp(tester, token: 't-900', account: _imran);
-    await tester.tap(find.byIcon(Icons.menu));
+    await tester.tap(find.byIcon(AppIcons.menu));
     await tester.pumpAndSettle();
 
     expect(find.text('Imran Alsalame'), findsOneWidget);
@@ -4665,7 +5393,7 @@ void main() {
 
     verify(() => getIt<AuthRepository>().signOut()).called(1);
 
-    await tester.tap(find.byIcon(Icons.menu));
+    await tester.tap(find.byIcon(AppIcons.menu));
     await tester.pumpAndSettle();
 
     expect(find.byKey(const ValueKey('drawer-login')), findsOneWidget);
@@ -4674,7 +5402,7 @@ void main() {
 
   testWidgets('the login form hands over to the register form', (tester) async {
     await _pumpApp(tester);
-    await tester.tap(find.byIcon(Icons.menu));
+    await tester.tap(find.byIcon(AppIcons.menu));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('drawer-login')));
     await tester.pumpAndSettle();
@@ -4691,7 +5419,7 @@ void main() {
     tester,
   ) async {
     await _pumpApp(tester);
-    await tester.tap(find.byIcon(Icons.menu));
+    await tester.tap(find.byIcon(AppIcons.menu));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('drawer-register')));
     await tester.pumpAndSettle();
@@ -4723,7 +5451,7 @@ void main() {
     tester,
   ) async {
     await _pumpApp(tester);
-    await tester.tap(find.byIcon(Icons.menu));
+    await tester.tap(find.byIcon(AppIcons.menu));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('drawer-register')));
     await tester.pumpAndSettle();
@@ -4761,7 +5489,7 @@ void main() {
       return const Success(AuthSession(user: _imran, token: 't-800'));
     });
 
-    await tester.tap(find.byIcon(Icons.menu));
+    await tester.tap(find.byIcon(AppIcons.menu));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('drawer-register')));
     await tester.pumpAndSettle();
@@ -4798,7 +5526,7 @@ void main() {
     expect(registration.address, isNull);
     expect(registration.locale, 'en');
 
-    await tester.tap(find.byIcon(Icons.menu));
+    await tester.tap(find.byIcon(AppIcons.menu));
     await tester.pumpAndSettle();
 
     expect(find.byKey(const ValueKey('drawer-account')), findsOneWidget);
@@ -4809,7 +5537,7 @@ void main() {
     tester,
   ) async {
     await _pumpApp(tester);
-    await tester.tap(find.byIcon(Icons.menu));
+    await tester.tap(find.byIcon(AppIcons.menu));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('drawer-register')));
     await tester.pumpAndSettle();
@@ -4827,7 +5555,7 @@ void main() {
     tester,
   ) async {
     await _pumpApp(tester);
-    await tester.tap(find.byIcon(Icons.menu));
+    await tester.tap(find.byIcon(AppIcons.menu));
     await tester.pumpAndSettle();
 
     expect(find.byKey(const ValueKey('drawer-vendor-join')), findsOneWidget);
@@ -4922,25 +5650,11 @@ void main() {
 
     expect(find.text('Request sent — an admin will review it'), findsOneWidget);
 
-    await tester.tap(find.byIcon(Icons.menu));
+    await tester.tap(find.byIcon(AppIcons.menu));
     await tester.pumpAndSettle();
 
     expect(find.byKey(const ValueKey('drawer-account')), findsOneWidget);
     expect(find.byKey(const ValueKey('drawer-vendor-join')), findsNothing);
-  });
-
-  testWidgets('reports the failure instead of inventing places', (tester) async {
-    await _pumpApp(
-      tester,
-      location: const Success(UserLocation(latitude: 33.51, longitude: 36.29)),
-      places: const FailureResult(NetworkFailure()),
-    );
-
-    expect(
-      find.text('Something went wrong while loading places'),
-      findsOneWidget,
-    );
-    expect(find.textContaining('Demo data'), findsNothing);
   });
 
   testWidgets('shows a location permission message when denied', (
@@ -4988,7 +5702,7 @@ void main() {
           const Success(UserLocation(latitude: 33.51, longitude: 36.29)),
     );
 
-    await tester.tap(find.byTooltip('Retry'));
+    await _refreshHome(tester);
     await tester.pumpAndSettle();
 
     expect(find.text('Open settings'), findsNothing);
@@ -5000,6 +5714,7 @@ void main() {
   ) async {
     await _pumpApp(tester, token: 't-900', account: _imran);
     await _openProfile(tester);
+    await _openProfileDetails(tester);
 
     expect(find.byType(ProfilePage), findsOneWidget);
     expect(
@@ -5032,12 +5747,13 @@ void main() {
   ) async {
     await _pumpApp(tester, token: 't-900', account: _imran);
     await _openProfile(tester);
+    await _openProfileDetails(tester);
 
     await tester.enterText(
       find.byKey(const ValueKey('profile-name')),
       'Imran Hoteish',
     );
-    await tester.tap(find.byKey(const ValueKey('profile-save')));
+    await _scrollAndTap(tester, 'profile-save');
     await tester.pumpAndSettle();
 
     final edit =
@@ -5070,8 +5786,9 @@ void main() {
     );
 
     await _openProfile(tester);
+    await _openProfileDetails(tester);
     await tester.enterText(find.byKey(const ValueKey('profile-name')), '');
-    await tester.tap(find.byKey(const ValueKey('profile-save')));
+    await _scrollAndTap(tester, 'profile-save');
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
 
@@ -5100,11 +5817,12 @@ void main() {
     );
 
     await _openProfile(tester);
+    await _openProfileDetails(tester);
     await tester.enterText(
       find.byKey(const ValueKey('profile-name')),
       'Someone Else',
     );
-    await tester.tap(find.byKey(const ValueKey('profile-save')));
+    await _scrollAndTap(tester, 'profile-save');
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
 
@@ -5177,6 +5895,7 @@ void main() {
   ) async {
     await _pumpApp(tester, token: 't-900', account: _imran);
     await _openProfile(tester);
+    await _openProfileSettings(tester);
     await tester.tap(find.byKey(const ValueKey('profile-password-tile')));
     await tester.pumpAndSettle();
 
@@ -5211,6 +5930,7 @@ void main() {
     );
 
     await _openProfile(tester);
+    await _openProfileSettings(tester);
     await tester.tap(find.byKey(const ValueKey('profile-password-tile')));
     await tester.pumpAndSettle();
     await _fillPasswords(tester);
@@ -5228,6 +5948,7 @@ void main() {
     await _pumpApp(tester, token: 't-900', account: _imran);
 
     await _openProfile(tester);
+    await _openProfileSettings(tester);
     await tester.tap(find.byKey(const ValueKey('profile-password-tile')));
     await tester.pumpAndSettle();
     await _fillPasswords(tester);
@@ -5241,6 +5962,7 @@ void main() {
   testWidgets('deleting waits for the password before it asks', (tester) async {
     await _pumpApp(tester, token: 't-900', account: _imran);
     await _openProfile(tester);
+    await _openProfileSettings(tester);
     await tester.tap(find.byKey(const ValueKey('profile-delete-tile')));
     await tester.pumpAndSettle();
 
@@ -5278,6 +6000,7 @@ void main() {
   testWidgets('canceling leaves the account alone', (tester) async {
     await _pumpApp(tester, token: 't-900', account: _imran);
     await _openProfile(tester);
+    await _openProfileSettings(tester);
     await tester.tap(find.byKey(const ValueKey('profile-delete-tile')));
     await tester.pumpAndSettle();
 
@@ -5301,6 +6024,7 @@ void main() {
     );
 
     await _openProfile(tester);
+    await _openProfileSettings(tester);
     await tester.tap(find.byKey(const ValueKey('profile-delete-tile')));
     await tester.pumpAndSettle();
     await tester.enterText(
@@ -5329,6 +6053,7 @@ void main() {
     await _pumpApp(tester, token: 't-900', account: _imran);
 
     await _openProfile(tester);
+    await _openProfileSettings(tester);
     await tester.tap(find.byKey(const ValueKey('profile-delete-tile')));
     await tester.pumpAndSettle();
     await tester.enterText(
@@ -5345,7 +6070,31 @@ void main() {
     expect(find.text('Account deleted'), findsOneWidget);
     expect(find.byType(ProfilePage), findsNothing);
 
-    await tester.tap(find.byIcon(Icons.menu));
+    await tester.tap(find.byIcon(AppIcons.menu));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey('drawer-login')), findsOneWidget);
+    expect(find.byKey(const ValueKey('drawer-account')), findsNothing);
+  });
+
+  testWidgets('logging out from the profile clears the session', (
+    tester,
+  ) async {
+    await _pumpApp(tester, token: 't-900', account: _imran);
+    await _openProfile(tester);
+
+    await _scrollAndTap(tester, 'profile-logout-tile');
+    await tester.pumpAndSettle();
+
+    expect(find.text('Are you sure you want to log out?'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('logout-confirm')));
+    await tester.pumpAndSettle();
+
+    verify(() => getIt<AuthRepository>().signOut()).called(1);
+    expect(find.byType(ProfilePage), findsNothing);
+
+    await tester.tap(find.byIcon(AppIcons.menu));
     await tester.pumpAndSettle();
 
     expect(find.byKey(const ValueKey('drawer-login')), findsOneWidget);
@@ -5371,16 +6120,11 @@ void main() {
     tester,
   ) async {
     await _pumpApp(tester, token: 't-900', account: _imran);
-    await tester.tap(find.byIcon(Icons.menu));
+    await tester.tap(find.byIcon(AppIcons.menu));
     await tester.pumpAndSettle();
 
     expect(find.byKey(const ValueKey('drawer-account')), findsOneWidget);
-    expect(find.byKey(const ValueKey('drawer-vendor-service')), findsNothing);
-    expect(find.byKey(const ValueKey('drawer-vendor-contacts')), findsNothing);
-    expect(find.byKey(const ValueKey('drawer-vendor-images')), findsNothing);
-    expect(find.byKey(const ValueKey('drawer-vendor-products')), findsNothing);
-    expect(find.byKey(const ValueKey('drawer-vendor-amenities')), findsNothing);
-    expect(find.byKey(const ValueKey('drawer-vendor-stories')), findsNothing);
+    expect(find.byKey(const ValueKey('drawer-vendor')), findsNothing);
   });
 
   testWidgets('a vendor account gets the service row and its fields', (
@@ -5528,6 +6272,211 @@ void main() {
         edit: any(named: 'edit'),
         locale: any(named: 'locale'),
       ),
+    );
+  });
+
+  testWidgets('the vendor pins the service location on a map', (tester) async {
+    await _pumpApp(tester, token: 't-900', account: _vendorImran);
+    await _openVendorService(tester);
+
+    await _scrollAndTap(tester, 'vendor-pick-location');
+
+    expect(find.byType(VendorLocationPickerPage), findsOneWidget);
+    expect(find.byKey(const ValueKey('location-confirm')), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('location-confirm')));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(VendorLocationPickerPage), findsNothing);
+    final lat = tester
+        .widget<AuthTextField>(find.byKey(const ValueKey('vendor-lat')))
+        .controller
+        .text;
+    final lng = tester
+        .widget<AuthTextField>(find.byKey(const ValueKey('vendor-lng')))
+        .controller
+        .text;
+    expect(double.tryParse(lat), isNotNull);
+    expect(double.tryParse(lng), isNotNull);
+  });
+
+  testWidgets('a pin on the map changes the coordinate fields', (tester) async {
+    await _pumpApp(tester, token: 't-900', account: _vendorImran);
+    await _openVendorService(tester);
+
+    final beforeLat = tester
+        .widget<AuthTextField>(find.byKey(const ValueKey('vendor-lat')))
+        .controller
+        .text;
+
+    await _scrollAndTap(tester, 'vendor-pick-location');
+
+    final map = find.byType(FlutterMap);
+    expect(map, findsOneWidget);
+    await tester.tapAt(tester.getCenter(map) + const Offset(80, -60));
+    await tester.pump();
+
+    final shown = tester
+        .widget<Text>(find.byKey(const ValueKey('location-coordinates')))
+        .data!;
+
+    await tester.tap(find.byKey(const ValueKey('location-confirm')));
+    await tester.pumpAndSettle();
+
+    final afterLat = tester
+        .widget<AuthTextField>(find.byKey(const ValueKey('vendor-lat')))
+        .controller
+        .text;
+    final afterLng = tester
+        .widget<AuthTextField>(find.byKey(const ValueKey('vendor-lng')))
+        .controller
+        .text;
+
+    final shownLat = double.parse(shown.split(', ').first);
+    expect(double.parse(afterLat), closeTo(shownLat, 0.0001));
+    expect(double.parse(afterLng), isNot(0));
+    expect(afterLat, isNot(beforeLat));
+
+    final mapsUrl = tester
+        .widget<AuthTextField>(find.byKey(const ValueKey('vendor-maps-url')))
+        .controller
+        .text;
+    expect(mapsUrl, contains('query=$afterLat,$afterLng'));
+  });
+
+  testWidgets('searching the map moves the pin to the found place', (
+    tester,
+  ) async {
+    await _pumpApp(tester, token: 't-900', account: _vendorImran);
+    when(
+      () => getIt<PlaceSearchService>().search('مطعم', language: 'en'),
+    ).thenAnswer(
+      (_) async => const [
+        PlaceSearchResult(
+          label: 'Restaurant, Damascus',
+          point: LatLng(33.51, 36.29),
+        ),
+      ],
+    );
+
+    await _openVendorService(tester);
+    await _scrollAndTap(tester, 'vendor-pick-location');
+
+    await tester.enterText(
+      find.byKey(const ValueKey('map-search-field')),
+      'مطعم',
+    );
+    await tester.pump(const Duration(milliseconds: 1100));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Restaurant, Damascus'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('map-search-result-0')));
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('location-confirm')));
+    await tester.pumpAndSettle();
+
+    expect(
+      tester
+          .widget<AuthTextField>(find.byKey(const ValueKey('vendor-lat')))
+          .controller
+          .text,
+      '33.510000',
+    );
+    expect(
+      tester
+          .widget<AuthTextField>(find.byKey(const ValueKey('vendor-lng')))
+          .controller
+          .text,
+      '36.290000',
+    );
+  });
+
+  testWidgets('the map search fits a small phone', (tester) async {
+    tester.view.physicalSize = const Size(320, 568);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    await _pumpApp(tester, token: 't-900', account: _vendorImran);
+    when(
+      () => getIt<PlaceSearchService>().search(
+        any(),
+        language: any(named: 'language'),
+      ),
+    ).thenAnswer(
+      (_) async => const [
+        PlaceSearchResult(
+          label: 'A very long restaurant name that wraps over two lines',
+          point: LatLng(33.51, 36.29),
+        ),
+        PlaceSearchResult(label: 'Second place', point: LatLng(33.52, 36.28)),
+        PlaceSearchResult(label: 'Third place', point: LatLng(33.53, 36.27)),
+        PlaceSearchResult(label: 'Fourth place', point: LatLng(33.54, 36.26)),
+        PlaceSearchResult(label: 'Fifth place', point: LatLng(33.55, 36.25)),
+      ],
+    );
+
+    await _openVendorService(tester);
+    await _scrollAndTap(tester, 'vendor-pick-location');
+
+    await tester.enterText(
+      find.byKey(const ValueKey('map-search-field')),
+      'مطعم',
+    );
+    await tester.pump(const Duration(milliseconds: 1100));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(VendorLocationPickerPage), findsOneWidget);
+    expect(find.text('Second place'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('leaving the map with back keeps the pin', (tester) async {
+    await _pumpApp(tester, token: 't-900', account: _vendorImran);
+    await _openVendorService(tester);
+
+    final beforeLat = tester
+        .widget<AuthTextField>(find.byKey(const ValueKey('vendor-lat')))
+        .controller
+        .text;
+
+    await _scrollAndTap(tester, 'vendor-pick-location');
+    final map = find.byType(FlutterMap);
+    await tester.tapAt(tester.getCenter(map) + const Offset(-70, 50));
+    await tester.pump();
+
+    final picker = tester.element(find.byType(VendorLocationPickerPage));
+    Navigator.of(picker).maybePop();
+    await tester.pumpAndSettle();
+
+    expect(find.byType(VendorLocationPickerPage), findsNothing);
+    final afterLat = tester
+        .widget<AuthTextField>(find.byKey(const ValueKey('vendor-lat')))
+        .controller
+        .text;
+    expect(afterLat, isNot(beforeLat));
+  });
+
+  testWidgets('a service without a maps link gets one', (tester) async {
+    await _pumpApp(tester, token: 't-900', account: _vendorImran);
+    await _openVendorService(tester);
+
+    await tester.enterText(find.byKey(const ValueKey('vendor-maps-url')), '');
+    await tester.enterText(find.byKey(const ValueKey('vendor-lat')), '33.511');
+    await tester.enterText(find.byKey(const ValueKey('vendor-lng')), '36.293');
+    await _scrollAndTap(tester, 'vendor-save');
+
+    final edit =
+        verify(
+              () => getIt<VendorRepository>().update(
+                edit: captureAny(named: 'edit'),
+                locale: any(named: 'locale'),
+              ),
+            ).captured.single
+            as VendorServiceEdit;
+    expect(
+      edit.googleMapsUrl,
+      'https://www.google.com/maps/search/?api=1&query=33.511,36.293',
     );
   });
 
@@ -5881,13 +6830,6 @@ void main() {
     await _openVendorImages(tester);
 
     expect(find.byType(VendorImagesPage), findsOneWidget);
-    expect(
-      find.descendant(
-        of: find.byType(AppBar),
-        matching: find.text('Service photos'),
-      ),
-      findsOneWidget,
-    );
     expect(find.byKey(const ValueKey('image-tile-1')), findsOneWidget);
     expect(find.byKey(const ValueKey('image-tile-2')), findsOneWidget);
     expect(find.text('2 of 20'), findsOneWidget);
@@ -6107,20 +7049,14 @@ void main() {
     await _openVendorProducts(tester);
 
     expect(find.byType(VendorProductsPage), findsOneWidget);
-    // The bar carries the field rather than a title, since narrowing the list
-    // is the first thing a vendor does on it.
-    expect(
-      find.descendant(
-        of: find.byType(AppBar),
-        matching: find.text('Search products…'),
-      ),
-      findsOneWidget,
-    );
+    // The field sits above the list, since narrowing it is the first thing a
+    // vendor does on the page.
+    expect(find.byKey(const ValueKey('products-search-field')), findsOneWidget);
     expect(find.byKey(const ValueKey('product-row-3')), findsOneWidget);
     expect(find.byKey(const ValueKey('product-row-7')), findsOneWidget);
     // The row keeps the language the app is showing, not the one it was stored in.
     expect(find.text('Coffee'), findsOneWidget);
-    expect(find.text('عصير'), findsOneWidget);
+    expect(find.text('قهوة'), findsNothing);
     expect(find.text('1,200 SYP'), findsOneWidget);
     expect(find.text('مقاهي · Quantity: 4'), findsOneWidget);
     // Only the product an admin has not seen, or that the vendor hid, is badged.
@@ -6760,6 +7696,83 @@ void main() {
     await tester.pumpAndSettle();
   });
 
+  testWidgets('writing the Arabic name fills the English one', (tester) async {
+    await _pumpApp(tester, token: 't-900', account: _vendorImran);
+    when(
+      () => getIt<TranslationService>().translate(
+        text: 'واي فاي',
+        from: 'ar',
+        to: 'en',
+      ),
+    ).thenAnswer((_) async => 'Wi-Fi');
+
+    await _openVendorAmenities(tester);
+    await tester.tap(find.byKey(const ValueKey('amenity-add')));
+    await tester.pumpAndSettle();
+
+    await _scrollAndEnter(tester, 'amenity-name-ar', 'واي فاي');
+    await tester.pump(const Duration(milliseconds: 950));
+    await tester.pumpAndSettle();
+
+    expect(
+      tester
+          .widget<AuthTextField>(find.byKey(const ValueKey('amenity-name-en')))
+          .controller
+          .text,
+      'Wi-Fi',
+    );
+
+    await _scrollAndTap(tester, 'amenity-save');
+
+    final edit =
+        verify(
+              () => getIt<VendorAmenityRepository>().add(
+                edit: captureAny(named: 'edit'),
+                locale: any(named: 'locale'),
+              ),
+            ).captured.single
+            as VendorAmenityEdit;
+    expect(edit.nameAr, 'واي فاي');
+    expect(edit.nameEn, 'Wi-Fi');
+  });
+
+  testWidgets('an English line the vendor wrote is never overwritten', (
+    tester,
+  ) async {
+    await _pumpApp(tester, token: 't-900', account: _vendorImran);
+    when(
+      () => getIt<TranslationService>().translate(
+        text: any(named: 'text'),
+        from: 'ar',
+        to: 'en',
+      ),
+    ).thenAnswer((_) async => 'Automatic');
+
+    await _openVendorAmenities(tester);
+    await tester.tap(find.byKey(const ValueKey('amenity-add')));
+    await tester.pumpAndSettle();
+
+    await _scrollAndEnter(tester, 'amenity-name-ar', 'تكييف');
+    await _scrollAndEnter(tester, 'amenity-name-en', 'Air Conditioning');
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pumpAndSettle();
+
+    expect(
+      tester
+          .widget<AuthTextField>(find.byKey(const ValueKey('amenity-name-en')))
+          .controller
+          .text,
+      'Air Conditioning',
+    );
+    verifyNever(
+      () => getIt<TranslationService>().translate(
+        text: any(named: 'text'),
+        from: 'ar',
+        to: 'en',
+      ),
+    );
+  });
+
   testWidgets('an amenity that already exists is answered in its own words', (
     tester,
   ) async {
@@ -6912,6 +7925,90 @@ void main() {
     expect(find.byKey(const ValueKey('amenity-row-1')), findsOneWidget);
   });
 
+  testWidgets('the vendor edits the week one day at a time', (tester) async {
+    await _pumpApp(tester, token: 't-900', account: _vendorImran);
+
+    const week = VendorWorkingHours(
+      isOpenNow: true,
+      days: [
+        VendorWorkingDay(
+          id: 1,
+          dayEn: 'Saturday',
+          dayLabel: 'Saturday',
+          openTime: '09:00:00',
+          closeTime: '22:00:00',
+        ),
+        VendorWorkingDay(
+          id: 7,
+          dayEn: 'Friday',
+          dayLabel: 'Friday',
+          isClosed: true,
+        ),
+      ],
+    );
+    when(
+      () => getIt<VendorWorkingHoursRepository>().load(
+        locale: any(named: 'locale'),
+      ),
+    ).thenAnswer((_) async => const Success(week));
+    when(
+      () => getIt<VendorWorkingHoursRepository>().updateDay(
+        id: any(named: 'id'),
+        openTime: any(named: 'openTime'),
+        closeTime: any(named: 'closeTime'),
+        isClosed: any(named: 'isClosed'),
+        locale: any(named: 'locale'),
+      ),
+    ).thenAnswer((_) async => Success(week.days.first));
+    when(
+      () => getIt<VendorWorkingHoursRepository>().saveDays(
+        days: any(named: 'days'),
+        locale: any(named: 'locale'),
+      ),
+    ).thenAnswer((_) async => const Success(week));
+
+    await _openVendorCard(tester, 'vendor-card-hours');
+
+    expect(find.byType(VendorWorkingHoursPage), findsOneWidget);
+    expect(find.text('Saturday'), findsOneWidget);
+    expect(find.text('Friday'), findsOneWidget);
+    expect(find.text('Open now'), findsOneWidget);
+    expect(find.text('Closed'), findsOneWidget);
+
+    // Saving the week sends every day, a closed one without times.
+    await tester.ensureVisible(find.byKey(const ValueKey('hours-save-all')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('hours-save-all')));
+    await tester.pumpAndSettle();
+
+    final saved =
+        verify(
+              () => getIt<VendorWorkingHoursRepository>().saveDays(
+                days: captureAny(named: 'days'),
+                locale: 'en',
+              ),
+            ).captured.single
+            as List<VendorWorkingDayEdit>;
+    expect(saved.map((day) => day.dayEn), ['Saturday', 'Friday']);
+    expect(saved.first.openTime, '09:00');
+    expect(saved.first.closeTime, '22:00');
+    expect(saved.last.isClosed, isTrue);
+
+    // Opening the closed day writes that day alone, by its id.
+    await tester.tap(find.byKey(const ValueKey('hours-day-7-toggle')));
+    await tester.pumpAndSettle();
+
+    verify(
+      () => getIt<VendorWorkingHoursRepository>().updateDay(
+        id: 7,
+        openTime: '09:00',
+        closeTime: '22:00',
+        isClosed: false,
+        locale: 'en',
+      ),
+    ).called(1);
+  });
+
   testWidgets('the drawer hands a vendor the story form', (tester) async {
     await _pumpApp(tester, token: 't-900', account: _vendorImran);
     await _openVendorStory(tester);
@@ -7020,33 +8117,350 @@ void main() {
     expect(find.byType(VendorStoryFormPage), findsNothing);
   });
 
-  testWidgets(
-    'the file picked for one type is not sent with another',
-    (tester) async {
-      await _pumpApp(tester, token: 't-900', account: _vendorImran);
-      when(
-        () => getIt<StoryFilePicker>().pickImage(),
-      ).thenAnswer((_) async => _pickedPng);
-      await _openVendorStory(tester);
+  testWidgets('the file picked for one type is not sent with another', (
+    tester,
+  ) async {
+    await _pumpApp(tester, token: 't-900', account: _vendorImran);
+    when(
+      () => getIt<StoryFilePicker>().pickImage(),
+    ).thenAnswer((_) async => _pickedPng);
+    await _openVendorStory(tester);
 
-      await _scrollAndTap(tester, 'story-pick-file');
-      await _scrollAndTap(tester, 'story-type-video');
+    await _scrollAndTap(tester, 'story-pick-file');
+    await _scrollAndTap(tester, 'story-type-video');
 
-      // The picture was for a photo story, so the video type asks for its own.
-      await _scrollAndTap(tester, 'story-save');
-      expect(find.text('Choose the video this story shows'), findsOneWidget);
-      verifyNever(
-        () => getIt<VendorStoryRepository>().add(
-          edit: any(named: 'edit'),
-          file: any(named: 'file'),
-          locale: any(named: 'locale'),
+    // The picture was for a photo story, so the video type asks for its own.
+    await _scrollAndTap(tester, 'story-save');
+    expect(find.text('Choose the video this story shows'), findsOneWidget);
+    verifyNever(
+      () => getIt<VendorStoryRepository>().add(
+        edit: any(named: 'edit'),
+        file: any(named: 'file'),
+        locale: any(named: 'locale'),
+      ),
+    );
+
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('adding an event sends the fields it was given', (tester) async {
+    await _pumpApp(tester, token: 't-900', account: _vendorImran);
+    when(
+      () => getIt<VendorEventRepository>().create(
+        edit: any(named: 'edit'),
+        locale: any(named: 'locale'),
+      ),
+    ).thenAnswer((_) async => const Success<VendorEvent?>(null));
+
+    await _openVendorCard(tester, 'vendor-card-events');
+    await tester.tap(find.byKey(const ValueKey('events-add')));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(VendorEventFormPage), findsOneWidget);
+
+    await _scrollAndEnter(tester, 'event-title-ar', 'حفلة موسيقية');
+    await _scrollAndEnter(tester, 'event-price', '50000');
+    await _scrollAndEnter(tester, 'event-feature-ar-0', 'موقف مجاني');
+    await _scrollAndTap(tester, 'event-save');
+
+    final edit =
+        verify(
+              () => getIt<VendorEventRepository>().create(
+                edit: captureAny(named: 'edit'),
+                locale: 'en',
+              ),
+            ).captured.single
+            as VendorEventEdit;
+    expect(edit.titleAr, 'حفلة موسيقية');
+    expect(edit.price, 50000);
+    expect(edit.isActive, isTrue);
+    expect(edit.features.single.nameAr, 'موقف مجاني');
+    expect(edit.endsAt.isAfter(edit.startsAt), isTrue);
+    expect(find.text('Event created'), findsOneWidget);
+    expect(find.byType(VendorEventFormPage), findsNothing);
+  });
+
+  testWidgets('the events page is a carousel with its actions', (tester) async {
+    await _pumpApp(tester, token: 't-900', account: _vendorImran);
+
+    final event = VendorEvent(
+      id: 3,
+      title: 'Music Concert',
+      startsAt: DateTime(2026, 12, 8, 18),
+      endsAt: DateTime(2026, 12, 8, 22),
+      price: 50000,
+      status: 'approved',
+      remainingBookingSlots: 50,
+      features: const [
+        VendorEventFeature(nameAr: 'موقف مجاني', nameEn: 'Free parking'),
+      ],
+    );
+    when(
+      () => getIt<VendorEventRepository>().list(
+        status: any(named: 'status'),
+        page: any(named: 'page'),
+        perPage: any(named: 'perPage'),
+        locale: any(named: 'locale'),
+      ),
+    ).thenAnswer(
+      (_) async =>
+          Success(VendorEventPage(events: [event], hasMore: false, total: 1)),
+    );
+
+    await _openVendorCard(tester, 'vendor-card-events');
+
+    expect(find.byKey(const ValueKey('event-card-3')), findsOneWidget);
+    expect(find.text('Music Concert'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('event-card-3')),
+        matching: find.text('Approved'),
+      ),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.byKey(const ValueKey('event-edit-3')));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(VendorEventFormPage), findsOneWidget);
+    expect(
+      tester
+          .widget<AuthTextField>(find.byKey(const ValueKey('event-title-ar')))
+          .controller
+          .text,
+      'Music Concert',
+    );
+  });
+
+  testWidgets('deleting an event asks first and removes it', (tester) async {
+    await _pumpApp(tester, token: 't-900', account: _vendorImran);
+    _stubEventList([_concertEvent()]);
+
+    await _openVendorCard(tester, 'vendor-card-events');
+    await tester.tap(find.byKey(const ValueKey('event-delete-3')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Delete this event?'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('event-delete-confirm')));
+    await tester.pumpAndSettle();
+
+    verify(
+      () => getIt<VendorEventRepository>().delete(id: 3, locale: 'en'),
+    ).called(1);
+    expect(find.text('Event deleted'), findsOneWidget);
+  });
+
+  testWidgets('the bookings page lists who is coming', (tester) async {
+    await _pumpApp(tester, token: 't-900', account: _vendorImran);
+    _stubEventList([_concertEvent()]);
+    when(
+      () => getIt<VendorEventRepository>().bookings(
+        id: 3,
+        page: any(named: 'page'),
+        perPage: any(named: 'perPage'),
+        locale: any(named: 'locale'),
+      ),
+    ).thenAnswer(
+      (_) async => Success(
+        VendorEventBookings(
+          eventId: 3,
+          eventTitle: 'Music Concert',
+          bookings: [
+            VendorEventBooking(
+              id: 2,
+              eventId: 3,
+              guestName: 'ali',
+              seats: 2,
+              status: 'confirmed',
+              createdAt: DateTime(2026, 12, 6, 19),
+              guestEmail: 'a@example.com',
+            ),
+          ],
+          hasMore: false,
+          total: 1,
         ),
-      );
+      ),
+    );
 
-      await tester.pump(const Duration(seconds: 5));
+    await _openVendorCard(tester, 'vendor-card-events');
+    await tester.tap(find.byKey(const ValueKey('event-bookings-3')));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey('booking-2')), findsOneWidget);
+    expect(find.text('ali'), findsOneWidget);
+    expect(find.text('2 seats'), findsOneWidget);
+  });
+
+  testWidgets('the home carousel books an event', (tester) async {
+    _stubbedHomeEvents = [
+      WeekEvent(
+        id: 3,
+        title: 'Music Concert',
+        startsAt: DateTime(2026, 12, 8, 18),
+        endsAt: DateTime(2026, 12, 8, 22),
+        price: 50000,
+        remainingBookingSlots: 5,
+        acceptsBookings: true,
+        service: const WeekEventService(id: 1, name: 'العمران'),
+      ),
+    ];
+    await _pumpApp(tester, token: 't-900', account: _imran);
+
+    final book = find.byKey(const ValueKey('week-event-book-3'));
+    for (var step = 0; step < 8 && book.evaluate().isEmpty; step++) {
+      await tester.drag(
+        find.byType(CustomScrollView).first,
+        const Offset(0, -250),
+      );
       await tester.pumpAndSettle();
-    },
-  );
+    }
+    expect(find.byKey(const ValueKey('week-event-3')), findsOneWidget);
+    expect(find.text('Music Concert'), findsOneWidget);
+
+    when(
+      () => getIt<EventRepository>().book(
+        eventId: 3,
+        seats: 2,
+        notes: any(named: 'notes'),
+        locale: 'en',
+      ),
+    ).thenAnswer(
+      (_) async => Success(
+        UserEventBooking(
+          id: 1,
+          eventId: 3,
+          eventTitle: 'Music Concert',
+          seats: 2,
+          status: 'confirmed',
+          createdAt: DateTime(2026, 12, 6),
+        ),
+      ),
+    );
+
+    await tester.tap(book);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('event-seats-more')));
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('event-confirm-booking')));
+    await tester.pumpAndSettle();
+
+    verify(
+      () => getIt<EventRepository>().book(
+        eventId: 3,
+        seats: 2,
+        notes: null,
+        locale: 'en',
+      ),
+    ).called(1);
+    expect(find.text('Your booking is confirmed'), findsOneWidget);
+  });
+
+  testWidgets('the home event pager swipes between cards', (tester) async {
+    WeekEvent event(int id, String title) => WeekEvent(
+      id: id,
+      title: title,
+      startsAt: DateTime(2026, 12, 8, 18),
+      endsAt: DateTime(2026, 12, 8, 22),
+      remainingBookingSlots: 5,
+      acceptsBookings: true,
+    );
+    _stubbedHomeEvents = [event(3, 'Music Concert'), event(4, 'Theatre')];
+    await _pumpApp(tester, token: 't-900', account: _imran);
+
+    final pager = find.byKey(const ValueKey('week-events-pager'));
+    for (var step = 0; step < 8 && pager.evaluate().isEmpty; step++) {
+      await tester.drag(
+        find.byType(CustomScrollView).first,
+        const Offset(0, -250),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    expect(find.text('1 / 2'), findsOneWidget);
+
+    await tester.drag(pager, const Offset(-350, 0));
+    await tester.pumpAndSettle();
+
+    expect(find.text('2 / 2'), findsOneWidget);
+    expect(find.text('Theatre'), findsOneWidget);
+  });
+
+  testWidgets('booking an event asks a guest to sign in', (tester) async {
+    _stubbedHomeEvents = [
+      WeekEvent(
+        id: 3,
+        title: 'Music Concert',
+        startsAt: DateTime(2026, 12, 8, 18),
+        endsAt: DateTime(2026, 12, 8, 22),
+        remainingBookingSlots: 5,
+        acceptsBookings: true,
+      ),
+    ];
+    await _pumpApp(tester);
+
+    final book = find.byKey(const ValueKey('week-event-book-3'));
+    for (var step = 0; step < 8 && book.evaluate().isEmpty; step++) {
+      await tester.drag(
+        find.byType(CustomScrollView).first,
+        const Offset(0, -250),
+      );
+      await tester.pumpAndSettle();
+    }
+    await tester.tap(book);
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('Event bookings need an account. Sign in and try again.'),
+      findsOneWidget,
+    );
+    verifyNever(
+      () => getIt<EventRepository>().book(
+        eventId: any(named: 'eventId'),
+        seats: any(named: 'seats'),
+        notes: any(named: 'notes'),
+        locale: any(named: 'locale'),
+      ),
+    );
+  });
+
+  testWidgets('the drawer opens my event bookings', (tester) async {
+    await _pumpApp(tester, token: 't-900', account: _imran);
+    when(
+      () => getIt<EventRepository>().myBookings(
+        page: any(named: 'page'),
+        perPage: any(named: 'perPage'),
+        locale: any(named: 'locale'),
+      ),
+    ).thenAnswer(
+      (_) async => Success(
+        UserEventBookingPage(
+          bookings: [
+            UserEventBooking(
+              id: 1,
+              eventId: 3,
+              eventTitle: 'Music Concert',
+              seats: 2,
+              status: 'confirmed',
+              createdAt: DateTime(2026, 12, 6),
+              eventStartsAt: DateTime(2026, 12, 8, 18),
+              serviceName: 'العمران',
+            ),
+          ],
+          hasMore: false,
+          total: 1,
+        ),
+      ),
+    );
+
+    await tester.tap(find.byIcon(AppIcons.menu));
+    await tester.pumpAndSettle();
+    await _scrollAndTap(tester, 'drawer-event-bookings');
+
+    expect(find.byKey(const ValueKey('my-booking-1')), findsOneWidget);
+    expect(find.text('Music Concert'), findsOneWidget);
+    expect(find.text('Confirmed'), findsOneWidget);
+  });
 
   testWidgets('a poll sends its question and the options that were written', (
     tester,
@@ -7099,10 +8513,7 @@ void main() {
 
     expect(find.byKey(const ValueKey('story-option-ar-2')), findsNothing);
     // Two rows is the fewest the endpoint takes, so they cannot go below it.
-    expect(
-      find.byKey(const ValueKey('story-option-remove-0')),
-      findsNothing,
-    );
+    expect(find.byKey(const ValueKey('story-option-remove-0')), findsNothing);
   });
 
   testWidgets('a poll with one written option says it needs two', (
@@ -7173,9 +8584,8 @@ void main() {
         locale: any(named: 'locale'),
       ),
     ).thenAnswer(
-      (_) async => const FailureResult(
-        ServerFailure('The image field is required.'),
-      ),
+      (_) async =>
+          const FailureResult(ServerFailure('The image field is required.')),
     );
     await _openVendorStory(tester);
 

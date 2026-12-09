@@ -57,6 +57,66 @@ class ApiConstants {
   static String userServiceReviewsPath(String slug) =>
       '$dalilBaseUrl/user/services/${Uri.encodeComponent(slug)}/reviews';
 
+  // The places around one service, nearest first. The user's location travels
+  // only when the app has one to send.
+  static String serviceNearbyPath(String slug) =>
+      '${serviceDetailPath(slug)}/nearby';
+  static String userServiceNearbyPath(String slug) =>
+      '${userServiceDetailPath(slug)}/nearby';
+
+  // Everything the signed-in reader reviewed, newest first.
+  static const String myReviewsPath = '$dalilBaseUrl/user/my-reviews';
+
+  // One review, addressed by its own id so its author can rewrite or remove it.
+  static String userReviewPath(int id) => '$dalilBaseUrl/user/reviews/$id';
+
+  // The AI chat assistant: the conversations list and the messages inside one.
+  static const String chatConversationsPath =
+      '$dalilBaseUrl/chat/conversations';
+  static String chatConversationMessagesPath(int id) =>
+      '$chatConversationsPath/$id/messages';
+
+  // The signed-in reader's chats with services (vendors), addressed by the
+  // conversation the "start" call opens.
+  static const String serviceChatStartPath =
+      '$dalilBaseUrl/user/service-chat/start';
+  static const String serviceChatConversationsPath =
+      '$dalilBaseUrl/user/service-chat/conversations';
+  static String serviceChatConversationMessagesPath(int id) =>
+      '$serviceChatConversationsPath/$id/messages';
+  static String serviceChatConversationSendPath(int id) =>
+      '$serviceChatConversationsPath/$id/send';
+
+  // The signed-in vendor's side of the same rooms: no "start" call — the reader
+  // opens them — and the vendor's own lines are tagged "vendor".
+  static const String vendorServiceChatConversationsPath =
+      '$dalilBaseUrl/vendor/service-chat/conversations';
+  static String vendorServiceChatConversationMessagesPath(int id) =>
+      '$vendorServiceChatConversationsPath/$id/messages';
+  static String vendorServiceChatConversationSendPath(int id) =>
+      '$vendorServiceChatConversationsPath/$id/send';
+
+  // Push deliveries are addressed by the device's FCM token when nobody is
+  // signed in; the bearer token addresses them under /user instead.
+  static const String notificationsPath = '$dalilBaseUrl/notifications';
+  static const String notificationRegisterDevicePath =
+      '$notificationsPath/register-device';
+  static const String notificationUnregisterDevicePath =
+      '$notificationsPath/unregister-device';
+  static String notificationReadPath(int recipientId) =>
+      '$notificationsPath/$recipientId/read';
+  static const String notificationReadAllPath = '$notificationsPath/read-all';
+
+  // The same deliveries for a signed-in reader, read with the bearer token.
+  static const String userNotificationsPath =
+      '$dalilBaseUrl/user/notifications';
+  static const String userNotificationUnregisterDevicePath =
+      '$userNotificationsPath/unregister-device';
+  static String userNotificationReadPath(int recipientId) =>
+      '$userNotificationsPath/$recipientId/read';
+  static const String userNotificationReadAllPath =
+      '$userNotificationsPath/read-all';
+
   static const String authRegisterPath = '$dalilBaseUrl/auth/register';
   static const String authLoginPath = '$dalilBaseUrl/auth/login';
 
@@ -101,6 +161,25 @@ class ApiConstants {
   static const String vendorAmenitiesPath = '$dalilBaseUrl/vendor/amenities';
   static String vendorAmenityPath(int id) => '$vendorAmenitiesPath/$id';
 
+  static const String vendorWorkingHoursPath =
+      '$dalilBaseUrl/vendor/working-hours';
+
+  static const String vendorWorkingHoursApplyAllPath =
+      '$vendorWorkingHoursPath/apply-all';
+  static String vendorWorkingDayPath(int id) => '$vendorWorkingHoursPath/$id';
+
+  static const String vendorWeekEventsPath =
+      '$dalilBaseUrl/vendor/damascus-week-events';
+  static String vendorWeekEventPath(int id) => '$vendorWeekEventsPath/$id';
+  static String vendorWeekEventBookingsPath(int id) =>
+      '${vendorWeekEventPath(id)}/bookings';
+
+  static const String weekEventsPath = '$dalilBaseUrl/damascus-week-events';
+  static String userWeekEventBookPath(int id) =>
+      '$dalilBaseUrl/user/damascus-week-events/$id/book';
+  static const String userWeekEventBookingsPath =
+      '$dalilBaseUrl/user/damascus-week-event-bookings';
+
   // What the vendor posts as a story: one call, and the `type` it is sent
   // decides whether a picture, a clip or a poll rides with it.
   static const String vendorStoriesPath = '$dalilBaseUrl/vendor/stories';
@@ -136,4 +215,85 @@ Dio createDio() {
     ),
   );
   return dio;
+}
+
+/// Keeps the slow-changing listings in memory for a short window, so moving
+/// between the tabs does not re-ask the backend for data it just returned.
+/// Mutations clear the whole cache, and the fast-moving endpoints (chat,
+/// reviews, notifications) are never cached.
+class CacheInterceptor extends Interceptor {
+  CacheInterceptor({
+    this.ttl = const Duration(seconds: 30),
+    DateTime Function()? clock,
+  }) : _clock = clock ?? DateTime.now;
+
+  final Duration ttl;
+  final DateTime Function() _clock;
+  final Map<String, _CacheEntry> _entries = {};
+
+  static const _cacheableSegments = <String>[
+    '/categories',
+    '/regions',
+    '/banners',
+    '/services/top-ten',
+    '/user/services/top-ten',
+    '/services/nearby',
+    '/user/services/nearby',
+  ];
+
+  bool _cacheable(RequestOptions options) {
+    if (options.method != 'GET') return false;
+    // A request that carries an Authorization header is the signed-in reading
+    // of the same listing; key it separately so one account never reads another
+    // account's cached payload.
+    final path = options.uri.path;
+    return _cacheableSegments.any(path.contains);
+  }
+
+  String _keyFor(RequestOptions options) {
+    final token = options.headers['Authorization'] ?? '';
+    return '${options.method} ${options.uri} $token';
+  }
+
+  @override
+  void onRequest(RequestOptions options, RequestInterceptorHandler handler) {
+    if (options.method != 'GET') {
+      // A write can change any listing, so the whole cache is dropped.
+      _entries.clear();
+      handler.next(options);
+      return;
+    }
+    if (!_cacheable(options)) {
+      handler.next(options);
+      return;
+    }
+
+    final entry = _entries[_keyFor(options)];
+    if (entry != null && _clock().difference(entry.createdAt) < ttl) {
+      handler.resolve(entry.response);
+      return;
+    }
+    handler.next(options);
+  }
+
+  @override
+  void onResponse(
+    Response<dynamic> response,
+    ResponseInterceptorHandler handler,
+  ) {
+    if (_cacheable(response.requestOptions)) {
+      _entries[_keyFor(response.requestOptions)] = _CacheEntry(
+        createdAt: _clock(),
+        response: response,
+      );
+    }
+    handler.next(response);
+  }
+}
+
+class _CacheEntry {
+  const _CacheEntry({required this.createdAt, required this.response});
+
+  final DateTime createdAt;
+  final Response<dynamic> response;
 }

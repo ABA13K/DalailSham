@@ -1,23 +1,26 @@
 import 'dart:async';
 
+import 'package:dali_alsham/core/icons/app_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../../app/app_bottom_bar.dart';
 import '../../../../app/app_drawer.dart';
+import '../../../../core/animation/app_motion.dart';
 import '../../../../core/error/failures.dart';
 import '../../../../core/settings/presentation/token_cubit.dart';
 import '../../../../core/widgets/centered_content.dart';
 import '../../../../core/widgets/option_sheet.dart';
+import '../../../../core/widgets/precache_image_url.dart';
 import '../../../../core/widgets/shimmer.dart';
 import '../../../../di/injection.dart';
 import '../../../../l10n/generated/app_localizations.dart';
 import '../../../banners/presentation/cubit/banners_cubit.dart';
 import '../../../categories/presentation/cubit/categories_cubit.dart';
-import '../../../categories/presentation/widgets/category_pills.dart';
+import '../../../categories/presentation/widgets/category_rail.dart';
 import '../../../location/presentation/location_cubit.dart';
+import '../../../notifications/presentation/cubit/notifications_cubit.dart';
 import '../../../regions/domain/entities/region.dart';
 import '../../../regions/presentation/cubit/regions_cubit.dart';
 import '../../../regions/presentation/widgets/region_rail.dart';
@@ -26,6 +29,8 @@ import '../../../services/domain/entities/service_summary.dart';
 import '../../../services/presentation/cubit/nearby_cubit.dart';
 import '../../../services/presentation/cubit/services_cubit.dart';
 import '../../../services/presentation/cubit/top_rated_cubit.dart';
+import '../../../services/presentation/service_photo_tag.dart';
+import '../../../events/presentation/widgets/week_events_carousel.dart';
 import '../../../services/presentation/widgets/nearby_rail.dart';
 import '../../../services/presentation/widgets/service_card.dart';
 import '../../../services/presentation/widgets/top_rated_rail.dart';
@@ -38,11 +43,8 @@ import '../../../stories/presentation/widgets/story_strip.dart';
 import '../../../tutorial/presentation/feature_tour.dart';
 import '../../../tutorial/presentation/tutorial_cubit.dart';
 import '../../../vendor/domain/repositories/vendor_picker_repository.dart';
-import '../bloc/places_bloc.dart';
 import '../cubit/stories_seen_cubit.dart';
-import 'stories_page.dart';
 import '../widgets/advertise_bar.dart';
-import '../widgets/place_stories_bar.dart';
 
 /// Feed of nearby services: resolves location, then loads and filters them.
 class HomePage extends StatefulWidget {
@@ -54,30 +56,24 @@ class HomePage extends StatefulWidget {
 
 class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   static const _searchDebounce = Duration(milliseconds: 300);
-
-  /// How far a tap on a story follows the service's archive for pages. Beyond
-  /// this the viewer runs on what was already gathered.
   static const _archivePageCap = 3;
 
   final _searchController = TextEditingController();
+  final _scrollController = ScrollController();
   final _appBarKey = GlobalKey();
   final _storiesKey = GlobalKey();
   final _adsKey = GlobalKey();
   final _searchKey = GlobalKey();
+  final _feedKey = GlobalKey();
+
   Timer? _searchTimer;
+  Timer? _reloadDebounceTimer;
   String? _feedLocale;
   String _query = '';
 
-  /// A tap that is still gathering the service's stories. A second one while it
-  /// waits would open two viewers over the same set.
+  bool _showScrollTop = false;
   bool _storyOpening = false;
-
-  /// The category whose pill is pressed, or null while the list holds every
-  /// place near the user.
   int? _categoryId;
-
-  /// The region picked from the header, with the name it is shown under. Only
-  /// one of the two filters is ever active, so the list never hides behind two.
   int? _regionId;
   String? _regionName;
 
@@ -85,29 +81,17 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    // Request location only once the feed is visible, so the permission
-    // prompt appears with in-app context rather than over the splash.
+    _scrollController.addListener(_onFeedScroll);
+
     final location = context.read<LocationCubit>().state;
     if (location is LocationInitial) {
       context.read<LocationCubit>().locate();
-      return;
-    }
-    // Location can resolve before this page starts listening for state changes.
-    final places = context.read<PlacesBloc>().state;
-    if (location is LocationReady && places.status == PlacesStatus.initial) {
-      context.read<PlacesBloc>().add(
-        PlacesRequested(
-          latitude: location.latitude,
-          longitude: location.longitude,
-        ),
-      );
     }
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed && mounted) {
-      // Picks up permission or location services granted outside the app.
       context.read<LocationCubit>().retryIfAccessGranted();
     }
   }
@@ -118,18 +102,24 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     final locale = Localizations.localeOf(context).languageCode;
     if (locale == _feedLocale) return;
     _feedLocale = locale;
+
     context.read<CategoriesCubit>().load(locale);
     context.read<RegionsCubit>().load(locale);
     context.read<BannersCubit>().load(locale);
-    // The stories listing needs no token and no location; only the language of
-    // its labels changes.
     context.read<StoryFeedCubit>().load(locale);
-    _loadServices();
+    _scheduleLoadServices();
   }
 
-  /// The three service sections depend on the stored token and on the location,
-  /// which the backend uses to sort and label distances. The list under the
-  /// search field is asked for on the same terms, read page by page.
+  /// Coalesces rapid bursts (such as locale + initial location resolution)
+  /// into a single load pass so we don't fire duplicate requests back-to-back.
+  void _scheduleLoadServices() {
+    _reloadDebounceTimer?.cancel();
+    _reloadDebounceTimer = Timer(const Duration(milliseconds: 60), () {
+      if (!mounted) return;
+      _loadServices();
+    });
+  }
+
   void _loadServices() {
     final location = context.read<LocationCubit>().state;
     final locale = Localizations.localeOf(context).languageCode;
@@ -152,8 +142,6 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     _loadFeed();
   }
 
-  /// The list under the search field: every place near the user, or the ones
-  /// inside the pressed category pill or the region picked from the header.
   void _loadFeed() {
     final location = context.read<LocationCubit>().state;
     final region = _regionId;
@@ -163,6 +151,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
         : category != null
         ? ServiceScope.category
         : ServiceScope.nearby;
+
     context.read<ServicesCubit>().load(
       scope: scope,
       scopeId: region ?? category,
@@ -173,42 +162,46 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     );
   }
 
-  /// The stories row. The services' own stories take it as soon as the public
-  /// listing has any; while it has none the nearby places stand in, so the
-  /// section is never an empty row and a place profile stays reachable.
+  void _onFeedScroll() {
+    if (!_scrollController.hasClients) return;
+    final showTop = _scrollController.offset > 600;
+    if (showTop != _showScrollTop) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted || showTop == _showScrollTop) return;
+        setState(() => _showScrollTop = showTop);
+      });
+    }
+    if (_scrollController.position.extentAfter > 320) return;
+    _loadMoreIfPossible();
+  }
+
+  void _scrollToTop() {
+    if (!_scrollController.hasClients) return;
+    _scrollController.animateTo(
+      0,
+      duration: const Duration(milliseconds: 500),
+      curve: Curves.easeOutCubic,
+    );
+  }
+
+  void _loadMoreIfPossible() {
+    if (_query.isNotEmpty) return;
+    final cubit = context.read<ServicesCubit>();
+    final state = cubit.state;
+    if (state.status != ServicesStatus.ready ||
+        !state.hasMore ||
+        state.isLoadingMore) {
+      return;
+    }
+    cubit.loadMore();
+  }
+
   Widget _storiesStrip() {
     return BlocBuilder<StoryFeedCubit, StoryFeedState>(
       buildWhen: (previous, current) =>
           previous.status != current.status ||
           previous.stories != current.stories,
       builder: (context, feed) {
-        final waiting =
-            feed.status == StoryFeedStatus.initial ||
-            feed.status == StoryFeedStatus.loading;
-        if (!waiting && feed.stories.isEmpty) {
-          return BlocBuilder<PlacesBloc, PlacesState>(
-            buildWhen: (previous, current) =>
-                previous.allPlaces != current.allPlaces,
-            builder: (context, state) =>
-                BlocBuilder<StoriesSeenCubit, Set<String>>(
-                  buildWhen: (previous, current) => previous != current,
-                  builder: (context, viewedIds) => PlaceStoriesBar(
-                    places: state.allPlaces,
-                    viewedIds: viewedIds,
-                    onStoryTap: (place, index) => context.push(
-                      '/stories',
-                      extra: StoriesArgs(
-                        places: state.allPlaces
-                            .take(PlaceStoriesBar.maxStories)
-                            .toList(),
-                        initialIndex: index,
-                      ),
-                    ),
-                  ),
-                ),
-          );
-        }
-
         return BlocBuilder<StoriesSeenCubit, Set<String>>(
           buildWhen: (previous, current) => previous != current,
           builder: (context, viewedIds) => StoryStrip(
@@ -223,11 +216,6 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     );
   }
 
-  /// Tapping a story runs everything its service posted, not only the page the
-  /// strip happens to show: the archive behind it is gathered first and the
-  /// viewer opens on the story that was tapped. A story that names no service,
-  /// or an archive that will not answer, plays the strip's own set instead, so
-  /// a tap is never a dead one.
   Future<void> _openStory(Story tapped, List<Story> fromFeed) async {
     if (_storyOpening) return;
 
@@ -245,13 +233,10 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
         _showStories(fromFeed, tapped);
         return;
       }
-      // The strip held this story a moment ago; an archive that no longer does
-      // still opens where the reader pointed.
       _showStories(
-        archive.any((story) => story.id == tapped.id) ? archive : [
-          tapped,
-          ...archive,
-        ],
+        archive.any((story) => story.id == tapped.id)
+            ? archive
+            : [tapped, ...archive],
         tapped,
       );
     } finally {
@@ -259,9 +244,6 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     }
   }
 
-  /// One service's stories, page by page, as long as it keeps offering another
-  /// page and none of them repeats. A page that will not answer ends the walk
-  /// with what came before it.
   Future<List<Story>> _wholeArchive(int serviceId) async {
     final locale = Localizations.localeOf(context).languageCode;
     final getServiceStories = getIt<GetServiceStoryFeed>();
@@ -271,12 +253,13 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
 
     for (var taken = 0; page != null && taken < _archivePageCap; taken++) {
       final result = await getServiceStories(
-        ServiceStoryFeedParams(serviceId: serviceId, locale: locale, page: page),
+        ServiceStoryFeedParams(
+          serviceId: serviceId,
+          locale: locale,
+          page: page,
+        ),
       );
-      final feed = result.fold<StoryFeed?>(
-        (_) => null,
-        (feed) => feed,
-      );
+      final feed = result.fold<StoryFeed?>((_) => null, (feed) => feed);
       if (feed == null) break;
 
       for (final story in feed.stories) {
@@ -287,7 +270,6 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     return gathered;
   }
 
-  /// The viewer over [stories], opening on [tapped] wherever it landed.
   void _showStories(List<Story> stories, Story tapped) {
     final index = stories.indexWhere((story) => story.id == tapped.id);
     context.push(
@@ -299,9 +281,6 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     );
   }
 
-  /// A pill carries its category with it, so choosing one reloads only the list
-  /// under the search field and leaves the rails above untouched. It also hands
-  /// the header back to the whole city, since one list cannot hold two filters.
   void _selectCategory(int? categoryId) {
     if (categoryId == _categoryId) return;
     setState(() {
@@ -314,13 +293,38 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     _loadFeed();
   }
 
-  /// The header is the city, or the region the list is currently narrowed to.
-  /// Pressing it again and choosing the same region lifts the filter.
+  void _scrollToFeed() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_scrollController.hasClients) return;
+      final feedContext = _feedKey.currentContext;
+      if (feedContext != null) {
+        _revealFeed(feedContext);
+        return;
+      }
+      _scrollController.jumpTo(_scrollController.position.maxScrollExtent);
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        final targetContext = _feedKey.currentContext;
+        if (targetContext != null) _revealFeed(targetContext);
+      });
+    });
+  }
+
+  void _revealFeed(BuildContext targetContext) {
+    Scrollable.ensureVisible(
+      targetContext,
+      alignment: 0,
+      duration: const Duration(milliseconds: 420),
+      curve: Curves.easeOutCubic,
+    );
+  }
+
   Future<void> _pickRegion() async {
     final l10n = AppLocalizations.of(context);
     final region = await showOptionSheet<Region>(
       context,
       title: l10n.chooseRegion,
+      hintText: l10n.searchRegionsHint,
       label: (region) => region.name,
       load: _loadRegions,
     );
@@ -343,27 +347,13 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     return result.fold((failure) => throw failure, (regions) => regions);
   }
 
-  /// The backend has no notifications endpoint yet, so the bell only reports
-  /// that there is nothing to read.
-  void _showNotifications() {
-    final l10n = AppLocalizations.of(context);
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          key: const ValueKey('notifications-empty'),
-          content: Text(l10n.notificationsEmpty),
-        ),
-      );
-  }
-
-  /// What the list under the search field currently holds.
-  String _feedTitle(AppLocalizations l10n) {
+  String _feedTitle(BuildContext context, AppLocalizations l10n) {
     final region = _regionId;
     if (region != null) return _regionName ?? l10n.homeTitle;
     final categoryId = _categoryId;
     if (categoryId == null) return l10n.homeTitle;
-    final shown = context.read<CategoriesCubit>().state;
+
+    final shown = context.watch<CategoriesCubit>().state;
     if (shown is CategoriesReady) {
       for (final category in shown.categories) {
         if (category.id == categoryId) return category.name;
@@ -376,12 +366,12 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _searchTimer?.cancel();
+    _reloadDebounceTimer?.cancel();
     _searchController.dispose();
+    _scrollController.dispose();
     super.dispose();
   }
 
-  /// Waits for a pause in typing before querying, so a fast typist does not
-  /// trigger a request per character.
   void _onSearchChanged(String value) {
     setState(() {});
     _searchTimer?.cancel();
@@ -395,8 +385,6 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     _searchTimer?.cancel();
     final query = value.trim();
     if (query.isEmpty) return;
-    // Typing narrows what the feed already holds; the keyboard action asks the
-    // backend, which also searches services the feed never loaded.
     context.push('/search', extra: query);
   }
 
@@ -411,26 +399,24 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     final categoriesRefresh = showcase.reload();
     context.read<RegionsCubit>().reload();
     context.read<BannersCubit>().reload();
-    // The strip is part of what the reader pulls for. Asked in the same
-    // language it keeps the stories on screen until the new page lands.
-    final storiesRefresh = context
-        .read<StoryFeedCubit>()
-        .load(Localizations.localeOf(context).languageCode);
+    final storiesRefresh = context.read<StoryFeedCubit>().load(
+      Localizations.localeOf(context).languageCode,
+    );
     _loadServices();
+
     final location = context.read<LocationCubit>().state;
     switch (location) {
-      case LocationReady():
-        context.read<PlacesBloc>().add(const PlacesRefreshed());
       case LocationInitial():
       case LocationFailureState():
         context.read<LocationCubit>().locate();
       case LocationLoading():
+      case LocationReady():
         break;
     }
+
     await Future.wait([categoriesRefresh, storiesRefresh]);
     if (!mounted) return;
-    // A refresh can hand back a different showcase, and a category whose pill is
-    // gone has nothing left to press, so the list falls back to the nearby one.
+
     final shown = showcase.state;
     final kept =
         shown is CategoriesReady &&
@@ -441,43 +427,22 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final bottomInset = MediaQuery.of(context).padding.bottom;
+    // In the app the drawer lives on the shell (so it covers the bottom bar);
+    // a standalone home still owns one of its own.
+    final shellDrawer = AppShellDrawer.maybeOf(context);
 
     return MultiBlocListener(
       listeners: [
         BlocListener<LocationCubit, LocationState>(
           listener: (context, state) {
             if (state is LocationReady) {
-              context.read<PlacesBloc>().add(
-                PlacesRequested(
-                  latitude: state.latitude,
-                  longitude: state.longitude,
-                ),
-              );
-              _loadServices();
+              _scheduleLoadServices();
             }
           },
         ),
         BlocListener<TokenCubit, String?>(
-          listener: (context, token) => _loadServices(),
-        ),
-        BlocListener<PlacesBloc, PlacesState>(
-          listenWhen: (previous, current) =>
-              current.status == PlacesStatus.failure &&
-              previous.status != PlacesStatus.failure,
-          listener: (context, state) {
-            final message = state.failure == null
-                ? l10n.placesError
-                : switch (state.failure!) {
-                    LocationPermissionFailure() =>
-                      l10n.locationPermissionMessage,
-                    LocationServiceDisabledFailure() =>
-                      l10n.locationServiceDisabled,
-                    _ => l10n.placesError,
-                  };
-            ScaffoldMessenger.of(context)
-              ..hideCurrentSnackBar()
-              ..showSnackBar(SnackBar(content: Text(message)));
-          },
+          listener: (context, token) => _scheduleLoadServices(),
         ),
       ],
       child: BlocBuilder<TutorialCubit, bool?>(
@@ -485,9 +450,23 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
           fit: StackFit.expand,
           children: [
             Scaffold(
-              drawer: const AppDrawer(),
+              drawer: shellDrawer == null ? const AppDrawer() : null,
               appBar: AppBar(
                 key: _appBarKey,
+                leading: Builder(
+                  builder: (context) => IconButton(
+                    key: const ValueKey('header-menu'),
+                    tooltip: l10n.navMenu,
+                    icon: const Icon(AppIcons.menu),
+                    onPressed: () {
+                      if (shellDrawer != null) {
+                        shellDrawer.openDrawer();
+                      } else {
+                        Scaffold.of(context).openDrawer();
+                      }
+                    },
+                  ),
+                ),
                 title: InkWell(
                   key: const ValueKey('header-city'),
                   borderRadius: BorderRadius.circular(12),
@@ -508,19 +487,20 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                                 _regionName ?? l10n.cityTitle,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: Theme.of(
-                                  context,
-                                ).textTheme.titleLarge,
+                                style: Theme.of(context).textTheme.titleLarge,
                               ),
                             ),
-                            const Icon(Icons.expand_more_rounded, size: 22),
+                            const Icon(AppIcons.expand_more_rounded, size: 22),
                           ],
                         ),
                         Text(
                           l10n.appTagline,
-                          style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                            color: Theme.of(context).colorScheme.onSurfaceVariant,
-                          ),
+                          style: Theme.of(context).textTheme.bodySmall
+                              ?.copyWith(
+                                color: Theme.of(
+                                  context,
+                                ).colorScheme.onSurfaceVariant,
+                              ),
                         ),
                       ],
                     ),
@@ -530,21 +510,45 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                   IconButton(
                     key: const ValueKey('header-notifications'),
                     tooltip: l10n.notificationsTitle,
-                    icon: const Icon(Icons.notifications_none_rounded),
-                    onPressed: _showNotifications,
-                  ),
-                  IconButton(
-                    tooltip: l10n.retry,
-                    icon: const Icon(Icons.refresh_rounded),
-                    onPressed: _refresh,
+                    icon: BlocBuilder<NotificationsCubit, NotificationsState>(
+                      buildWhen: (previous, current) =>
+                          previous.unread != current.unread,
+                      builder: (context, state) => Badge(
+                        isLabelVisible: state.unread > 0,
+                        label: Text('${state.unread}'),
+                        child: const Icon(AppIcons.notifications_none_rounded),
+                      ),
+                    ),
+                    onPressed: () => context.push('/notifications'),
                   ),
                 ],
               ),
-              bottomNavigationBar: const AppBottomBar(),
+              floatingActionButton: Padding(
+                padding: EdgeInsets.only(bottom: bottomInset + 64),
+                child: IgnorePointer(
+                  ignoring: !_showScrollTop,
+                  child: AnimatedScale(
+                    scale: _showScrollTop ? 1 : 0,
+                    duration: AppMotion.medium,
+                    curve: AppMotion.pop,
+                    child: AnimatedOpacity(
+                      opacity: _showScrollTop ? 1 : 0,
+                      duration: AppMotion.fast,
+                      child: FloatingActionButton.small(
+                        heroTag: 'home-scroll-top',
+                        tooltip: l10n.scrollToTop,
+                        onPressed: _scrollToTop,
+                        child: const Icon(AppIcons.keyboard_arrow_up_rounded),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
               body: CenteredContent(
                 child: RefreshIndicator(
-                  onRefresh: () async => _refresh(),
+                  onRefresh: _refresh,
                   child: CustomScrollView(
+                    controller: _scrollController,
                     physics: const AlwaysScrollableScrollPhysics(),
                     slivers: [
                       const SliverToBoxAdapter(child: _LocationNotice()),
@@ -564,7 +568,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                                 child: IconButton(
                                   key: const ValueKey('feed-filters'),
                                   tooltip: l10n.filtersTitle,
-                                  icon: const Icon(Icons.filter_alt_rounded),
+                                  icon: const Icon(AppIcons.filter_alt_rounded),
                                   color: Theme.of(
                                     context,
                                   ).colorScheme.onPrimaryContainer,
@@ -578,7 +582,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                                   decoration: InputDecoration(
                                     hintText: l10n.searchHint,
                                     prefixIcon: const Icon(
-                                      Icons.search_rounded,
+                                      AppIcons.search_rounded,
                                     ),
                                     suffixIcon: _searchController.text.isEmpty
                                         ? null
@@ -587,7 +591,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                                               'search-clear-feed',
                                             ),
                                             icon: const Icon(
-                                              Icons.clear_rounded,
+                                              AppIcons.clear_rounded,
                                             ),
                                             onPressed: _clearSearch,
                                           ),
@@ -608,28 +612,36 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                         ),
                       ),
                       SliverToBoxAdapter(
-                        child: CategoryPills(
+                        child: CategoryRail(
                           selectedId: _categoryId,
-                          onSelect: _selectCategory,
+                          onSelect: (id) {
+                            _selectCategory(id);
+                            _scrollToFeed();
+                          },
                         ),
                       ),
                       const SliverToBoxAdapter(child: RegionRail()),
                       const SliverToBoxAdapter(child: TopRatedRail()),
                       const SliverToBoxAdapter(child: NearbyRail()),
+                      const SliverToBoxAdapter(child: WeekEventsCarousel()),
                       SliverToBoxAdapter(
                         child: Padding(
+                          key: _feedKey,
                           padding: const EdgeInsets.fromLTRB(16, 14, 16, 4),
                           child: Text(
-                            _feedTitle(l10n),
+                            _feedTitle(context, l10n),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                              fontWeight: FontWeight.w700,
-                            ),
+                            style: Theme.of(context).textTheme.titleMedium
+                                ?.copyWith(fontWeight: FontWeight.w700),
                           ),
                         ),
                       ),
-                      _ServicesSliver(query: _query, onRetry: _loadServices),
+                      _ServicesSliver(
+                        query: _query,
+                        onRetry: _loadServices,
+                        bottomPadding: bottomInset + 84,
+                      ),
                     ],
                   ),
                 ),
@@ -670,8 +682,6 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   ];
 }
 
-/// Why the stories strip stayed empty when the app could not read the position.
-/// The service listing works without it, so this only explains the missing half.
 class _LocationNotice extends StatelessWidget {
   const _LocationNotice();
 
@@ -700,7 +710,7 @@ class _LocationNotice extends StatelessWidget {
           child: Row(
             children: [
               Icon(
-                Icons.location_off_rounded,
+                AppIcons.location_off_rounded,
                 size: 18,
                 color: colors.onErrorContainer,
               ),
@@ -726,13 +736,16 @@ class _LocationNotice extends StatelessWidget {
   }
 }
 
-/// The list under the search field: the services closest to the user, or the
-/// ones inside the category pill or the header region picked above it.
 class _ServicesSliver extends StatelessWidget {
-  const _ServicesSliver({required this.query, required this.onRetry});
+  const _ServicesSliver({
+    required this.query,
+    required this.onRetry,
+    required this.bottomPadding,
+  });
 
   final String query;
   final VoidCallback onRetry;
+  final double bottomPadding;
 
   @override
   Widget build(BuildContext context) {
@@ -746,12 +759,15 @@ class _ServicesSliver extends StatelessWidget {
         switch (state.status) {
           case ServicesStatus.initial:
           case ServicesStatus.loading:
-            if (state.services.isEmpty) return const _FeedShimmer();
+            if (state.services.isEmpty) {
+              return _FeedShimmer(bottomPadding: bottomPadding);
+            }
             return _FeedList(
               services: visible,
               state: state,
               cubit: cubit,
               asksForMore: state.hasMore && query.isEmpty,
+              bottomPadding: bottomPadding,
             );
 
           case ServicesStatus.failure:
@@ -761,17 +777,18 @@ class _ServicesSliver extends StatelessWidget {
                 state: state,
                 cubit: cubit,
                 asksForMore: state.hasMore && query.isEmpty,
+                bottomPadding: bottomPadding,
               );
             }
             return SliverFillRemaining(
               hasScrollBody: false,
               child: _EmptyState(
-                icon: Icons.error_outline_rounded,
+                icon: AppIcons.error_outline_rounded,
                 message: l10n.servicesError,
                 action: FilledButton.icon(
                   key: const ValueKey('feed-retry'),
                   onPressed: onRetry,
-                  icon: const Icon(Icons.refresh_rounded),
+                  icon: const Icon(AppIcons.refresh_rounded),
                   label: Text(l10n.retry),
                 ),
               ),
@@ -783,8 +800,8 @@ class _ServicesSliver extends StatelessWidget {
                 hasScrollBody: false,
                 child: _EmptyState(
                   icon: query.isEmpty
-                      ? Icons.storefront_outlined
-                      : Icons.search_off_rounded,
+                      ? AppIcons.storefront_outlined
+                      : AppIcons.search_off_rounded,
                   message: query.isEmpty
                       ? l10n.servicesEmpty
                       : l10n.searchEmpty,
@@ -796,6 +813,7 @@ class _ServicesSliver extends StatelessWidget {
               state: state,
               cubit: cubit,
               asksForMore: state.hasMore && query.isEmpty,
+              bottomPadding: bottomPadding,
             );
         }
       },
@@ -803,7 +821,6 @@ class _ServicesSliver extends StatelessWidget {
   }
 }
 
-/// Services whose name, category or region carries the typed text.
 List<ServiceSummary> _matching(List<ServiceSummary> services, String query) {
   if (query.isEmpty) return services;
   final needle = query.toLowerCase();
@@ -817,65 +834,87 @@ List<ServiceSummary> _matching(List<ServiceSummary> services, String query) {
       .toList();
 }
 
-/// The cards, with the page after them asked for by the last row.
 class _FeedList extends StatelessWidget {
   const _FeedList({
     required this.services,
     required this.state,
     required this.cubit,
     required this.asksForMore,
+    required this.bottomPadding,
   });
 
   final List<ServiceSummary> services;
   final ServicesState state;
   final ServicesCubit cubit;
-
-  /// A narrowed list is not a page the feed can ask more of, so the button only
-  /// follows the whole list.
   final bool asksForMore;
+  final double bottomPadding;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
 
-    return SliverPadding(
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-      sliver: SliverList.builder(
-        itemCount: services.length + (asksForMore ? 1 : 0),
-        itemBuilder: (context, index) {
-          if (index >= services.length) {
-            return Padding(
-              padding: const EdgeInsets.only(top: 12),
-              child: FilledButton.tonal(
-                key: const ValueKey('feed-load-more'),
-                onPressed: state.isLoadingMore ? null : () => cubit.loadMore(),
-                child: state.isLoadingMore
-                    ? const SizedBox(
-                        width: 20,
-                        height: 20,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : Text(l10n.loadMore),
-              ),
-            );
-          }
-          return Padding(
-            padding: const EdgeInsets.only(bottom: 10),
-            child: ServiceCard(service: services[index]),
-          );
-        },
-      ),
+    return SliverMainAxisGroup(
+      slivers: [
+        SliverToBoxAdapter(
+          child: PrecacheImages(
+            urls: services.map((service) => service.imageUrl),
+          ),
+        ),
+        SliverPadding(
+          padding: EdgeInsets.fromLTRB(16, 0, 16, bottomPadding),
+          sliver: SliverList.builder(
+            itemCount: services.length + (asksForMore ? 1 : 0),
+            itemBuilder: (context, index) {
+              if (index >= services.length) {
+                return Padding(
+                  padding: const EdgeInsets.only(top: 12),
+                  child: FilledButton.tonal(
+                    key: const ValueKey('feed-load-more'),
+                    onPressed: state.isLoadingMore
+                        ? null
+                        : () => cubit.loadMore(),
+                    child: state.isLoadingMore
+                        ? const SizedBox(
+                            width: 20,
+                            height: 20,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : Text(l10n.loadMore),
+                  ),
+                );
+              }
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: FadeSlideIn(
+                  delay: AppMotion.stagger * (index % 8),
+                  child: ServiceCard(
+                    service: services[index],
+                    // The row number keeps the tag unique even when the same
+                    // service is listed twice in one feed.
+                    heroTag: servicePhotoTag(
+                      services[index].slug,
+                      surface: 'feed-$index',
+                    ),
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+      ],
     );
   }
 }
 
 class _FeedShimmer extends StatelessWidget {
-  const _FeedShimmer();
+  const _FeedShimmer({required this.bottomPadding});
+
+  final double bottomPadding;
 
   @override
   Widget build(BuildContext context) {
     return SliverPadding(
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+      padding: EdgeInsets.fromLTRB(16, 0, 16, bottomPadding),
       sliver: SliverList.separated(
         itemCount: 4,
         separatorBuilder: (_, _) => const SizedBox(height: 10),
@@ -891,11 +930,11 @@ class _ServiceCardShimmer extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.all(12),
       child: Row(
         children: [
-          const ShimmerBox(width: 60, height: 60, borderRadius: 12),
-          const SizedBox(width: 14),
+          const ShimmerBox(width: 76, height: 76, borderRadius: 12),
+          const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,

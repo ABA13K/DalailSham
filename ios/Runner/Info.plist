@@ -5,7 +5,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>Dali Alsham</string>
+	<string>Dalil Dimashq</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -23,7 +23,15 @@
 	<key>CFBundleVersion</key>
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>Dali Alsham uses your location to find places around you.</string>
+	<string>Dalil Dimashq uses your location to find places around you.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Dalil Dimashq lets you choose a picture or clip from your library for your profile, products and stories.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>Dalil Dimashq lets you take a picture for your profile, products and stories.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Dalil Dimashq lets you record a clip with sound for your stories.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>Dalil Dimashq turns your voice into text for the chat.</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>UILaunchStoryboardName</key>
@@ -47,5 +55,9 @@
 	<true/>
 	<key>UIApplicationSupportsIndirectInputEvents</key>
 	<true/>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>remote-notification</string>
+	</array>
 </dict>
 </plist>

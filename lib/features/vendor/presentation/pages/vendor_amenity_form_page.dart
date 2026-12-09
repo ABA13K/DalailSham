@@ -1,7 +1,9 @@
+import 'package:dali_alsham/core/icons/app_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/translation/auto_translation.dart';
 import '../../../../core/widgets/centered_content.dart';
 import '../../../../l10n/generated/app_localizations.dart';
 import '../../../auth/presentation/widgets/auth_widgets.dart';
@@ -41,8 +43,19 @@ class _VendorAmenityFormPageState extends State<VendorAmenityFormPage> {
     text: widget.args.amenity?.nameEn ?? '',
   );
 
+  /// Writing the Arabic name fills the English one after a short pause; the
+  /// vendor can still rewrite it.
+  late final AutoTranslation _auto;
+
+  @override
+  void initState() {
+    super.initState();
+    _auto = AutoTranslation(source: _nameAr, target: _nameEn)..start();
+  }
+
   @override
   void dispose() {
+    _auto.dispose();
     _nameAr.dispose();
     _nameEn.dispose();
     super.dispose();
@@ -58,6 +71,9 @@ class _VendorAmenityFormPageState extends State<VendorAmenityFormPage> {
         ..hideCurrentSnackBar()
         ..showSnackBar(SnackBar(content: Text(message)));
     }
+
+    // A save tapped mid-typing should not store an empty English line.
+    await _auto.settle();
 
     if (!(_formKey.currentState?.validate() ?? false)) return;
 
@@ -147,7 +163,7 @@ class _VendorAmenityFormPageState extends State<VendorAmenityFormPage> {
               IconButton(
                 key: const ValueKey('amenity-delete'),
                 tooltip: l10n.deleteAmenity,
-                icon: const Icon(Icons.delete_outline_rounded),
+                icon: const Icon(AppIcons.delete_outline_rounded),
                 onPressed: _confirmDelete,
               ),
           ],

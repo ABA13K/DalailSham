@@ -1,4 +1,4 @@
-import 'package:dio/dio.dart';
+﻿import 'package:dio/dio.dart';
 
 import '../../../../core/error/exceptions.dart';
 import '../../../../core/network/api_client.dart';
@@ -25,7 +25,7 @@ abstract interface class VendorRemoteDataSource {
   Future<void> changePassword(PasswordChange change);
 }
 
-/// Remote data source backed by the Dali Alsham vendor endpoints.
+/// Remote data source backed by the Dalil Dimashq vendor endpoints.
 ///
 /// All four are authenticated and scoped to the signed-in vendor's own service;
 /// the shared Dio carries the bearer token through `AuthInterceptor`.

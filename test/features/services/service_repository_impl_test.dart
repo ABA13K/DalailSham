@@ -141,6 +141,39 @@ void main() {
     expect(service.imageUrl, isNull);
   });
 
+  test('forwards the nearby service slug, location and session', () async {
+    when(
+      () => remote.fetchNearbyServices(
+        slug: any(named: 'slug'),
+        locale: any(named: 'locale'),
+        page: any(named: 'page'),
+        authenticated: any(named: 'authenticated'),
+        userLat: any(named: 'userLat'),
+        userLng: any(named: 'userLng'),
+      ),
+    ).thenAnswer((_) async => const ServicePage(services: [], hasMore: false));
+
+    await repository.getNearbyServices(
+      slug: 'amran',
+      locale: 'ar',
+      page: 2,
+      authenticated: true,
+      userLat: 33.505,
+      userLng: 36.285,
+    );
+
+    verify(
+      () => remote.fetchNearbyServices(
+        slug: 'amran',
+        locale: 'ar',
+        page: 2,
+        authenticated: true,
+        userLat: 33.505,
+        userLng: 36.285,
+      ),
+    ).called(1);
+  });
+
   test('hands the search query to the datasource unchanged', () async {
     const query = ServiceSearchQuery(
       text: 'الاسد',

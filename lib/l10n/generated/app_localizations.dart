@@ -101,7 +101,7 @@ abstract class AppLocalizations {
   /// No description provided for @appTitle.
   ///
   /// In en, this message translates to:
-  /// **'Dali Alsham'**
+  /// **'Dalil Dimashq'**
   String get appTitle;
 
   /// No description provided for @appTagline.
@@ -131,7 +131,7 @@ abstract class AppLocalizations {
   /// No description provided for @onboardingWelcomeTitle.
   ///
   /// In en, this message translates to:
-  /// **'Welcome to Dali Alsham'**
+  /// **'Welcome to Dalil Dimashq'**
   String get onboardingWelcomeTitle;
 
   /// No description provided for @onboardingWelcomeBody.
@@ -173,8 +173,38 @@ abstract class AppLocalizations {
   /// No description provided for @searchHint.
   ///
   /// In en, this message translates to:
-  /// **'Search places…'**
+  /// **'Search places'**
   String get searchHint;
+
+  /// No description provided for @searchTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Search'**
+  String get searchTitle;
+
+  /// No description provided for @searchEmptyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Try different words or adjust the filters'**
+  String get searchEmptyHint;
+
+  /// No description provided for @searchRegionsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search regions'**
+  String get searchRegionsHint;
+
+  /// No description provided for @searchCategoriesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search categories'**
+  String get searchCategoriesHint;
+
+  /// No description provided for @searchTypesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search types'**
+  String get searchTypesHint;
 
   /// No description provided for @categoryAll.
   ///
@@ -581,7 +611,7 @@ abstract class AppLocalizations {
   /// No description provided for @chatHint.
   ///
   /// In en, this message translates to:
-  /// **'Write a message…'**
+  /// **'Write a message'**
   String get chatHint;
 
   /// No description provided for @chatSend.
@@ -589,6 +619,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Send'**
   String get chatSend;
+
+  /// No description provided for @serviceChatsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Service chats'**
+  String get serviceChatsTitle;
+
+  /// No description provided for @customerChatsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Customer chats'**
+  String get customerChatsTitle;
+
+  /// No description provided for @serviceChatsIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'The chats readers started with your service'**
+  String get serviceChatsIntro;
+
+  /// No description provided for @serviceChatEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No chats with services yet'**
+  String get serviceChatEmpty;
+
+  /// No description provided for @serviceChatError.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load your chats'**
+  String get serviceChatError;
+
+  /// No description provided for @chatWithService.
+  ///
+  /// In en, this message translates to:
+  /// **'Chat'**
+  String get chatWithService;
 
   /// No description provided for @chatEmpty.
   ///
@@ -607,6 +673,78 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Messages stay on this device only — chat is not connected yet.'**
   String get chatLocalNotice;
+
+  /// No description provided for @chatSpeak.
+  ///
+  /// In en, this message translates to:
+  /// **'Speak'**
+  String get chatSpeak;
+
+  /// No description provided for @speechUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Speech recognition isn\'t available on this device'**
+  String get speechUnavailable;
+
+  /// No description provided for @speechError.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t start listening'**
+  String get speechError;
+
+  /// No description provided for @conversationsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Chat'**
+  String get conversationsTitle;
+
+  /// No description provided for @newConversation.
+  ///
+  /// In en, this message translates to:
+  /// **'New chat'**
+  String get newConversation;
+
+  /// No description provided for @conversationsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No conversations yet — start a new chat.'**
+  String get conversationsEmpty;
+
+  /// No description provided for @conversationsError.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong while loading your chats'**
+  String get conversationsError;
+
+  /// No description provided for @conversationsNeedLogin.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to chat with the assistant.'**
+  String get conversationsNeedLogin;
+
+  /// No description provided for @conversationEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Start the conversation with the Dalil Dimashq assistant.'**
+  String get conversationEmpty;
+
+  /// No description provided for @deleteConversationTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete chat'**
+  String get deleteConversationTitle;
+
+  /// No description provided for @deleteConversationBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this conversation? This cannot be undone.'**
+  String get deleteConversationBody;
+
+  /// No description provided for @delete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get delete;
 
   /// No description provided for @servicesEmpty.
   ///
@@ -697,6 +835,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Login'**
   String get loginTitle;
+
+  /// No description provided for @welcomeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Welcome to Dalil Dimashq'**
+  String get welcomeTitle;
+
+  /// No description provided for @welcomeBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to save favorites, rate places and follow what\'s near you.'**
+  String get welcomeBody;
 
   /// No description provided for @registerTitle.
   ///
@@ -925,6 +1075,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Cancel'**
   String get cancel;
+
+  /// No description provided for @vendorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Vendor dashboard'**
+  String get vendorTitle;
+
+  /// No description provided for @vendorServiceIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Your service details, cover picture and password.'**
+  String get vendorServiceIntro;
+
+  /// No description provided for @vendorTabService.
+  ///
+  /// In en, this message translates to:
+  /// **'Service'**
+  String get vendorTabService;
+
+  /// No description provided for @vendorTabContacts.
+  ///
+  /// In en, this message translates to:
+  /// **'Contacts'**
+  String get vendorTabContacts;
+
+  /// No description provided for @vendorTabImages.
+  ///
+  /// In en, this message translates to:
+  /// **'Photos'**
+  String get vendorTabImages;
+
+  /// No description provided for @vendorTabProducts.
+  ///
+  /// In en, this message translates to:
+  /// **'Products'**
+  String get vendorTabProducts;
+
+  /// No description provided for @vendorTabAmenities.
+  ///
+  /// In en, this message translates to:
+  /// **'Amenities'**
+  String get vendorTabAmenities;
+
+  /// No description provided for @vendorTabStory.
+  ///
+  /// In en, this message translates to:
+  /// **'Story'**
+  String get vendorTabStory;
 
   /// No description provided for @vendorServiceTitle.
   ///
@@ -1310,6 +1508,12 @@ abstract class AppLocalizations {
   /// **'Type to search the listed services'**
   String get searchPrompt;
 
+  /// No description provided for @searchServicesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search these services'**
+  String get searchServicesHint;
+
   /// No description provided for @filterCategory.
   ///
   /// In en, this message translates to:
@@ -1379,7 +1583,7 @@ abstract class AppLocalizations {
   /// No description provided for @productsSearchHint.
   ///
   /// In en, this message translates to:
-  /// **'Search products…'**
+  /// **'Search products'**
   String get productsSearchHint;
 
   /// No description provided for @productsEmpty.
@@ -1802,11 +2006,77 @@ abstract class AppLocalizations {
   /// **'Notifications'**
   String get notificationsTitle;
 
+  /// No description provided for @notificationsMarkAllRead.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark all as read'**
+  String get notificationsMarkAllRead;
+
+  /// No description provided for @notificationsPermissionOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications are off. Allow them to get updates.'**
+  String get notificationsPermissionOff;
+
+  /// No description provided for @notificationsAllow.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow'**
+  String get notificationsAllow;
+
+  /// No description provided for @notificationsPermissionDenied.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications are still off. Enable them from Settings.'**
+  String get notificationsPermissionDenied;
+
+  /// No description provided for @notificationsMarkedAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All notifications are marked as read'**
+  String get notificationsMarkedAll;
+
+  /// No description provided for @notificationsError.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong while loading notifications'**
+  String get notificationsError;
+
   /// No description provided for @navHome.
   ///
   /// In en, this message translates to:
   /// **'Home'**
   String get navHome;
+
+  /// No description provided for @scrollToTop.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to top'**
+  String get scrollToTop;
+
+  /// No description provided for @iconBrowserTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Icons'**
+  String get iconBrowserTitle;
+
+  /// No description provided for @iconBrowserSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Search icons'**
+  String get iconBrowserSearch;
+
+  /// No description provided for @iconBrowserList.
+  ///
+  /// In en, this message translates to:
+  /// **'List view'**
+  String get iconBrowserList;
+
+  /// No description provided for @iconBrowserGrid.
+  ///
+  /// In en, this message translates to:
+  /// **'Grid view'**
+  String get iconBrowserGrid;
 
   /// No description provided for @navCategories.
   ///
@@ -1951,6 +2221,648 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count, plural, =1{1 visit} other{{count} visits}}'**
   String visitsCount(int count);
+
+  /// No description provided for @writeReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Write a review'**
+  String get writeReview;
+
+  /// No description provided for @editYourReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit your review'**
+  String get editYourReview;
+
+  /// No description provided for @writeReviewTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Rate this service'**
+  String get writeReviewTitle;
+
+  /// No description provided for @editReviewTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit your review'**
+  String get editReviewTitle;
+
+  /// No description provided for @reviewRatingLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Your rating'**
+  String get reviewRatingLabel;
+
+  /// No description provided for @reviewRatingRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a rating'**
+  String get reviewRatingRequired;
+
+  /// No description provided for @reviewCommentLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Comment (optional)'**
+  String get reviewCommentLabel;
+
+  /// No description provided for @submitReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Submit review'**
+  String get submitReview;
+
+  /// No description provided for @editReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit review'**
+  String get editReview;
+
+  /// No description provided for @deleteReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete review'**
+  String get deleteReview;
+
+  /// No description provided for @deleteReviewQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete your review?'**
+  String get deleteReviewQuestion;
+
+  /// No description provided for @loginToReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to write a review'**
+  String get loginToReview;
+
+  /// No description provided for @reviewAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'Your review was added.'**
+  String get reviewAdded;
+
+  /// No description provided for @reviewUpdated.
+  ///
+  /// In en, this message translates to:
+  /// **'Your review was updated.'**
+  String get reviewUpdated;
+
+  /// No description provided for @reviewDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Review deleted.'**
+  String get reviewDeleted;
+
+  /// No description provided for @myReviewsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'My reviews'**
+  String get myReviewsTitle;
+
+  /// No description provided for @myReviewsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'You haven\'t reviewed any services yet.'**
+  String get myReviewsEmpty;
+
+  /// No description provided for @myReviewsError.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong while loading your reviews'**
+  String get myReviewsError;
+
+  /// No description provided for @myReviewsNeedLogin.
+  ///
+  /// In en, this message translates to:
+  /// **'Your reviews need an account. Sign in and try again.'**
+  String get myReviewsNeedLogin;
+
+  /// No description provided for @myReviewsOpenService.
+  ///
+  /// In en, this message translates to:
+  /// **'Open service'**
+  String get myReviewsOpenService;
+
+  /// No description provided for @editReviewAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get editReviewAction;
+
+  /// No description provided for @deleteReviewAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get deleteReviewAction;
+
+  /// No description provided for @sectionNearby.
+  ///
+  /// In en, this message translates to:
+  /// **'Nearby places'**
+  String get sectionNearby;
+
+  /// No description provided for @nearbyEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No nearby places yet'**
+  String get nearbyEmpty;
+
+  /// No description provided for @nearbyError.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong while loading nearby places'**
+  String get nearbyError;
+
+  /// No description provided for @aboutTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'About us'**
+  String get aboutTitle;
+
+  /// No description provided for @privacyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Privacy policy'**
+  String get privacyTitle;
+
+  /// No description provided for @termsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Terms of service'**
+  String get termsTitle;
+
+  /// No description provided for @labelEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Email'**
+  String get labelEmail;
+
+  /// No description provided for @labelMap.
+  ///
+  /// In en, this message translates to:
+  /// **'Map'**
+  String get labelMap;
+
+  /// No description provided for @lastUpdatedLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Last updated'**
+  String get lastUpdatedLabel;
+
+  /// No description provided for @infoSectionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Information'**
+  String get infoSectionTitle;
+
+  /// No description provided for @sectionPhones.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone numbers'**
+  String get sectionPhones;
+
+  /// No description provided for @sectionSocial.
+  ///
+  /// In en, this message translates to:
+  /// **'Social media'**
+  String get sectionSocial;
+
+  /// No description provided for @tabOverview.
+  ///
+  /// In en, this message translates to:
+  /// **'Overview'**
+  String get tabOverview;
+
+  /// No description provided for @tabContact.
+  ///
+  /// In en, this message translates to:
+  /// **'Contact'**
+  String get tabContact;
+
+  /// No description provided for @profileDetailsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile details'**
+  String get profileDetailsTitle;
+
+  /// No description provided for @settingsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings'**
+  String get settingsTitle;
+
+  /// No description provided for @logoutConfirmBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Are you sure you want to log out?'**
+  String get logoutConfirmBody;
+
+  /// No description provided for @vendorWorkingHoursTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Working hours'**
+  String get vendorWorkingHoursTitle;
+
+  /// No description provided for @vendorEventsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Damascus week events'**
+  String get vendorEventsTitle;
+
+  /// No description provided for @vendorEventsIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Events your service is holding this week.'**
+  String get vendorEventsIntro;
+
+  /// No description provided for @addEvent.
+  ///
+  /// In en, this message translates to:
+  /// **'Add event'**
+  String get addEvent;
+
+  /// No description provided for @eventStartsAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Starts'**
+  String get eventStartsAt;
+
+  /// No description provided for @eventEndsAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Ends'**
+  String get eventEndsAt;
+
+  /// No description provided for @eventInfoArabicLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Event details (Arabic)'**
+  String get eventInfoArabicLabel;
+
+  /// No description provided for @eventInfoEnglishLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Event details (English)'**
+  String get eventInfoEnglishLabel;
+
+  /// No description provided for @eventImageLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Image link (optional)'**
+  String get eventImageLabel;
+
+  /// No description provided for @eventMaxBookingsLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Maximum bookings'**
+  String get eventMaxBookingsLabel;
+
+  /// No description provided for @eventFeaturesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Features'**
+  String get eventFeaturesTitle;
+
+  /// The ordinal of a feature row on the event form
+  ///
+  /// In en, this message translates to:
+  /// **'Feature {number}'**
+  String eventFeatureLabel(int number);
+
+  /// No description provided for @addEventFeature.
+  ///
+  /// In en, this message translates to:
+  /// **'Add feature'**
+  String get addEventFeature;
+
+  /// No description provided for @removeEventFeature.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove feature'**
+  String get removeEventFeature;
+
+  /// No description provided for @eventSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Event created'**
+  String get eventSaved;
+
+  /// No description provided for @eventUpdated.
+  ///
+  /// In en, this message translates to:
+  /// **'Event updated'**
+  String get eventUpdated;
+
+  /// No description provided for @eventDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Event deleted'**
+  String get eventDeleted;
+
+  /// No description provided for @editEvent.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit event'**
+  String get editEvent;
+
+  /// No description provided for @deleteEvent.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete event'**
+  String get deleteEvent;
+
+  /// No description provided for @eventDeleteQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this event?'**
+  String get eventDeleteQuestion;
+
+  /// No description provided for @eventStatusPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for approval'**
+  String get eventStatusPending;
+
+  /// No description provided for @eventStatusApproved.
+  ///
+  /// In en, this message translates to:
+  /// **'Approved'**
+  String get eventStatusApproved;
+
+  /// No description provided for @eventStatusRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'Rejected'**
+  String get eventStatusRejected;
+
+  /// No description provided for @eventFilterAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get eventFilterAll;
+
+  /// No description provided for @eventBookingsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Bookings'**
+  String get eventBookingsTitle;
+
+  /// No description provided for @eventNoBookings.
+  ///
+  /// In en, this message translates to:
+  /// **'No bookings yet'**
+  String get eventNoBookings;
+
+  /// How many people booked an event
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{One booking} other{{count} bookings}}'**
+  String eventBookingsCount(int count);
+
+  /// How many seats a booking takes
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{One seat} other{{count} seats}}'**
+  String eventSeats(int count);
+
+  /// The seats still free in an event
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{One seat left} other{{count} seats left}}'**
+  String eventRemainingSeats(int count);
+
+  /// No description provided for @eventError.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong while loading events'**
+  String get eventError;
+
+  /// No description provided for @weekEventsIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'What is happening in Damascus this week.'**
+  String get weekEventsIntro;
+
+  /// No description provided for @bookEvent.
+  ///
+  /// In en, this message translates to:
+  /// **'Book'**
+  String get bookEvent;
+
+  /// No description provided for @eventBookingSheetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Book your seats'**
+  String get eventBookingSheetTitle;
+
+  /// No description provided for @eventNotesLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Notes (optional)'**
+  String get eventNotesLabel;
+
+  /// No description provided for @eventConfirmBooking.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm booking'**
+  String get eventConfirmBooking;
+
+  /// No description provided for @eventBookingConfirmed.
+  ///
+  /// In en, this message translates to:
+  /// **'Your booking is confirmed'**
+  String get eventBookingConfirmed;
+
+  /// No description provided for @eventFull.
+  ///
+  /// In en, this message translates to:
+  /// **'No seats left'**
+  String get eventFull;
+
+  /// No description provided for @eventSignInToBook.
+  ///
+  /// In en, this message translates to:
+  /// **'Event bookings need an account. Sign in and try again.'**
+  String get eventSignInToBook;
+
+  /// No description provided for @myEventBookingsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'My event bookings'**
+  String get myEventBookingsTitle;
+
+  /// No description provided for @myEventBookingsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No event bookings yet'**
+  String get myEventBookingsEmpty;
+
+  /// No description provided for @bookingStatusConfirmed.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirmed'**
+  String get bookingStatusConfirmed;
+
+  /// No description provided for @bookingStatusCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelled'**
+  String get bookingStatusCancelled;
+
+  /// No description provided for @eventEndBeforeStart.
+  ///
+  /// In en, this message translates to:
+  /// **'The end must be after the start'**
+  String get eventEndBeforeStart;
+
+  /// No description provided for @eventChooseDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose date'**
+  String get eventChooseDate;
+
+  /// No description provided for @eventChooseTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose time'**
+  String get eventChooseTime;
+
+  /// No description provided for @pickLocationTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Service location'**
+  String get pickLocationTitle;
+
+  /// No description provided for @pickLocationHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap the map to place the pin, then use this location.'**
+  String get pickLocationHint;
+
+  /// No description provided for @pickOnMap.
+  ///
+  /// In en, this message translates to:
+  /// **'Pin on the map'**
+  String get pickOnMap;
+
+  /// No description provided for @useThisLocation.
+  ///
+  /// In en, this message translates to:
+  /// **'Use this location'**
+  String get useThisLocation;
+
+  /// No description provided for @myLocation.
+  ///
+  /// In en, this message translates to:
+  /// **'My location'**
+  String get myLocation;
+
+  /// No description provided for @locationReadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t read your location'**
+  String get locationReadFailed;
+
+  /// No description provided for @searchOnMap.
+  ///
+  /// In en, this message translates to:
+  /// **'Search for a place'**
+  String get searchOnMap;
+
+  /// No description provided for @noMapResults.
+  ///
+  /// In en, this message translates to:
+  /// **'No place found'**
+  String get noMapResults;
+
+  /// No description provided for @vendorWorkingHoursIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'The days your service opens and the hours it keeps.'**
+  String get vendorWorkingHoursIntro;
+
+  /// No description provided for @hoursOpenNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Open now'**
+  String get hoursOpenNow;
+
+  /// No description provided for @hoursClosedNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Closed now'**
+  String get hoursClosedNow;
+
+  /// No description provided for @hoursOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get hoursOpen;
+
+  /// No description provided for @hoursClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'Closed'**
+  String get hoursClosed;
+
+  /// No description provided for @hoursFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'From'**
+  String get hoursFrom;
+
+  /// No description provided for @hoursTo.
+  ///
+  /// In en, this message translates to:
+  /// **'To'**
+  String get hoursTo;
+
+  /// No description provided for @hoursSaveAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Save all days'**
+  String get hoursSaveAll;
+
+  /// No description provided for @hoursApplyAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Apply to all days'**
+  String get hoursApplyAll;
+
+  /// No description provided for @hoursApplyAllBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Every day will take the hours of the first open day.'**
+  String get hoursApplyAllBody;
+
+  /// No description provided for @hoursSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Working hours saved'**
+  String get hoursSaved;
+
+  /// No description provided for @hoursDaySaved.
+  ///
+  /// In en, this message translates to:
+  /// **'The day was updated'**
+  String get hoursDaySaved;
+
+  /// No description provided for @hoursApplied.
+  ///
+  /// In en, this message translates to:
+  /// **'The hours were applied to every day'**
+  String get hoursApplied;
+
+  /// No description provided for @hoursError.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong while loading working hours'**
+  String get hoursError;
+
+  /// No description provided for @hoursEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No working hours yet'**
+  String get hoursEmpty;
 }
 
 class _AppLocalizationsDelegate

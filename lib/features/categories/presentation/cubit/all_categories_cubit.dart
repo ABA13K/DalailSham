@@ -55,10 +55,15 @@ class AllCategoriesCubit extends Cubit<AllCategoriesState> {
   bool _requestInFlight = false;
 
   Future<void> load(String locale) async {
+    // Reloading the same list keeps the rows already on screen; a placeholder
+    // is only worth showing while there is nothing to show yet.
+    final keepsList = _locale == locale && state.categories.isNotEmpty;
     _locale = locale;
     _nextPage = null;
-    emit(const AllCategoriesState(status: AllCategoriesStatus.loading));
-    await _fetch(page: 1, replace: true);
+    if (!keepsList) {
+      emit(const AllCategoriesState(status: AllCategoriesStatus.loading));
+    }
+    await _fetch(page: 1, replace: true, keepsList: keepsList);
   }
 
   Future<void> loadMore() async {
@@ -68,7 +73,11 @@ class AllCategoriesCubit extends Cubit<AllCategoriesState> {
     await _fetch(page: next, replace: false);
   }
 
-  Future<void> _fetch({required int page, required bool replace}) async {
+  Future<void> _fetch({
+    required int page,
+    required bool replace,
+    bool keepsList = false,
+  }) async {
     if (_requestInFlight) return;
     _requestInFlight = true;
     final result = await _getCategoryPage(
@@ -80,12 +89,16 @@ class AllCategoriesCubit extends Cubit<AllCategoriesState> {
     result.fold(
       (failure) {
         if (replace) {
-          emit(
-            AllCategoriesState(
-              status: AllCategoriesStatus.failure,
-              failure: failure,
-            ),
-          );
+          // Rows the reader can still see are not taken away because a refresh
+          // did not answer.
+          if (!keepsList) {
+            emit(
+              AllCategoriesState(
+                status: AllCategoriesStatus.failure,
+                failure: failure,
+              ),
+            );
+          }
         } else {
           emit(state.copyWith(isLoadingMore: false));
         }

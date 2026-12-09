@@ -1,3 +1,4 @@
+import 'package:dali_alsham/core/icons/app_icons.dart';
 import 'package:flutter/material.dart';
 
 import '../../../../core/utils/distance_formatter.dart';
@@ -119,7 +120,7 @@ class PlaceProfileHero extends StatelessWidget {
                     if (status != null) _StatusChip(status: status!),
                     if (distance != null)
                       _ProfileChip(
-                        icon: Icons.near_me_rounded,
+                        icon: AppIcons.near_me_rounded,
                         label: formatDistance(l10n, distance),
                       ),
                   ],
@@ -216,3 +217,4 @@ class _StatusChip extends StatelessWidget {
     );
   }
 }
+

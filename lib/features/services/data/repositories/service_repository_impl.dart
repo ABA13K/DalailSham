@@ -46,4 +46,29 @@ class ServiceRepositoryImpl implements ServiceRepository {
       return FailureResult(failureFromException(error));
     }
   }
+
+  @override
+  Future<Result<ServicePage>> getNearbyServices({
+    required String slug,
+    required String locale,
+    required int page,
+    bool authenticated = false,
+    double? userLat,
+    double? userLng,
+  }) async {
+    try {
+      return Success(
+        await _remoteDataSource.fetchNearbyServices(
+          slug: slug,
+          locale: locale,
+          page: page,
+          authenticated: authenticated,
+          userLat: userLat,
+          userLng: userLng,
+        ),
+      );
+    } catch (error) {
+      return FailureResult(failureFromException(error));
+    }
+  }
 }

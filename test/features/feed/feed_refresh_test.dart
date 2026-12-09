@@ -20,7 +20,7 @@ class _MockGetBanners extends Mock implements GetBanners {}
 
 const _categories = [ExploreCategory(id: 1, name: 'Shawarma Streets')];
 const _regions = [Region(id: 4, name: 'Barzeh')];
-const _banners = [BannerAd(id: 7, text: 'Dali Alsham')];
+const _banners = [BannerAd(id: 7, text: 'Dalil Dimashq')];
 
 void main() {
   setUpAll(() {

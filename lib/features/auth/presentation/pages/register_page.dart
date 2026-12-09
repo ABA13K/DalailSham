@@ -1,3 +1,4 @@
+import 'package:dali_alsham/core/icons/app_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -212,7 +213,7 @@ class _RegisterPageState extends State<RegisterPage> {
                   child: TextButton.icon(
                     key: const ValueKey('open-vendor-join'),
                     onPressed: () => context.push('/vendor/join-request'),
-                    icon: const Icon(Icons.storefront_outlined, size: 18),
+                    icon: const Icon(AppIcons.storefront_outlined, size: 18),
                     label: Text(l10n.vendorJoinTitle),
                   ),
                 ),
@@ -224,3 +225,4 @@ class _RegisterPageState extends State<RegisterPage> {
     );
   }
 }
+

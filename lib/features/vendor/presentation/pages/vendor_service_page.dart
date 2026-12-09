@@ -1,7 +1,10 @@
+import 'package:dali_alsham/core/icons/app_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:latlong2/latlong.dart';
 
+import '../../../../core/translation/auto_translation.dart';
 import '../../../../core/widgets/centered_content.dart';
 import '../../../../di/injection.dart';
 import '../../../../l10n/generated/app_localizations.dart';
@@ -10,6 +13,7 @@ import '../../domain/entities/vendor_service.dart';
 import '../../domain/entities/vendor_service_edit.dart';
 import '../../domain/repositories/vendor_repository.dart';
 import '../cubit/vendor_cubit.dart';
+import 'vendor_location_picker_page.dart';
 
 /// The signed-in vendor's own service: its cover picture, the nine fields
 /// `PUT /vendor/service` edits and the password that opens the account.
@@ -44,7 +48,7 @@ class VendorServicePage extends StatelessWidget {
                   onPressed: () => context.read<VendorCubit>().load(
                     Localizations.localeOf(context).languageCode,
                   ),
-                  icon: const Icon(Icons.refresh_rounded),
+                  icon: const Icon(AppIcons.refresh_rounded),
                   label: Text(l10n.retry),
                 ),
               ),
@@ -93,14 +97,38 @@ class _VendorBody extends StatelessWidget {
             _EditForm(service: service, isSaving: state.isSaving),
             const SizedBox(height: 8),
             ListTile(
+              key: const ValueKey('vendor-hours-tile'),
+              contentPadding: EdgeInsets.zero,
+              leading: Icon(
+                AppIcons.access_time_rounded,
+                color: theme.colorScheme.primary,
+              ),
+              title: Text(l10n.vendorWorkingHoursTitle),
+              subtitle: Text(l10n.vendorWorkingHoursIntro),
+              trailing: const Icon(AppIcons.chevron_right_rounded),
+              onTap: () => context.push('/vendor/working-hours'),
+            ),
+            ListTile(
+              key: const ValueKey('vendor-events-tile'),
+              contentPadding: EdgeInsets.zero,
+              leading: Icon(
+                AppIcons.emoji_events_rounded,
+                color: theme.colorScheme.primary,
+              ),
+              title: Text(l10n.vendorEventsTitle),
+              subtitle: Text(l10n.vendorEventsIntro),
+              trailing: const Icon(AppIcons.chevron_right_rounded),
+              onTap: () => context.push('/vendor/events'),
+            ),
+            ListTile(
               key: const ValueKey('vendor-password-tile'),
               contentPadding: EdgeInsets.zero,
               leading: Icon(
-                Icons.lock_reset_rounded,
+                AppIcons.lock_reset_rounded,
                 color: theme.colorScheme.primary,
               ),
               title: Text(l10n.changePasswordTitle),
-              trailing: const Icon(Icons.chevron_right_rounded),
+              trailing: const Icon(AppIcons.chevron_right_rounded),
               onTap: () => context.push('/vendor/service/password'),
             ),
           ],
@@ -135,7 +163,7 @@ class _CoverBlock extends StatelessWidget {
                     color: theme.colorScheme.primaryContainer,
                     child: Center(
                       child: Icon(
-                        Icons.storefront_rounded,
+                        AppIcons.storefront_rounded,
                         size: 48,
                         color: theme.colorScheme.onPrimaryContainer,
                       ),
@@ -148,7 +176,7 @@ class _CoverBlock extends StatelessWidget {
                         service.mainImage!,
                         fit: BoxFit.cover,
                         errorBuilder: (_, _, _) => Icon(
-                          Icons.broken_image_rounded,
+                          AppIcons.broken_image_rounded,
                           size: 48,
                           color: theme.colorScheme.onPrimaryContainer,
                         ),
@@ -291,8 +319,28 @@ class _EditFormState extends State<_EditForm> {
   TextEditingController _controller(String? text) =>
       TextEditingController(text: text ?? '');
 
+  /// The Arabic fields keep their English twins filled.
+  late final AutoTranslation _nameAuto;
+  late final AutoTranslation _addressAuto;
+  late final AutoTranslation _descriptionAuto;
+
+  @override
+  void initState() {
+    super.initState();
+    _nameAuto = AutoTranslation(source: _nameAr, target: _nameEn)..start();
+    _addressAuto = AutoTranslation(source: _addressAr, target: _addressEn)
+      ..start();
+    _descriptionAuto = AutoTranslation(
+      source: _descriptionAr,
+      target: _descriptionEn,
+    )..start();
+  }
+
   @override
   void dispose() {
+    _nameAuto.dispose();
+    _addressAuto.dispose();
+    _descriptionAuto.dispose();
     for (final controller in [
       _nameAr,
       _nameEn,
@@ -309,34 +357,76 @@ class _EditFormState extends State<_EditForm> {
     super.dispose();
   }
 
-  void _save() {
-    if (!(_formKey.currentState?.validate() ?? false)) return;
-
+  Future<void> _save() async {
     final l10n = AppLocalizations.of(context);
     final messenger = ScaffoldMessenger.of(context);
+    final cubit = context.read<VendorCubit>();
 
-    context
-        .read<VendorCubit>()
-        .save(
-          VendorServiceEdit(
-            nameAr: _nameAr.text.trim(),
-            nameEn: _nameEn.text.trim(),
-            addressAr: _blank(_addressAr.text),
-            addressEn: _blank(_addressEn.text),
-            googleMapsUrl: _blank(_mapsUrl.text),
-            lat: _coord(_lat.text),
-            lng: _coord(_lng.text),
-            descriptionAr: _blank(_descriptionAr.text),
-            descriptionEn: _blank(_descriptionEn.text),
-          ),
-        )
-        .then((message) {
-          messenger
-            ..hideCurrentSnackBar()
-            ..showSnackBar(
-              SnackBar(content: Text(message ?? l10n.vendorServiceSaved)),
-            );
-        });
+    // A quick save must not race the automatic English lines.
+    await _nameAuto.settle();
+    await _addressAuto.settle();
+    await _descriptionAuto.settle();
+
+    if (!(_formKey.currentState?.validate() ?? false)) return;
+
+    // A service without a link still gets one the public page can open: the
+    // pin first, the written address when there is no point.
+    if (_blank(_mapsUrl.text) == null) {
+      final lat = _coord(_lat.text);
+      final lng = _coord(_lng.text);
+      final address = _blank(_addressAr.text) ?? _blank(_addressEn.text);
+      final url = lat != null && lng != null
+          ? 'https://www.google.com/maps/search/?api=1&query=$lat,$lng'
+          : address == null
+          ? null
+          : 'https://www.google.com/maps/search/?api=1'
+                '&query=${Uri.encodeComponent(address)}';
+      if (url != null) _mapsUrl.text = url;
+    }
+
+    final message = await cubit.save(
+      VendorServiceEdit(
+        nameAr: _nameAr.text.trim(),
+        nameEn: _nameEn.text.trim(),
+        addressAr: _blank(_addressAr.text),
+        addressEn: _blank(_addressEn.text),
+        googleMapsUrl: _blank(_mapsUrl.text),
+        lat: _coord(_lat.text),
+        lng: _coord(_lng.text),
+        descriptionAr: _blank(_descriptionAr.text),
+        descriptionEn: _blank(_descriptionEn.text),
+      ),
+    );
+    if (!mounted) return;
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(content: Text(message ?? l10n.vendorServiceSaved)),
+      );
+  }
+
+  /// Opens the map so the vendor can drop the pin; whatever comes back fills
+  /// the two coordinate fields the endpoint reads.
+  Future<void> _pickOnMap() async {
+    final point = await Navigator.of(context).push<LatLng>(
+      MaterialPageRoute(
+        fullscreenDialog: true,
+        builder: (_) => VendorLocationPickerPage(
+          initialLat: _coord(_lat.text),
+          initialLng: _coord(_lng.text),
+        ),
+      ),
+    );
+    if (point == null || !mounted) return;
+    final lat = point.latitude.toStringAsFixed(6);
+    final lng = point.longitude.toStringAsFixed(6);
+    setState(() {
+      _lat.text = lat;
+      _lng.text = lng;
+      // The link the public page opens follows the pin the vendor set.
+      _mapsUrl.text =
+          'https://www.google.com/maps/search/?api=1&query=$lat,$lng';
+    });
   }
 
   static String? _blank(String value) {
@@ -439,6 +529,13 @@ class _EditFormState extends State<_EditForm> {
                 ),
               ),
             ],
+          ),
+          const SizedBox(height: 12),
+          OutlinedButton.icon(
+            key: const ValueKey('vendor-pick-location'),
+            onPressed: _pickOnMap,
+            icon: const Icon(AppIcons.place_outlined),
+            label: Text(l10n.pickOnMap),
           ),
           const SizedBox(height: 12),
           AuthTextField(

@@ -1,3 +1,4 @@
+import 'package:dali_alsham/core/icons/app_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -48,7 +49,7 @@ class VendorContactsPage extends StatelessWidget {
                   onPressed: () => context.read<VendorContactsCubit>().load(
                     Localizations.localeOf(context).languageCode,
                   ),
-                  icon: const Icon(Icons.refresh_rounded),
+                  icon: const Icon(AppIcons.refresh_rounded),
                   label: Text(l10n.retry),
                 ),
               ),
@@ -74,7 +75,7 @@ class VendorContactsPage extends StatelessWidget {
                           cubit: context.read<VendorContactsCubit>(),
                         ),
                       ),
-                      icon: const Icon(Icons.add_rounded),
+                      icon: const Icon(AppIcons.add_rounded),
                       label: Text(l10n.addContact),
                     )
                   : const SizedBox.shrink(),
@@ -177,8 +178,8 @@ class _ContactRow extends StatelessWidget {
             tooltip: l10n.setPrimaryContact,
             icon: Icon(
               contact.isPrimary
-                  ? Icons.star_rounded
-                  : Icons.star_outline_rounded,
+                  ? AppIcons.star_rounded
+                  : AppIcons.star_outline_rounded,
               color: contact.isPrimary ? theme.colorScheme.primary : null,
             ),
             onPressed: isBusy || contact.isPrimary
@@ -192,7 +193,7 @@ class _ContactRow extends StatelessWidget {
           ),
           IconButton(
             key: ValueKey('contact-edit-${contact.id}'),
-            icon: const Icon(Icons.edit_outlined),
+            icon: const Icon(AppIcons.edit_outlined),
             onPressed: isBusy
                 ? null
                 : () => context.push(
@@ -206,7 +207,7 @@ class _ContactRow extends StatelessWidget {
           IconButton(
             key: ValueKey('contact-delete-${contact.id}'),
             tooltip: l10n.deleteContact,
-            icon: const Icon(Icons.delete_outline_rounded),
+            icon: const Icon(AppIcons.delete_outline_rounded),
             onPressed: isBusy ? null : () => _confirmDelete(context),
           ),
         ],
@@ -282,17 +283,17 @@ class _ContactsMessage extends StatelessWidget {
 /// The picture each wire type is given; the labels come from the backend, so
 /// only the icons are chosen here.
 IconData contactTypeIcon(String type) => switch (type) {
-  'phone' => Icons.call_rounded,
-  'email' => Icons.alternate_email_rounded,
-  'whatsapp' => Icons.chat_bubble_rounded,
-  'telegram' => Icons.send_rounded,
-  'instagram' => Icons.camera_alt_rounded,
-  'facebook' => Icons.group_rounded,
-  'twitter' => Icons.campaign_rounded,
-  'tiktok' => Icons.music_note_rounded,
-  'youtube' => Icons.smart_display_rounded,
-  'snapchat' => Icons.snapchat,
-  'linkedin' => Icons.work_rounded,
-  'website' => Icons.language_rounded,
-  _ => Icons.contact_page_rounded,
+  'phone' => AppIcons.call_rounded,
+  'email' => AppIcons.alternate_email_rounded,
+  'whatsapp' => AppIcons.chat_bubble_rounded,
+  'telegram' => AppIcons.send_rounded,
+  'instagram' => AppIcons.camera_alt_rounded,
+  'facebook' => AppIcons.group_rounded,
+  'twitter' => AppIcons.campaign_rounded,
+  'tiktok' => AppIcons.music_note_rounded,
+  'youtube' => AppIcons.smart_display_rounded,
+  'snapchat' => AppIcons.snapchat,
+  'linkedin' => AppIcons.work_rounded,
+  'website' => AppIcons.language_rounded,
+  _ => AppIcons.contact_page_rounded,
 };

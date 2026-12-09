@@ -1,6 +1,6 @@
-import 'package:equatable/equatable.dart';
+﻿import 'package:equatable/equatable.dart';
 
-/// A city region (district) served by the Dali Alsham backend.
+/// A city region (district) served by the Dalil Dimashq backend.
 class Region extends Equatable {
   const Region({
     required this.id,

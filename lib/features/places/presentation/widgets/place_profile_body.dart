@@ -1,3 +1,4 @@
+import 'package:dali_alsham/core/icons/app_icons.dart';
 import 'package:flutter/material.dart';
 
 import '../../../../core/utils/distance_formatter.dart';
@@ -18,7 +19,7 @@ class PlaceProfileBody extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _SectionHeader(icon: Icons.place_outlined, title: l10n.sectionContact),
+        _SectionHeader(icon: AppIcons.place_outlined, title: l10n.sectionContact),
         const SizedBox(height: 10),
         _ContactCard(place: place),
       ],
@@ -66,31 +67,31 @@ class _ContactCard extends StatelessWidget {
     final rows = <Widget>[
       if (distance != null)
         _InfoRow(
-          icon: Icons.near_me_rounded,
+          icon: AppIcons.near_me_rounded,
           label: l10n.labelDistance,
           value: formatDistance(l10n, distance),
         ),
       _InfoRow(
-        icon: Icons.location_on_outlined,
+        icon: AppIcons.location_on_outlined,
         label: l10n.labelAddress,
         value: place.address ?? l10n.valueUnknown,
       ),
       _InfoRow(
-        icon: Icons.access_time_rounded,
+        icon: AppIcons.access_time_rounded,
         label: l10n.labelOpeningHours,
         value: place.openingHours ?? l10n.valueUnknown,
         ltrText: true,
       ),
       if (place.phone != null)
         _InfoRow(
-          icon: Icons.phone_outlined,
+          icon: AppIcons.phone_outlined,
           label: l10n.labelPhone,
           value: place.phone!,
           ltrText: true,
         ),
       if (place.website != null)
         _InfoRow(
-          icon: Icons.public_outlined,
+          icon: AppIcons.public_outlined,
           label: l10n.labelWebsite,
           value: place.website!,
         ),
@@ -168,3 +169,4 @@ class _InfoRow extends StatelessWidget {
     );
   }
 }
+

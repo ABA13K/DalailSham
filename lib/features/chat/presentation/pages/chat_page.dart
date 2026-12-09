@@ -1,3 +1,4 @@
+import 'package:dali_alsham/core/icons/app_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -106,7 +107,7 @@ class _ChatLocalNotice extends StatelessWidget {
       child: Row(
         children: [
           Icon(
-            Icons.info_outline_rounded,
+            AppIcons.info_outline_rounded,
             size: 14,
             color: theme.colorScheme.onSurfaceVariant,
           ),
@@ -282,10 +283,11 @@ class _ChatComposerState extends State<_ChatComposer> {
             key: const ValueKey('chat-send'),
             tooltip: l10n.chatSend,
             onPressed: _controller.text.trim().isEmpty ? null : _send,
-            icon: const Icon(Icons.send_rounded),
+            icon: const Icon(AppIcons.send_rounded),
           ),
         ],
       ),
     );
   }
 }
+

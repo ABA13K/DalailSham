@@ -1,3 +1,4 @@
+import 'package:dali_alsham/core/icons/app_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -34,20 +35,6 @@ class VendorImagesPage extends StatelessWidget {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
           ),
-          actions: [
-            BlocBuilder<VendorImagesCubit, VendorImagesState>(
-              builder: (context, state) => state.gallery.images.isEmpty
-                  ? const SizedBox.shrink()
-                  : IconButton(
-                      key: const ValueKey('images-delete-all'),
-                      tooltip: l10n.deleteAllImages,
-                      icon: const Icon(Icons.delete_sweep_outlined),
-                      onPressed: state.isBusy
-                          ? null
-                          : () => _confirmClear(context, state),
-                    ),
-            ),
-          ],
         ),
         body: CenteredContent(
           child: BlocBuilder<VendorImagesCubit, VendorImagesState>(
@@ -61,11 +48,14 @@ class VendorImagesPage extends StatelessWidget {
                   onPressed: () => context.read<VendorImagesCubit>().load(
                     Localizations.localeOf(context).languageCode,
                   ),
-                  icon: const Icon(Icons.refresh_rounded),
+                  icon: const Icon(AppIcons.refresh_rounded),
                   label: Text(l10n.retry),
                 ),
               ),
-              VendorImagesStatus.ready => _Gallery(gallery: state),
+              VendorImagesStatus.ready => _Gallery(
+                gallery: state,
+                onClear: () => _confirmClear(context, state),
+              ),
             },
           ),
         ),
@@ -80,7 +70,7 @@ class VendorImagesPage extends StatelessWidget {
                           () => context.read<VendorImagesCubit>().add(),
                         )
                       : null,
-                  icon: const Icon(Icons.add_photo_alternate_outlined),
+                  icon: const Icon(AppIcons.add_photo_alternate_outlined),
                   label: Text(l10n.addImage),
                 )
               : const SizedBox.shrink(),
@@ -127,9 +117,10 @@ class VendorImagesPage extends StatelessWidget {
 }
 
 class _Gallery extends StatelessWidget {
-  const _Gallery({required this.gallery});
+  const _Gallery({required this.gallery, this.onClear});
 
   final VendorImagesState gallery;
+  final VoidCallback? onClear;
 
   @override
   Widget build(BuildContext context) {
@@ -145,11 +136,24 @@ class _Gallery extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  l10n.imagesIntro,
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        l10n.imagesIntro,
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ),
+                    if (onClear != null && images.isNotEmpty)
+                      IconButton(
+                        key: const ValueKey('images-delete-all'),
+                        tooltip: l10n.deleteAllImages,
+                        icon: const Icon(AppIcons.delete_sweep_outlined),
+                        onPressed: gallery.isBusy ? null : onClear,
+                      ),
+                  ],
                 ),
                 const SizedBox(height: 8),
                 Text(
@@ -229,7 +233,7 @@ class _ImageTile extends StatelessWidget {
               color: theme.colorScheme.primaryContainer,
               child: Center(
                 child: Icon(
-                  Icons.broken_image_rounded,
+                  AppIcons.broken_image_rounded,
                   color: theme.colorScheme.onPrimaryContainer,
                 ),
               ),
@@ -264,7 +268,7 @@ class _ImageTile extends StatelessWidget {
             child: IconButton(
               key: ValueKey('image-delete-${image.id}'),
               tooltip: l10n.deleteImage,
-              icon: const Icon(Icons.close_rounded),
+              icon: const Icon(AppIcons.close_rounded),
               onPressed: isBusy ? null : () => _confirmDelete(context),
             ),
           ),

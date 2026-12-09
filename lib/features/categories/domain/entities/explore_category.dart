@@ -1,6 +1,6 @@
-import 'package:equatable/equatable.dart';
+﻿import 'package:equatable/equatable.dart';
 
-/// A category served by the Dali Alsham backend.
+/// A category served by the Dalil Dimashq backend.
 class ExploreCategory extends Equatable {
   const ExploreCategory({
     required this.id,

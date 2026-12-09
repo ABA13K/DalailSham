@@ -1,3 +1,4 @@
+import 'package:dali_alsham/core/icons/app_icons.dart';
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
@@ -47,14 +48,17 @@ class _OnboardingPageState extends State<OnboardingPage> {
       _SlideData(
         title: l10n.onboardingWelcomeTitle,
         body: l10n.onboardingWelcomeBody,
+        image: 'assets/images/fdgfdgd.jpg',
       ),
       _SlideData(
         title: l10n.onboardingExploreTitle,
         body: l10n.onboardingExploreBody,
+        image: 'assets/images/dsfsdff.jpg',
       ),
       _SlideData(
         title: l10n.onboardingLocationTitle,
         body: l10n.onboardingLocationBody,
+        image: 'assets/images/4776fddf4e270f9552a9bd996510e13f.jpg',
       ),
     ];
     final isLast = _page == slides.length - 1;
@@ -64,7 +68,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
       body: Stack(
         fit: StackFit.expand,
         children: [
-          const _Background(),
+          _Background(image: slides[_page].image),
           SafeArea(
             child: Column(
               children: [
@@ -118,24 +122,35 @@ class _OnboardingPageState extends State<OnboardingPage> {
 }
 
 class _SlideData {
-  const _SlideData({required this.title, required this.body});
+  const _SlideData({
+    required this.title,
+    required this.body,
+    required this.image,
+  });
 
   final String title;
   final String body;
+  final String image;
 }
 
 class _Background extends StatelessWidget {
-  const _Background();
+  const _Background({required this.image});
+
+  final String image;
 
   @override
   Widget build(BuildContext context) {
     return Stack(
       fit: StackFit.expand,
       children: [
-        Image.asset(
-          'assets/images/onboarding_scene.jpg',
-          fit: BoxFit.cover,
-          alignment: Alignment.center,
+        AnimatedSwitcher(
+          duration: const Duration(milliseconds: 400),
+          child: Image.asset(
+            image,
+            key: ValueKey(image),
+            fit: BoxFit.cover,
+            alignment: Alignment.center,
+          ),
         ),
         const DecoratedBox(
           decoration: BoxDecoration(
@@ -290,7 +305,7 @@ class _OnboardingCard extends StatelessWidget {
                       width: 68,
                       height: 68,
                       child: Icon(
-                        Icons.arrow_forward,
+                        AppIcons.arrow_forward,
                         color: Colors.white,
                         size: 28,
                       ),
@@ -361,3 +376,4 @@ class _BottomNotchClipper extends CustomClipper<Path> {
       oldClipper.notchRadius != notchRadius ||
       oldClipper.cornerRadius != cornerRadius;
 }
+

@@ -1,3 +1,4 @@
+import 'package:dali_alsham/core/icons/app_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -68,18 +69,6 @@ class _VendorAmenitiesPageState extends State<VendorAmenitiesPage> {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
           ),
-          actions: [
-            BlocBuilder<VendorAmenitiesCubit, VendorAmenitiesState>(
-              builder: (context, state) => state.gallery.amenities.isEmpty
-                  ? const SizedBox.shrink()
-                  : IconButton(
-                      key: const ValueKey('amenities-delete-all'),
-                      tooltip: l10n.deleteAllAmenities,
-                      icon: const Icon(Icons.delete_sweep_outlined),
-                      onPressed: state.isBusy ? null : _confirmClear,
-                    ),
-            ),
-          ],
         ),
         body: CenteredContent(
           child: BlocBuilder<VendorAmenitiesCubit, VendorAmenitiesState>(
@@ -92,7 +81,7 @@ class _VendorAmenitiesPageState extends State<VendorAmenitiesPage> {
                   key: const ValueKey('amenities-retry'),
                   onPressed: () =>
                       _cubit.load(Localizations.localeOf(context).languageCode),
-                  icon: const Icon(Icons.refresh_rounded),
+                  icon: const Icon(AppIcons.refresh_rounded),
                   label: Text(l10n.retry),
                 ),
               ),
@@ -100,6 +89,7 @@ class _VendorAmenitiesPageState extends State<VendorAmenitiesPage> {
                 state: state,
                 locale: Localizations.localeOf(context).languageCode,
                 onEdit: _openForm,
+                onClear: _confirmClear,
               ),
             },
           ),
@@ -113,7 +103,7 @@ class _VendorAmenitiesPageState extends State<VendorAmenitiesPage> {
                       onPressed: state.gallery.canAdd
                           ? () => _openForm()
                           : null,
-                      icon: const Icon(Icons.add_rounded),
+                      icon: const Icon(AppIcons.add_rounded),
                       label: Text(l10n.addAmenity),
                     )
                   : const SizedBox.shrink(),
@@ -160,11 +150,13 @@ class _AmenityList extends StatelessWidget {
     required this.state,
     required this.locale,
     required this.onEdit,
+    this.onClear,
   });
 
   final VendorAmenitiesState state;
   final String locale;
   final void Function(VendorAmenity amenity) onEdit;
+  final VoidCallback? onClear;
 
   @override
   Widget build(BuildContext context) {
@@ -180,11 +172,24 @@ class _AmenityList extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                l10n.amenitiesIntro,
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      l10n.amenitiesIntro,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                  if (onClear != null && amenities.isNotEmpty)
+                    IconButton(
+                      key: const ValueKey('amenities-delete-all'),
+                      tooltip: l10n.deleteAllAmenities,
+                      icon: const Icon(AppIcons.delete_sweep_outlined),
+                      onPressed: state.isBusy ? null : onClear,
+                    ),
+                ],
               ),
               const SizedBox(height: 8),
               Text(
@@ -257,8 +262,8 @@ class _AmenityRow extends StatelessWidget {
         onTap: () => onEdit(amenity),
         leading: Icon(
           amenity.isApproved
-              ? Icons.check_circle_outline_rounded
-              : Icons.hourglass_empty_rounded,
+              ? AppIcons.check_circle_outline_rounded
+              : AppIcons.hourglass_empty_rounded,
           color: theme.colorScheme.primary,
         ),
         title: Text(
@@ -276,7 +281,7 @@ class _AmenityRow extends StatelessWidget {
                   color: theme.colorScheme.onSurfaceVariant,
                 ),
               ),
-        trailing: const Icon(Icons.chevron_right_rounded),
+        trailing: const Icon(AppIcons.chevron_right_rounded),
       ),
     );
   }

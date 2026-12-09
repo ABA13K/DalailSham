@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/widgets/animated_cta_button.dart';
 import '../../../../l10n/generated/app_localizations.dart';
 import '../../domain/entities/password_change.dart';
 import 'auth_widgets.dart';
@@ -105,15 +106,11 @@ class _PasswordChangeFormState extends State<PasswordChangeForm> {
             },
           ),
           const SizedBox(height: 20),
-          FilledButton(
+          AnimatedCtaButton(
             key: const ValueKey('password-submit'),
-            onPressed: _isSubmitting ? null : _submit,
-            child: _isSubmitting
-                ? const SizedBox.square(
-                    dimension: 18,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : Text(l10n.changePasswordTitle),
+            label: l10n.changePasswordTitle,
+            onPressed: _submit,
+            busy: _isSubmitting,
           ),
         ],
       ),

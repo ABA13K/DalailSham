@@ -1,9 +1,11 @@
+import 'package:dali_alsham/core/icons/app_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/centered_content.dart';
+import '../../../../core/widgets/pull_to_refresh.dart';
 import '../../../../core/widgets/shimmer.dart';
 import '../../../../di/injection.dart';
 import '../../../../l10n/generated/app_localizations.dart';
@@ -37,7 +39,7 @@ class ServiceStoryListPage extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final locale = Localizations.localeOf(context).languageCode;
 
-    void fetch(ServiceStoryListCubit cubit) =>
+    Future<void> fetch(ServiceStoryListCubit cubit) =>
         cubit.load(serviceId: serviceId, locale: locale);
 
     return BlocProvider(
@@ -55,21 +57,29 @@ class ServiceStoryListPage extends StatelessWidget {
           ),
         ),
         body: CenteredContent(
-          child: BlocBuilder<ServiceStoryListCubit, ServiceStoryListState>(
-            builder: (context, state) => switch (state.status) {
-              ServiceStoryListStatus.initial ||
-              ServiceStoryListStatus.loading => const _StoriesShimmer(),
-              ServiceStoryListStatus.failure => _StoriesMessage(
-                icon: Icons.cloud_off_rounded,
-                message: l10n.placesError,
-                action: FilledButton.icon(
-                  onPressed: () => fetch(context.read<ServiceStoryListCubit>()),
-                  icon: const Icon(Icons.refresh_rounded),
-                  label: Text(l10n.retry),
-                ),
+          child: Builder(
+            builder: (context) => PullToRefresh(
+              onRefresh: () => fetch(context.read<ServiceStoryListCubit>()),
+              child: BlocBuilder<ServiceStoryListCubit, ServiceStoryListState>(
+                builder: (context, state) => switch (state.status) {
+                  ServiceStoryListStatus.initial ||
+                  ServiceStoryListStatus.loading => const _StoriesShimmer(),
+                  ServiceStoryListStatus.failure => FillViewport(
+                    child: _StoriesMessage(
+                      icon: AppIcons.cloud_off_rounded,
+                      message: l10n.placesError,
+                      action: FilledButton.icon(
+                        onPressed: () =>
+                            fetch(context.read<ServiceStoryListCubit>()),
+                        icon: const Icon(AppIcons.refresh_rounded),
+                        label: Text(l10n.retry),
+                      ),
+                    ),
+                  ),
+                  ServiceStoryListStatus.ready => _StoriesBody(state: state),
+                },
               ),
-              ServiceStoryListStatus.ready => _StoriesBody(state: state),
-            },
+            ),
           ),
         ),
       ),
@@ -87,15 +97,18 @@ class _StoriesBody extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
 
     if (state.stories.isEmpty) {
-      return _StoriesMessage(
-        icon: Icons.auto_stories_rounded,
-        message: l10n.serviceStoriesEmpty,
+      return FillViewport(
+        child: _StoriesMessage(
+          icon: AppIcons.auto_stories_rounded,
+          message: l10n.serviceStoriesEmpty,
+        ),
       );
     }
 
     final stories = state.stories;
 
     return CustomScrollView(
+      physics: const AlwaysScrollableScrollPhysics(),
       slivers: [
         SliverPadding(
           padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
@@ -255,7 +268,7 @@ class _StoryRow extends StatelessWidget {
               ),
               const SizedBox(width: 8),
               Icon(
-                Icons.chevron_right_rounded,
+                AppIcons.chevron_right_rounded,
                 color: theme.colorScheme.outline,
               ),
             ],
@@ -305,3 +318,4 @@ class _StoriesMessage extends StatelessWidget {
     );
   }
 }
+

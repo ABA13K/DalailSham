@@ -1,5 +1,6 @@
 import 'package:dali_alsham/core/error/result.dart';
 
+import '../entities/my_review.dart';
 import '../entities/service_detail.dart';
 import '../entities/service_product.dart';
 import '../entities/service_review.dart';
@@ -41,4 +42,29 @@ abstract interface class ServiceProfileRepository {
     required ServiceReviewSort sort,
     bool authenticated,
   });
+
+  /// One page of the reviews the signed-in reader wrote, newest first.
+  Future<Result<MyReviewPage>> getMyReviews({
+    required String locale,
+    required int page,
+  });
+
+  /// Rates a service once; a second attempt fails with the backend's refusal.
+  Future<Result<ServiceReview>> createReview({
+    required String slug,
+    required String locale,
+    required int rating,
+    String? comment,
+  });
+
+  /// Rewrites the reader's own review.
+  Future<Result<ServiceReview>> updateReview({
+    required int id,
+    required String locale,
+    required int rating,
+    String? comment,
+  });
+
+  /// Removes the reader's own review and answers with the backend's message.
+  Future<Result<String>> deleteReview({required int id});
 }

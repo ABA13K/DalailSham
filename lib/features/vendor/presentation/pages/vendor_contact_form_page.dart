@@ -1,3 +1,4 @@
+import 'package:dali_alsham/core/icons/app_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -63,6 +64,7 @@ class _VendorContactFormPageState extends State<VendorContactFormPage> {
     final type = await showOptionSheet<ContactType>(
       context,
       title: l10n.chooseContactType,
+      hintText: l10n.searchTypesHint,
       label: (type) => type.label,
       load: _loadTypes,
     );
@@ -148,7 +150,7 @@ class _VendorContactFormPageState extends State<VendorContactFormPage> {
                     contentPadding: EdgeInsets.zero,
                     leading: Icon(
                       _type == null
-                          ? Icons.category_rounded
+                          ? AppIcons.category_rounded
                           : contactTypeIcon(_type!),
                       color: theme.colorScheme.primary,
                     ),
@@ -160,7 +162,7 @@ class _VendorContactFormPageState extends State<VendorContactFormPage> {
                             )
                           : null,
                     ),
-                    trailing: const Icon(Icons.chevron_right_rounded),
+                    trailing: const Icon(AppIcons.chevron_right_rounded),
                     onTap: _pickType,
                   ),
                   const SizedBox(height: 12),

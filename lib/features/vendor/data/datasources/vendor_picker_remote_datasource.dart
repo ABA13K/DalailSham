@@ -1,4 +1,4 @@
-import 'package:dio/dio.dart';
+﻿import 'package:dio/dio.dart';
 
 import '../../../../core/error/exceptions.dart';
 import '../../../../core/network/api_client.dart';
@@ -19,7 +19,7 @@ abstract interface class VendorPickerRemoteDataSource {
   });
 }
 
-/// Remote data source backed by the Dali Alsham vendor pick lists.
+/// Remote data source backed by the Dalil Dimashq vendor pick lists.
 ///
 /// Both are public — the form is filled by someone who has no token yet.
 class DalilVendorPickerRemoteDataSource

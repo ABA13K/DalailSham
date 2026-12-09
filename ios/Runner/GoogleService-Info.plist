@@ -9,7 +9,7 @@
 	<key>PLIST_VERSION</key>
 	<string>1</string>
 	<key>BUNDLE_ID</key>
-	<string>com.dalialsham.daliAlsham.RunnerTests</string>
+	<string>com.dalialsham.daliAlsham</string>
 	<key>PROJECT_ID</key>
 	<string>dalildimashq-8e622</string>
 	<key>STORAGE_BUCKET</key>

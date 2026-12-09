@@ -1,3 +1,4 @@
+import 'package:dali_alsham/core/icons/app_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -279,7 +280,7 @@ class _StoryChrome extends StatelessWidget {
                       onPressed: onClose,
                       tooltip: l10n.storiesClose,
                       icon: const Icon(
-                        Icons.close_rounded,
+                        AppIcons.close_rounded,
                         color: Colors.white,
                       ),
                     ),
@@ -412,7 +413,7 @@ class _StorySlide extends StatelessWidget {
                         children: [
                           if (place.distanceMeters != null)
                             _InfoChip(
-                              icon: Icons.near_me_rounded,
+                              icon: AppIcons.near_me_rounded,
                               label: formatDistance(
                                 l10n,
                                 place.distanceMeters!,
@@ -420,7 +421,7 @@ class _StorySlide extends StatelessWidget {
                             ),
                           if (place.openingHours != null)
                             _InfoChip(
-                              icon: Icons.schedule_rounded,
+                              icon: AppIcons.schedule_rounded,
                               label: place.openingHours!,
                               ltrText: true,
                             ),
@@ -439,7 +440,7 @@ class _StorySlide extends StatelessWidget {
                           ),
                           shape: const StadiumBorder(),
                         ),
-                        icon: const Icon(Icons.arrow_forward_rounded),
+                        icon: const Icon(AppIcons.arrow_forward_rounded),
                         label: Text(l10n.viewPlace),
                       ),
                     ],
@@ -553,3 +554,4 @@ class _InfoChip extends StatelessWidget {
     );
   }
 }
+

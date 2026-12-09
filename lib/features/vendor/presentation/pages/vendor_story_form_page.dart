@@ -1,7 +1,10 @@
+import 'package:dali_alsham/core/icons/app_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/translation/auto_translation.dart';
+import '../../../../core/widgets/animated_cta_button.dart';
 import '../../../../core/widgets/centered_content.dart';
 import '../../../../di/injection.dart';
 import '../../../../l10n/generated/app_localizations.dart';
@@ -26,12 +29,20 @@ class VendorStoryFormPage extends StatefulWidget {
 class _OptionRow {
   _OptionRow()
     : arabic = TextEditingController(),
-      english = TextEditingController();
+      english = TextEditingController() {
+    auto = AutoTranslation(source: arabic, target: english)..start();
+  }
 
   final TextEditingController arabic;
   final TextEditingController english;
 
+  /// Keeps the English choice filled from the Arabic one.
+  late final AutoTranslation auto;
+
+  Future<void> settle() => auto.settle();
+
   void dispose() {
+    auto.dispose();
     arabic.dispose();
     english.dispose();
   }
@@ -59,13 +70,28 @@ class _VendorStoryFormPageState extends State<VendorStoryFormPage> {
   /// A poll starts with the fewest choices the endpoint accepts.
   final List<_OptionRow> _options = [_OptionRow(), _OptionRow()];
 
+  /// The caption and the poll question keep their English lines filled.
+  late final AutoTranslation _captionAuto;
+  late final AutoTranslation _questionAuto;
+
   /// The picture or clip chosen on the device. Nothing uploads until the story
   /// is posted, so it rides with the write.
   AvatarFile? _file;
 
   @override
+  void initState() {
+    super.initState();
+    _captionAuto = AutoTranslation(source: _captionAr, target: _captionEn)
+      ..start();
+    _questionAuto = AutoTranslation(source: _questionAr, target: _questionEn)
+      ..start();
+  }
+
+  @override
   void dispose() {
     _cubit.close();
+    _captionAuto.dispose();
+    _questionAuto.dispose();
     _captionAr.dispose();
     _captionEn.dispose();
     _questionAr.dispose();
@@ -116,6 +142,14 @@ class _VendorStoryFormPageState extends State<VendorStoryFormPage> {
       messenger
         ..hideCurrentSnackBar()
         ..showSnackBar(SnackBar(content: Text(message)));
+    }
+
+    // The English lines are filled before the payload is read, so a quick save
+    // still carries them.
+    await _captionAuto.settle();
+    await _questionAuto.settle();
+    for (final option in _options) {
+      await option.settle();
     }
 
     if (!(_formKey.currentState?.validate() ?? false)) return;
@@ -185,8 +219,9 @@ class _VendorStoryFormPageState extends State<VendorStoryFormPage> {
         (value?.length ?? 0) > _textCeiling ? l10n.tooLong : null;
 
     String? checkQuestion(String? value) {
-      final required =
-          value == null || value.trim().isEmpty ? l10n.fieldRequired : null;
+      final required = value == null || value.trim().isEmpty
+          ? l10n.fieldRequired
+          : null;
       if (required != null) return required;
       return value!.length > _textCeiling ? l10n.tooLong : null;
     }
@@ -232,11 +267,7 @@ class _VendorStoryFormPageState extends State<VendorStoryFormPage> {
                   ),
                   const SizedBox(height: 16),
                   if (_type != VendorStoryType.poll) ...[
-                    _Media(
-                      type: _type,
-                      file: _file,
-                      onPick: _pickFile,
-                    ),
+                    _Media(type: _type, file: _file, onPick: _pickFile),
                     const SizedBox(height: 16),
                   ],
                   AuthTextField(
@@ -285,7 +316,7 @@ class _VendorStoryFormPageState extends State<VendorStoryFormPage> {
                         child: TextButton.icon(
                           key: const ValueKey('story-option-add'),
                           onPressed: _addOption,
-                          icon: const Icon(Icons.add_circle_rounded),
+                          icon: const Icon(AppIcons.add_circle_rounded),
                           label: Text(l10n.storyAddOption),
                         ),
                       ),
@@ -293,17 +324,11 @@ class _VendorStoryFormPageState extends State<VendorStoryFormPage> {
                   ],
                   const SizedBox(height: 20),
                   BlocBuilder<VendorStoryCubit, VendorStoryState>(
-                    builder: (context, state) => FilledButton(
+                    builder: (context, state) => AnimatedCtaButton(
                       key: const ValueKey('story-save'),
-                      onPressed: state.isBusy ? null : _submit,
-                      child: state.isBusy
-                          ? const SizedBox.square(
-                              dimension: 18,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                              ),
-                            )
-                          : Text(l10n.storyPublish),
+                      label: l10n.storyPublish,
+                      onPressed: _submit,
+                      busy: state.isBusy,
                     ),
                   ),
                   const SizedBox(height: 10),
@@ -368,7 +393,7 @@ class _VendorStoryFormPageState extends State<VendorStoryFormPage> {
             IconButton(
               key: ValueKey('story-option-remove-$index'),
               tooltip: l10n.storyRemoveOption,
-              icon: const Icon(Icons.remove_circle_outline_rounded),
+              icon: const Icon(AppIcons.remove_circle_outline_rounded),
               onPressed: () => _removeOption(index),
             ),
         ],
@@ -376,30 +401,24 @@ class _VendorStoryFormPageState extends State<VendorStoryFormPage> {
     );
   }
 
-  static String _typeLabel(
-    AppLocalizations l10n,
-    VendorStoryType type,
-  ) => switch (type) {
-    VendorStoryType.image => l10n.storyTypeImage,
-    VendorStoryType.video => l10n.storyTypeVideo,
-    VendorStoryType.poll => l10n.storyTypePoll,
-  };
+  static String _typeLabel(AppLocalizations l10n, VendorStoryType type) =>
+      switch (type) {
+        VendorStoryType.image => l10n.storyTypeImage,
+        VendorStoryType.video => l10n.storyTypeVideo,
+        VendorStoryType.poll => l10n.storyTypePoll,
+      };
 
   static IconData _typeIcon(VendorStoryType type) => switch (type) {
-    VendorStoryType.image => Icons.image_rounded,
-    VendorStoryType.video => Icons.movie_creation_rounded,
-    VendorStoryType.poll => Icons.poll_rounded,
+    VendorStoryType.image => AppIcons.image_rounded,
+    VendorStoryType.video => AppIcons.movie_creation_rounded,
+    VendorStoryType.poll => AppIcons.poll_rounded,
   };
 }
 
 /// The picture or clip chosen for the story, and the button that opens the
 /// gallery for it.
 class _Media extends StatelessWidget {
-  const _Media({
-    required this.type,
-    required this.file,
-    required this.onPick,
-  });
+  const _Media({required this.type, required this.file, required this.onPick});
 
   final VendorStoryType type;
   final AvatarFile? file;
@@ -414,7 +433,7 @@ class _Media extends StatelessWidget {
     Widget placeholder() => ColoredBox(
       color: theme.colorScheme.primaryContainer,
       child: Icon(
-        isVideo ? Icons.smart_display_rounded : Icons.add_a_photo_rounded,
+        isVideo ? AppIcons.smart_display_rounded : AppIcons.add_a_photo_rounded,
         size: 48,
         color: theme.colorScheme.onPrimaryContainer,
       ),
@@ -450,8 +469,8 @@ class _Media extends StatelessWidget {
             onPressed: onPick,
             icon: Icon(
               isVideo
-                  ? Icons.movie_creation_rounded
-                  : Icons.image_rounded,
+                  ? AppIcons.movie_creation_rounded
+                  : AppIcons.image_rounded,
             ),
             label: Text(isVideo ? l10n.storyPickVideo : l10n.storyPickPhoto),
           ),
@@ -477,7 +496,7 @@ class _Clip extends StatelessWidget {
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Icon(
-            Icons.play_circle_rounded,
+            AppIcons.play_circle_rounded,
             size: 48,
             color: theme.colorScheme.onPrimaryContainer,
           ),

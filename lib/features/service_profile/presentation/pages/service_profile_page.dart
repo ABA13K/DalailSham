@@ -1,26 +1,44 @@
+import 'package:dali_alsham/core/icons/app_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../../../core/animation/app_motion.dart';
+import '../../../../core/error/failures.dart';
 import '../../../../core/settings/presentation/token_cubit.dart';
 import '../../../../core/widgets/centered_content.dart';
+import '../../../../core/widgets/pull_to_refresh.dart';
 import '../../../../core/widgets/shimmer.dart';
 import '../../../../di/injection.dart';
 import '../../../../l10n/generated/app_localizations.dart';
 import '../../../favorites/presentation/widgets/favorite_button.dart';
 import '../../../location/presentation/location_cubit.dart';
+import '../../../service_chat/domain/entities/service_chat_conversation.dart';
+import '../../../service_chat/domain/usecases/get_service_chat_conversations.dart';
+import '../../../service_chat/domain/usecases/start_service_chat.dart';
+import '../../../service_chat/presentation/pages/service_chat_page.dart';
 import '../../../services/domain/entities/service_summary.dart';
+import '../../../services/domain/usecases/get_nearby_services.dart';
 import '../../domain/entities/service_detail.dart';
+import '../../domain/usecases/create_service_review.dart';
+import '../../domain/usecases/delete_service_review.dart';
 import '../../domain/usecases/get_service_detail.dart';
 import '../../domain/usecases/get_service_images.dart';
 import '../../domain/usecases/get_service_product_categories.dart';
 import '../../domain/usecases/get_service_products.dart';
 import '../../domain/usecases/get_service_reviews.dart';
+import '../../domain/usecases/update_service_review.dart';
 import '../cubit/service_menu_cubit.dart';
+import '../cubit/service_nearby_cubit.dart';
 import '../cubit/service_profile_cubit.dart';
+import '../cubit/service_review_write_cubit.dart';
 import '../cubit/service_reviews_cubit.dart';
+import '../widgets/service_amenities_grid.dart';
 import '../widgets/service_gallery_strip.dart';
+import '../widgets/service_hero.dart';
 import '../widgets/service_menu_section.dart';
+import '../widgets/service_nearby_section.dart';
 import '../widgets/service_profile_shared.dart';
 import '../widgets/service_reviews_section.dart';
 
@@ -28,13 +46,27 @@ import '../widgets/service_reviews_section.dart';
 /// what readers said, read from the public or signed-in endpoints depending on
 /// whether a token is stored.
 class ServiceProfilePage extends StatelessWidget {
-  const ServiceProfilePage({super.key, required this.slug, this.initialName});
+  const ServiceProfilePage({
+    super.key,
+    required this.slug,
+    this.initialName,
+    this.initialImageUrl,
+    this.heroTag,
+  });
 
   /// URL identifier of the service (`amran` in `/services/amran`).
   final String slug;
 
   /// Name the listing already knew, shown until the record arrives.
   final String? initialName;
+
+  /// Picture the listing already had, so the cover is not bare while the
+  /// record is on its way and the picture can fly in from the tapped card.
+  final String? initialImageUrl;
+
+  /// The tag the card's picture flies under; a profile opened from somewhere
+  /// without a picture has none and simply appears.
+  final String? heroTag;
 
   @override
   Widget build(BuildContext context) {
@@ -72,51 +104,127 @@ class ServiceProfilePage extends StatelessWidget {
               ServiceReviewsCubit(getIt<GetServiceReviews>())
                 ..load(slug: slug, locale: locale, authenticated: hasToken),
         ),
+        BlocProvider(
+          create: (_) => ServiceNearbyCubit(getIt<GetNearbyServices>())
+            ..load(
+              slug: slug,
+              locale: locale,
+              authenticated: hasToken,
+              userLat: userLat,
+              userLng: userLng,
+            ),
+        ),
+        BlocProvider(
+          create: (_) => ServiceReviewWriteCubit(
+            getIt<CreateServiceReview>(),
+            getIt<UpdateServiceReview>(),
+            getIt<DeleteServiceReview>(),
+          ),
+        ),
       ],
-      child: _ServiceProfileView(initialName: initialName),
+      child: _ServiceProfileView(
+        initialName: initialName,
+        initialImageUrl: initialImageUrl,
+        heroTag: heroTag,
+      ),
     );
   }
 }
 
 class _ServiceProfileView extends StatelessWidget {
-  const _ServiceProfileView({this.initialName});
+  const _ServiceProfileView({
+    this.initialName,
+    this.initialImageUrl,
+    this.heroTag,
+  });
 
   final String? initialName;
+  final String? initialImageUrl;
+  final String? heroTag;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+
+    /// The cover bar, shared by the loading skeleton and the loaded record so
+    /// the picture has somewhere to land on the very first frame.
+    SliverAppBar cover({
+      required String title,
+      required Widget background,
+      List<Widget> actions = const [],
+    }) => SliverAppBar(
+      pinned: true,
+      expandedHeight: 320,
+      backgroundColor: theme.colorScheme.surface,
+      foregroundColor: theme.colorScheme.primary,
+      title: Text(
+        title,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: TextStyle(
+          color: theme.colorScheme.primary,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
+      actions: actions,
+      flexibleSpace: FlexibleSpaceBar(
+        collapseMode: CollapseMode.parallax,
+        background: background,
+      ),
+    );
 
     return BlocBuilder<ServiceProfileCubit, ServiceProfileState>(
       builder: (context, state) {
         final detail = state.detail;
         final title = detail?.name ?? initialName ?? l10n.profileTitle;
 
+        Future<void> refresh() => context.read<ServiceProfileCubit>().refresh();
+
         if (state.status == ServiceProfileStatus.failure) {
+          // The cover stays even when the record does not arrive, so the
+          // picture the reader tapped is still where they expect it.
           return Scaffold(
-            appBar: AppBar(title: Text(title, maxLines: 1)),
-            body: CenteredContent(
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      Icons.cloud_off_rounded,
-                      size: 56,
-                      color: Theme.of(context).colorScheme.outline,
+            backgroundColor: theme.colorScheme.surface,
+            body: PullToRefresh(
+              onRefresh: refresh,
+              child: CustomScrollView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                slivers: [
+                  cover(
+                    title: title,
+                    background: ServiceHeroPlaceholder(
+                      imageUrl: initialImageUrl,
+                      heroTag: heroTag,
                     ),
-                    const SizedBox(height: 12),
-                    Text(l10n.placesError, textAlign: TextAlign.center),
-                    const SizedBox(height: 16),
-                    FilledButton.icon(
-                      onPressed: () =>
-                          context.read<ServiceProfileCubit>().refresh(),
-                      icon: const Icon(Icons.refresh_rounded),
-                      label: Text(l10n.retry),
+                  ),
+                  SliverFillRemaining(
+                    hasScrollBody: false,
+                    child: CenteredContent(
+                      child: Padding(
+                        padding: const EdgeInsets.all(24),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              AppIcons.cloud_off_rounded,
+                              size: 56,
+                              color: theme.colorScheme.outline,
+                            ),
+                            const SizedBox(height: 12),
+                            Text(l10n.placesError, textAlign: TextAlign.center),
+                            const SizedBox(height: 16),
+                            FilledButton.icon(
+                              onPressed: refresh,
+                              icon: const Icon(AppIcons.refresh_rounded),
+                              label: Text(l10n.retry),
+                            ),
+                          ],
+                        ),
+                      ),
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
           );
@@ -124,59 +232,72 @@ class _ServiceProfileView extends StatelessWidget {
 
         if (detail == null) {
           return Scaffold(
-            appBar: AppBar(title: Text(title, maxLines: 1)),
-            body: const _ProfileShimmer(),
+            backgroundColor: theme.colorScheme.surface,
+            body: PullToRefresh(
+              onRefresh: refresh,
+              child: CustomScrollView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                slivers: [
+                  cover(
+                    title: title,
+                    background: ServiceHeroPlaceholder(
+                      imageUrl: initialImageUrl,
+                      heroTag: heroTag,
+                    ),
+                  ),
+                  const SliverToBoxAdapter(child: _ProfileShimmer()),
+                ],
+              ),
+            ),
           );
         }
 
         return Scaffold(
-          body: CustomScrollView(
-            slivers: [
-              SliverAppBar(
-                pinned: true,
-                expandedHeight: 240,
-                backgroundColor: Theme.of(context).colorScheme.primary,
-                foregroundColor: Colors.white,
-                title: Text(
-                  title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontWeight: FontWeight.w600,
+          backgroundColor: theme.colorScheme.surface,
+          body: PullToRefresh(
+            onRefresh: refresh,
+            child: CustomScrollView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              slivers: [
+                cover(
+                  title: title,
+                  actions: [
+                    _HeroFavorite(target: _favoriteTargetOf(detail)),
+                    const SizedBox(width: 4),
+                  ],
+                  background: ServiceHero(
+                    detail: detail,
+                    images: state.images,
+                    heroTag: heroTag,
+                    fallbackUrl: initialImageUrl,
                   ),
                 ),
-                flexibleSpace: FlexibleSpaceBar(
-                  collapseMode: CollapseMode.parallax,
-                  background: Stack(
-                    fit: StackFit.expand,
-                    children: [
-                      ServicePhoto(
-                        url: detail.mainImage,
-                        icon: Icons.storefront_rounded,
-                      ),
-                      const DecoratedBox(
+                // The white sheet rises over the bottom of the hero, so its
+                // rounded top corners sit on the picture.
+                SliverToBoxAdapter(
+                  child: FadeSlideIn(
+                    offset: 24,
+                    child: Transform.translate(
+                      offset: const Offset(0, -24),
+                      child: Container(
                         decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            begin: Alignment.topCenter,
-                            end: Alignment.bottomCenter,
-                            colors: [Colors.transparent, Colors.black54],
+                          color: theme.colorScheme.surface,
+                          borderRadius: const BorderRadius.vertical(
+                            top: Radius.circular(28),
+                          ),
+                        ),
+                        child: CenteredContent(
+                          child: Padding(
+                            padding: const EdgeInsets.fromLTRB(16, 20, 16, 40),
+                            child: _DetailBody(detail: detail),
                           ),
                         ),
                       ),
-                    ],
+                    ),
                   ),
                 ),
-              ),
-              SliverToBoxAdapter(
-                child: CenteredContent(
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 36),
-                    child: _DetailBody(detail: detail),
-                  ),
-                ),
-              ),
-            ],
+              ],
+            ),
           ),
         );
       },
@@ -184,15 +305,55 @@ class _ServiceProfileView extends StatelessWidget {
   }
 }
 
-class _DetailBody extends StatelessWidget {
+enum _DetailTab {
+  overview,
+  phones,
+  social,
+  contact,
+  photos,
+  menu,
+  nearby,
+  reviews,
+}
+
+class _DetailBody extends StatefulWidget {
   const _DetailBody({required this.detail});
 
   final ServiceDetail detail;
 
   @override
+  State<_DetailBody> createState() => _DetailBodyState();
+}
+
+class _DetailBodyState extends State<_DetailBody> {
+  _DetailTab _tab = _DetailTab.overview;
+
+  @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final theme = Theme.of(context);
+    final detail = widget.detail;
+    final nearby = context.watch<ServiceNearbyCubit>().state;
+    // A tab only appears when the service has something to put in it.
+    final hasOverview =
+        detail.workingHours.isNotEmpty ||
+        (detail.description?.trim().isNotEmpty ?? false) ||
+        detail.amenities.isNotEmpty;
+    final hasNearby =
+        nearby.status != ServiceNearbyStatus.ready ||
+        nearby.services.isNotEmpty;
+    final tabs = <_DetailTab>[
+      if (hasOverview) _DetailTab.overview,
+      if (_ContactSection.hasLines(detail, _ContactKind.phones))
+        _DetailTab.phones,
+      if (_ContactSection.hasLines(detail, _ContactKind.social))
+        _DetailTab.social,
+      if (_ContactSection.hasLines(detail, _ContactKind.other))
+        _DetailTab.contact,
+      if (detail.imagesCount > 0) _DetailTab.photos,
+      if (detail.productsCount > 0) _DetailTab.menu,
+      if (hasNearby) _DetailTab.nearby,
+      _DetailTab.reviews,
+    ];
+    final selected = tabs.contains(_tab) ? _tab : tabs.first;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -200,81 +361,213 @@ class _DetailBody extends StatelessWidget {
         _HeadingCard(detail: detail),
         const SizedBox(height: 16),
         _QuickActions(detail: detail),
-        if (detail.description != null) ...[
-          const SizedBox(height: 24),
-          ServiceSectionHeader(
-            icon: Icons.info_outline_rounded,
-            title: l10n.sectionAbout,
-          ),
-          const SizedBox(height: 8),
-          Text(
-            detail.description!,
-            style: theme.textTheme.bodyMedium?.copyWith(height: 1.5),
-          ),
-        ],
-        const SizedBox(height: 24),
-        ServiceSectionHeader(
-          icon: Icons.photo_library_outlined,
-          title: l10n.sectionPhotos,
-          trailing: detail.imagesCount > 0
-              ? Text(
-                  l10n.photosCount(detail.imagesCount),
-                  style: theme.textTheme.labelMedium?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                )
-              : null,
+        const SizedBox(height: 20),
+        _SectionGrid(
+          tabs: tabs,
+          selected: selected,
+          onSelected: (tab) => setState(() => _tab = tab),
         ),
-        const SizedBox(height: 12),
-        const ServiceGalleryStrip(),
-        const SizedBox(height: 24),
-        const ServiceMenuSection(),
-        const SizedBox(height: 24),
-        const ServiceReviewsSection(),
-        if (detail.contacts.isNotEmpty) ...[
-          const SizedBox(height: 24),
-          ServiceSectionHeader(
-            icon: Icons.contact_phone_outlined,
-            title: l10n.sectionContact,
+        const SizedBox(height: 20),
+        AnimatedSwitcher(
+          duration: const Duration(milliseconds: 200),
+          child: KeyedSubtree(
+            key: ValueKey(selected),
+            child: _sectionBody(context, selected),
           ),
-          const SizedBox(height: 10),
-          _ContactsCard(contacts: detail.contacts),
-        ],
-        if (detail.workingHours.isNotEmpty) ...[
-          const SizedBox(height: 24),
-          ServiceSectionHeader(
-            icon: Icons.access_time_rounded,
-            title: l10n.sectionHours,
-          ),
-          const SizedBox(height: 10),
-          _HoursCard(days: detail.workingHours),
-        ],
-        if (detail.amenities.isNotEmpty) ...[
-          const SizedBox(height: 24),
-          ServiceSectionHeader(
-            icon: Icons.auto_awesome_outlined,
-            title: l10n.sectionAmenities,
-          ),
-          const SizedBox(height: 10),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              for (final amenity in detail.amenities)
-                Chip(
-                  avatar: Icon(
-                    Icons.check_circle_rounded,
-                    size: 16,
-                    color: theme.colorScheme.primary,
-                  ),
-                  label: Text(amenity),
-                ),
-            ],
-          ),
-        ],
+        ),
       ],
     );
   }
+
+  Widget _sectionBody(BuildContext context, _DetailTab tab) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final detail = widget.detail;
+
+    return switch (tab) {
+      _DetailTab.overview => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (detail.workingHours.isNotEmpty) ...[
+            ServiceSectionHeader(
+              icon: AppIcons.access_time_rounded,
+              title: l10n.sectionHours,
+            ),
+            const SizedBox(height: 10),
+            _HoursCard(days: detail.workingHours),
+            const SizedBox(height: 24),
+          ],
+          if (detail.description != null) ...[
+            ServiceSectionHeader(
+              icon: AppIcons.info_outline_rounded,
+              title: l10n.sectionAbout,
+            ),
+            const SizedBox(height: 8),
+            Text(
+              detail.description!,
+              style: theme.textTheme.bodyMedium?.copyWith(height: 1.5),
+            ),
+            const SizedBox(height: 24),
+          ],
+          if (detail.amenities.isNotEmpty)
+            ServiceAmenitiesGrid(amenities: detail.amenities),
+        ],
+      ),
+      _DetailTab.phones => _ContactSection(
+        kind: _ContactKind.phones,
+        detail: detail,
+      ),
+      _DetailTab.social => _ContactSection(
+        kind: _ContactKind.social,
+        detail: detail,
+      ),
+      _DetailTab.contact => _ContactSection(
+        kind: _ContactKind.other,
+        detail: detail,
+      ),
+      _DetailTab.photos => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          ServiceSectionHeader(
+            icon: AppIcons.photo_library_outlined,
+            title: l10n.sectionPhotos,
+            trailing: detail.imagesCount > 0
+                ? Text(
+                    l10n.photosCount(detail.imagesCount),
+                    style: theme.textTheme.labelMedium?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  )
+                : null,
+          ),
+          const SizedBox(height: 12),
+          const ServiceGalleryStrip(),
+        ],
+      ),
+      _DetailTab.menu => const ServiceMenuSection(),
+      _DetailTab.nearby => const ServiceNearbySection(),
+      _DetailTab.reviews => ServiceReviewsSection(slug: detail.slug),
+    };
+  }
+}
+
+/// The grid of section tiles; picking one shows its content underneath.
+class _SectionGrid extends StatelessWidget {
+  const _SectionGrid({
+    required this.tabs,
+    required this.selected,
+    required this.onSelected,
+  });
+
+  final List<_DetailTab> tabs;
+  final _DetailTab selected;
+  final ValueChanged<_DetailTab> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final columns = constraints.maxWidth >= 520 ? 3 : 2;
+        const spacing = 8.0;
+        final width =
+            (constraints.maxWidth - spacing * (columns - 1)) / columns;
+
+        return Wrap(
+          spacing: spacing,
+          runSpacing: spacing,
+          children: [
+            for (final tab in tabs)
+              SizedBox(
+                width: width,
+                height: 54,
+                child: _SectionTile(
+                  tab: tab,
+                  selected: tab == selected,
+                  onTap: () => onSelected(tab),
+                ),
+              ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+class _SectionTile extends StatelessWidget {
+  const _SectionTile({
+    required this.tab,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final _DetailTab tab;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final foreground = selected ? scheme.onPrimary : scheme.onSurface;
+
+    return Material(
+      color: selected ? scheme.primary : scheme.surfaceContainerHighest,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: BorderSide(
+          color: selected ? scheme.primary : scheme.outlineVariant,
+        ),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        key: ValueKey('service-tab-${tab.name}'),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 10),
+          child: Row(
+            children: [
+              Icon(_icon(tab), size: 19, color: foreground),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  _label(l10n, tab),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.labelMedium?.copyWith(
+                    color: foreground,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  static IconData _icon(_DetailTab tab) => switch (tab) {
+    _DetailTab.overview => AppIcons.info_outline_rounded,
+    _DetailTab.phones => AppIcons.call_rounded,
+    _DetailTab.social => AppIcons.group_rounded,
+    _DetailTab.contact => AppIcons.contact_phone_outlined,
+    _DetailTab.photos => AppIcons.photo_library_outlined,
+    _DetailTab.menu => AppIcons.restaurant_menu_rounded,
+    _DetailTab.nearby => AppIcons.near_me_rounded,
+    _DetailTab.reviews => AppIcons.star_rounded,
+  };
+
+  static String _label(AppLocalizations l10n, _DetailTab tab) => switch (tab) {
+    _DetailTab.overview => l10n.tabOverview,
+    _DetailTab.phones => l10n.sectionPhones,
+    _DetailTab.social => l10n.sectionSocial,
+    _DetailTab.contact => l10n.tabContact,
+    _DetailTab.photos => l10n.sectionPhotos,
+    _DetailTab.menu => l10n.sectionMenu,
+    _DetailTab.nearby => l10n.sectionNearby,
+    _DetailTab.reviews => l10n.sectionReviews,
+  };
 }
 
 class _HeadingCard extends StatelessWidget {
@@ -303,6 +596,17 @@ class _HeadingCard extends StatelessWidget {
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                ClipOval(
+                  child: SizedBox(
+                    width: 56,
+                    height: 56,
+                    child: ServicePhoto(
+                      url: detail.mainImage,
+                      icon: AppIcons.storefront_rounded,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -326,7 +630,6 @@ class _HeadingCard extends StatelessWidget {
                     ],
                   ),
                 ),
-                FavoriteButton(service: _favoriteTarget),
               ],
             ),
             const SizedBox(height: 10),
@@ -335,22 +638,24 @@ class _HeadingCard extends StatelessWidget {
               runSpacing: 6,
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
-                ServiceStars(rating: detail.rating, size: 18),
-                Text(
-                  detail.rating.toStringAsFixed(1),
-                  style: theme.textTheme.titleSmall?.copyWith(
-                    fontWeight: FontWeight.w700,
+                if (detail.rating > 0) ...[
+                  ServiceStars(rating: detail.rating, size: 18),
+                  Text(
+                    detail.rating.toStringAsFixed(1),
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
-                ),
-                Text(
-                  l10n.reviewsCount(detail.reviewsCount),
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: scheme.onSurfaceVariant,
+                  Text(
+                    l10n.reviewsCount(detail.reviewsCount),
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                    ),
                   ),
-                ),
+                ],
                 if (distance != null)
                   _Badge(
-                    icon: Icons.near_me_rounded,
+                    icon: AppIcons.near_me_rounded,
                     text: distance,
                     background: scheme.secondaryContainer,
                     foreground: scheme.onSecondaryContainer,
@@ -358,8 +663,8 @@ class _HeadingCard extends StatelessWidget {
                 if (detail.isOpenNow != null)
                   _Badge(
                     icon: detail.isOpenNow!
-                        ? Icons.schedule_rounded
-                        : Icons.lock_clock_rounded,
+                        ? AppIcons.schedule_rounded
+                        : AppIcons.lock_clock_rounded,
                     text: detail.isOpenNow!
                         ? l10n.statusOpenNow
                         : l10n.statusClosed,
@@ -378,7 +683,7 @@ class _HeadingCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Icon(
-                    Icons.location_on_outlined,
+                    AppIcons.location_on_outlined,
                     size: 18,
                     color: scheme.primary,
                   ),
@@ -408,21 +713,41 @@ class _HeadingCard extends StatelessWidget {
       ),
     );
   }
+}
 
-  /// The heart toggles by slug; the record carries everything else.
-  ServiceSummary get _favoriteTarget => ServiceSummary(
-    id: detail.id,
-    name: detail.name,
-    slug: detail.slug,
-    categoryName: detail.categoryName,
-    regionName: detail.regionName,
-    address: detail.address,
-    rating: detail.rating,
-    reviewsCount: detail.reviewsCount,
-    isFavorited: detail.isFavorited,
-    distanceText: detail.distanceText,
-    imageUrl: detail.mainImage,
-  );
+/// The heart toggles by slug; the record carries everything else.
+ServiceSummary _favoriteTargetOf(ServiceDetail detail) => ServiceSummary(
+  id: detail.id,
+  name: detail.name,
+  slug: detail.slug,
+  categoryName: detail.categoryName,
+  regionName: detail.regionName,
+  address: detail.address,
+  rating: detail.rating,
+  reviewsCount: detail.reviewsCount,
+  isFavorited: detail.isFavorited,
+  distanceText: detail.distanceText,
+  imageUrl: detail.mainImage,
+);
+
+/// The favorite control over the hero, seated on a white disc so the heart
+/// stays legible on any picture.
+class _HeroFavorite extends StatelessWidget {
+  const _HeroFavorite({required this.target});
+
+  final ServiceSummary target;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      margin: const EdgeInsetsDirectional.only(end: 8),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.9),
+        shape: BoxShape.circle,
+      ),
+      child: FavoriteButton(service: target),
+    );
+  }
 }
 
 class _Badge extends StatelessWidget {
@@ -481,7 +806,15 @@ class _QuickActions extends StatelessWidget {
       children: [
         Expanded(
           child: _QuickAction(
-            icon: Icons.call_rounded,
+            icon: AppIcons.support_agent_rounded,
+            label: l10n.chatWithService,
+            onTap: () => _startChat(context),
+          ),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: _QuickAction(
+            icon: AppIcons.call_rounded,
             label: l10n.call,
             onTap: phone == null
                 ? null
@@ -491,7 +824,7 @@ class _QuickActions extends StatelessWidget {
         const SizedBox(width: 8),
         Expanded(
           child: _QuickAction(
-            icon: Icons.directions_rounded,
+            icon: AppIcons.directions_rounded,
             label: l10n.directions,
             onTap: mapsUri == null
                 ? null
@@ -501,7 +834,7 @@ class _QuickActions extends StatelessWidget {
         const SizedBox(width: 8),
         Expanded(
           child: _QuickAction(
-            icon: Icons.public_rounded,
+            icon: AppIcons.public_rounded,
             label: l10n.visitWebsite,
             onTap: website == null
                 ? null
@@ -509,6 +842,56 @@ class _QuickActions extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+
+  /// Opens (or re-opens) the chat room with this service and walks into it.
+  Future<void> _startChat(BuildContext context) async {
+    if (context.read<TokenCubit>().state == null) {
+      context.push('/login');
+      return;
+    }
+
+    final messenger = ScaffoldMessenger.of(context);
+    final started = await getIt<StartServiceChat>()(
+      StartServiceChatParams(serviceId: detail.id),
+    );
+    final startError = started.fold<Failure?>(
+      (failure) => failure,
+      (_) => null,
+    );
+    if (startError != null) {
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(startError.message)));
+      return;
+    }
+
+    // "start" returns no room id, so read the list and find the one it opened.
+    final page = await getIt<GetServiceChatConversations>()(
+      const ServiceChatConversationsParams(page: 1),
+    );
+    final conversation = page.fold<ServiceChatConversation?>((_) => null, (
+      result,
+    ) {
+      for (final room in result.conversations) {
+        if (room.serviceId == detail.id) return room;
+      }
+      return null;
+    });
+
+    if (!context.mounted) return;
+    if (conversation == null) {
+      context.push('/service-chat');
+      return;
+    }
+    context.push(
+      '/service-chat/${conversation.id}',
+      extra: ServiceChatRouteArgs(
+        id: conversation.id,
+        title: detail.name,
+        slug: detail.slug,
+      ),
     );
   }
 
@@ -584,62 +967,229 @@ class _QuickAction extends StatelessWidget {
   }
 }
 
-class _ContactsCard extends StatelessWidget {
-  const _ContactsCard({required this.contacts});
+/// Which lines of a service's contacts a section shows.
+enum _ContactKind { phones, social, other }
 
-  final List<ServiceContactGroup> contacts;
+/// The service's contact lines, split into their own sections: the numbers
+/// under "Phone numbers", the social links under "Social media", and the rest
+/// (email, website, address) under "Contact & location".
+class _ContactSection extends StatelessWidget {
+  const _ContactSection({required this.kind, required this.detail});
+
+  final _ContactKind kind;
+  final ServiceDetail detail;
+
+  static const _order = [
+    'phone',
+    'whatsapp',
+    'telegram',
+    'instagram',
+    'facebook',
+    'email',
+    'website',
+  ];
+
+  /// Platforms that belong under the social heading, whatever else arrives.
+  static const _socialTypes = {
+    'whatsapp',
+    'telegram',
+    'instagram',
+    'facebook',
+    'twitter',
+    'x',
+    'tiktok',
+    'snapchat',
+    'youtube',
+    'linkedin',
+  };
+
+  /// Whether this section would show at least one line, so the page only
+  /// offers a tab for a part the service actually filled.
+  static bool hasLines(ServiceDetail detail, _ContactKind kind) {
+    for (final group in detail.contacts) {
+      if (!_belongsTo(group.type, kind)) continue;
+      if (group.values.any((value) => value.value.trim().isNotEmpty)) {
+        return true;
+      }
+    }
+    return kind == _ContactKind.other &&
+        (detail.address?.trim().isNotEmpty ?? false);
+  }
+
+  static bool _belongsTo(String type, _ContactKind kind) {
+    final key = type.toLowerCase();
+    return switch (kind) {
+      _ContactKind.phones => key == 'phone',
+      _ContactKind.social => _socialTypes.contains(key),
+      _ContactKind.other => key != 'phone' && !_socialTypes.contains(key),
+    };
+  }
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context);
+    final scheme = Theme.of(context).colorScheme;
     final rows = <Widget>[];
-    for (final group in contacts) {
+
+    final groups =
+        [...detail.contacts.where((group) => _belongsTo(group.type, kind))]
+          ..sort((a, b) {
+            final aRank = _order.indexOf(a.type);
+            final bRank = _order.indexOf(b.type);
+            final ai = aRank < 0 ? _order.length : aRank;
+            final bi = bRank < 0 ? _order.length : bRank;
+            return ai.compareTo(bi);
+          });
+
+    for (final group in groups) {
       for (final value in group.values) {
-        if (rows.isNotEmpty) {
-          rows.add(
-            Divider(
-              height: 1,
-              indent: 56,
-              color: theme.colorScheme.outlineVariant.withValues(alpha: 0.5),
-            ),
-          );
-        }
+        final text = value.value.trim();
+        if (text.isEmpty) continue;
         rows.add(
-          ListTile(
-            leading: Icon(
-              _iconFor(group.type),
-              color: theme.colorScheme.primary,
-            ),
-            title: Text(
-              value.value,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-            subtitle: Text(group.label),
-            trailing: const Icon(Icons.open_in_new_rounded, size: 18),
-            onTap: () => _openContact(context, group.type, value.value),
+          _ContactRow(
+            icon: _iconFor(group.type),
+            label: group.label,
+            value: text,
+            onTap: () => _openContact(context, group.type, text),
           ),
         );
       }
     }
 
-    return Card(
-      margin: EdgeInsets.zero,
-      clipBehavior: Clip.antiAlias,
-      child: Column(children: rows),
+    if (kind == _ContactKind.other && detail.address != null) {
+      final address = detail.address!.trim();
+      if (address.isNotEmpty) {
+        rows.add(
+          _ContactRow(
+            icon: AppIcons.location_on_outlined,
+            label: l10n.labelAddress,
+            value: address,
+            onTap: () => _launch(
+              context,
+              Uri.parse(
+                'https://www.google.com/maps/search/?api=1'
+                '&query=${Uri.encodeComponent(address)}',
+              ),
+            ),
+          ),
+        );
+      }
+    }
+
+    if (rows.isEmpty) return const SizedBox.shrink();
+
+    final (icon, title) = switch (kind) {
+      _ContactKind.phones => (AppIcons.call_rounded, l10n.sectionPhones),
+      _ContactKind.social => (AppIcons.group_rounded, l10n.sectionSocial),
+      _ContactKind.other => (
+        AppIcons.contact_phone_outlined,
+        l10n.sectionContact,
+      ),
+    };
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        ServiceSectionHeader(icon: icon, title: title),
+        const SizedBox(height: 10),
+        Card(
+          margin: EdgeInsets.zero,
+          clipBehavior: Clip.antiAlias,
+          child: Column(
+            children: [
+              for (var i = 0; i < rows.length; i++) ...[
+                if (i > 0)
+                  Divider(
+                    height: 1,
+                    indent: 56,
+                    color: scheme.outlineVariant.withValues(alpha: 0.5),
+                  ),
+                rows[i],
+              ],
+            ],
+          ),
+        ),
+      ],
     );
   }
 
   static IconData _iconFor(String type) => switch (type) {
-    'phone' => Icons.phone_outlined,
-    'email' => Icons.email_outlined,
-    'website' => Icons.public_rounded,
-    'instagram' => Icons.photo_camera_outlined,
-    'facebook' => Icons.facebook_rounded,
-    'telegram' => Icons.send_outlined,
-    'whatsapp' => Icons.chat_bubble_outline_rounded,
-    _ => Icons.link_rounded,
+    'phone' => AppIcons.call_rounded,
+    'email' => AppIcons.email_outlined,
+    'website' => AppIcons.public_rounded,
+    'instagram' => AppIcons.photo_camera_outlined,
+    'facebook' => AppIcons.facebook_rounded,
+    'telegram' => AppIcons.send_outlined,
+    'whatsapp' => AppIcons.chat_bubble_outline_rounded,
+    _ => AppIcons.link_rounded,
   };
+}
+
+class _ContactRow extends StatelessWidget {
+  const _ContactRow({
+    required this.icon,
+    required this.label,
+    required this.value,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final String value;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        child: Row(
+          children: [
+            Container(
+              width: 38,
+              height: 38,
+              decoration: BoxDecoration(
+                color: scheme.primaryContainer,
+                shape: BoxShape.circle,
+              ),
+              child: Icon(icon, size: 19, color: scheme.onPrimaryContainer),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    value,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.bodyMedium,
+                  ),
+                ],
+              ),
+            ),
+            Icon(
+              AppIcons.chevron_right_rounded,
+              size: 20,
+              color: scheme.outline,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 class _HoursCard extends StatelessWidget {
@@ -718,21 +1268,23 @@ class _ProfileShimmer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ListView(
-      padding: const EdgeInsets.all(16),
-      children: const [
-        ShimmerBox(height: 200, borderRadius: 20),
-        SizedBox(height: 16),
-        ShimmerBox(height: 24, width: 180, borderRadius: 8),
-        SizedBox(height: 10),
-        ShimmerBox(height: 16, borderRadius: 6),
-        SizedBox(height: 10),
-        ShimmerBox(height: 16, width: 240, borderRadius: 6),
-        SizedBox(height: 20),
-        ShimmerBox(height: 64, borderRadius: 14),
-        SizedBox(height: 20),
-        ShimmerBox(height: 120, borderRadius: 16),
-      ],
+    return const Padding(
+      padding: EdgeInsets.all(16),
+      child: Column(
+        children: [
+          ShimmerBox(height: 200, borderRadius: 20),
+          SizedBox(height: 16),
+          ShimmerBox(height: 24, width: 180, borderRadius: 8),
+          SizedBox(height: 10),
+          ShimmerBox(height: 16, borderRadius: 6),
+          SizedBox(height: 10),
+          ShimmerBox(height: 16, width: 240, borderRadius: 6),
+          SizedBox(height: 20),
+          ShimmerBox(height: 64, borderRadius: 14),
+          SizedBox(height: 20),
+          ShimmerBox(height: 120, borderRadius: 16),
+        ],
+      ),
     );
   }
 }

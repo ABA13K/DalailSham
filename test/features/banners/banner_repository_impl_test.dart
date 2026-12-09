@@ -19,9 +19,7 @@ void main() {
   });
 
   test('returns every banner the API serves', () async {
-    when(
-      () => remote.fetchBanners(locale: any(named: 'locale')),
-    ).thenAnswer(
+    when(() => remote.fetchBanners(locale: any(named: 'locale'))).thenAnswer(
       (_) async => const [
         BannerAdModel(
           id: 1,
@@ -61,9 +59,27 @@ void main() {
     expect(banner.text, 'خصم بنسى 20 بالمية');
   });
 
-  test('rejects banner payloads without text', () {
+  test('accepts an artwork-only banner with no caption', () {
+    final banner = BannerAdModel.fromJson(<String, dynamic>{
+      'id': 8,
+      'image': 'https://dalildimashq.com/storage/app/public/banners/art.jpg',
+      'text': null,
+    });
+
+    expect(banner.text, isEmpty);
     expect(
-      () => BannerAdModel.fromJson(<String, dynamic>{'id': 1, 'image': 'x'}),
+      banner.imageUrl,
+      'https://dalildimashq.com/storage/app/public/banners/art.jpg',
+    );
+  });
+
+  test('rejects a banner with neither a caption nor a picture', () {
+    expect(
+      () => BannerAdModel.fromJson(<String, dynamic>{'id': 1}),
+      throwsFormatException,
+    );
+    expect(
+      () => BannerAdModel.fromJson(<String, dynamic>{'id': 1, 'text': '  '}),
       throwsFormatException,
     );
   });

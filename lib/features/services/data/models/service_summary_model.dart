@@ -13,6 +13,7 @@ class ServiceSummaryModel extends ServiceSummary {
     super.rating,
     super.reviewsCount,
     super.isFavorited,
+    super.distanceKm,
     super.distanceText,
     super.imageUrl,
   });
@@ -34,6 +35,7 @@ class ServiceSummaryModel extends ServiceSummary {
       rating: (json['rating'] as num?)?.toDouble() ?? 0,
       reviewsCount: (json['reviews_count'] as num?)?.toInt() ?? 0,
       isFavorited: json['is_favorited'] == true,
+      distanceKm: (json['distance_km'] as num?)?.toDouble(),
       distanceText: _text(json['distance_text']),
       imageUrl: normalizeRemoteImageUrl(json['main_image']),
     );

@@ -1,3 +1,4 @@
+import 'package:dali_alsham/core/icons/app_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -21,10 +22,12 @@ class NearbyRail extends StatelessWidget {
         title: state.mode == ServiceListingMode.random
             ? AppLocalizations.of(context).nearbyRandomTitle
             : AppLocalizations.of(context).nearbyTitle,
-        icon: Icons.near_me_rounded,
+        icon: AppIcons.near_me_rounded,
         status: state.status,
         services: state.services,
+        heroSurface: 'nearby',
       ),
     );
   }
 }
+

@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/icons/app_icons.dart';
 import '../../../../core/settings/presentation/locale_cubit.dart';
 import '../../../../core/widgets/centered_content.dart';
 import '../../../../l10n/generated/app_localizations.dart';
@@ -18,105 +20,214 @@ class LoginPage extends StatefulWidget {
 }
 
 class _LoginPageState extends State<LoginPage> {
-  final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
-  final TextEditingController _login = TextEditingController();
-  final TextEditingController _password = TextEditingController();
+  final _formKey = GlobalKey<FormState>();
+  final _login = TextEditingController();
+  final _password = TextEditingController();
+  final _passwordFocus = FocusNode();
+
+  bool _loading = false;
+  bool _obscure = true;
+  var _autoValidate = AutovalidateMode.disabled;
 
   @override
   void dispose() {
     _login.dispose();
     _password.dispose();
+    _passwordFocus.dispose();
     super.dispose();
   }
 
   Future<void> _submit() async {
-    if (!(_formKey.currentState?.validate() ?? false)) return;
+    if (_loading) return; // double-tap guard
+    FocusManager.instance.primaryFocus?.unfocus();
+
+    if (!(_formKey.currentState?.validate() ?? false)) {
+      setState(() => _autoValidate = AutovalidateMode.onUserInteraction);
+      return;
+    }
+    setState(() => _loading = true);
 
     final auth = context.read<AuthCubit>();
     final localeCubit = context.read<LocaleCubit>();
     final navigator = Navigator.of(context);
     final messenger = ScaffoldMessenger.of(context);
     final l10n = AppLocalizations.of(context);
+    final colors = Theme.of(context).colorScheme;
 
     final message = await auth.login(
       Credentials(login: _login.text.trim(), password: _password.text),
     );
+
     if (!mounted) return;
+    setState(() => _loading = false);
 
     if (message != null) {
       messenger
         ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text(message)));
+        ..showSnackBar(_feedback(colors, message, isError: true));
       return;
     }
 
+    // Lets password managers offer to save the credentials.
+    TextInput.finishAutofillContext();
+
     final locale = auth.state.user?.locale;
     if (locale != null) await localeCubit.apply(locale);
+    if (!mounted) return;
+
     messenger
       ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(l10n.loggedIn)));
+      ..showSnackBar(_feedback(colors, l10n.loggedIn));
     if (navigator.canPop()) navigator.pop();
+  }
+
+  SnackBar _feedback(ColorScheme colors, String text, {bool isError = false}) {
+    final bg = isError ? colors.errorContainer : colors.primaryContainer;
+    final fg = isError ? colors.onErrorContainer : colors.onPrimaryContainer;
+    return SnackBar(
+      behavior: SnackBarBehavior.floating,
+      backgroundColor: bg,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      content: Row(
+        children: [
+          Icon(
+            isError
+                ? AppIcons.error_outline_rounded
+                : AppIcons.check_circle_outline_rounded,
+            color: fg,
+            size: 20,
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(text, style: TextStyle(color: fg)),
+          ),
+        ],
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+
     String? checkRequired(String? value) =>
         value == null || value.trim().isEmpty ? l10n.fieldRequired : null;
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(
-          l10n.loginTitle,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-        ),
-      ),
-      body: CenteredContent(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
-          child: Form(
-            key: _formKey,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                AuthTextField(
-                  key: const ValueKey('login-field'),
-                  controller: _login,
-                  label: l10n.loginFieldLabel,
-                  keyboardType: TextInputType.emailAddress,
-                  validator: checkRequired,
-                ),
-                const SizedBox(height: 12),
-                AuthTextField(
-                  key: const ValueKey('password-field'),
-                  controller: _password,
-                  label: l10n.passwordLabel,
-                  obscure: true,
-                  validator: checkRequired,
-                ),
-                const SizedBox(height: 20),
-                AuthSubmitButton(
-                  key: const ValueKey('login-submit'),
-                  label: l10n.signIn,
-                  onTap: _submit,
-                ),
-                Wrap(
-                  alignment: WrapAlignment.center,
-                  crossAxisAlignment: WrapCrossAlignment.center,
+    return GestureDetector(
+      onTap: () => FocusManager.instance.primaryFocus?.unfocus(),
+      child: Scaffold(
+        appBar: AppBar(), // back button only; title lives in the header below
+        body: CenteredContent(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(24, 8, 24, 32),
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+            child: AutofillGroup(
+              child: Form(
+                key: _formKey,
+                autovalidateMode: _autoValidate,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Text(
-                      l10n.noAccount,
-                      style: Theme.of(context).textTheme.bodySmall,
+                    Center(
+                      child: Container(
+                        width: 72,
+                        height: 72,
+                        decoration: BoxDecoration(
+                          color: colors.primaryContainer,
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: Icon(
+                          AppIcons.lock_outline_rounded,
+                          size: 34,
+                          color: colors.onPrimaryContainer,
+                        ),
+                      ),
                     ),
-                    TextButton(
-                      key: const ValueKey('open-register'),
-                      onPressed: () => context.push('/register'),
-                      child: Text(l10n.registerTitle),
+                    const SizedBox(height: 20),
+                    Text(
+                      l10n.loginTitle,
+                      textAlign: TextAlign.center,
+                      style: theme.textTheme.headlineSmall?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 32),
+                    AuthTextField(
+                      key: const ValueKey('login-field'),
+                      controller: _login,
+                      label: l10n.loginFieldLabel,
+                      prefixIcon: AppIcons.alternate_email_rounded,
+                      keyboardType: TextInputType.emailAddress,
+                      textInputAction: TextInputAction.next,
+                      autofillHints: const [
+                        AutofillHints.username,
+                        AutofillHints.email,
+                      ],
+                      validator: checkRequired,
+                      enabled: !_loading,
+                      autovalidateMode: _autoValidate,
+                      onSubmitted: (_) => _passwordFocus.requestFocus(),
+                    ),
+                    const SizedBox(height: 16),
+                    AuthTextField(
+                      key: const ValueKey('password-field'),
+                      controller: _password,
+                      label: l10n.passwordLabel,
+                      prefixIcon: AppIcons.lock_outline_rounded,
+                      focusNode: _passwordFocus,
+                      obscure: _obscure,
+                      textInputAction: TextInputAction.done,
+                      autofillHints: const [AutofillHints.password],
+                      validator: checkRequired,
+                      enabled: !_loading,
+                      autovalidateMode: _autoValidate,
+                      onSubmitted: (_) => _submit(),
+                      suffixIcon: IconButton(
+                        tooltip: _obscure
+                            ? l10n.showPassword
+                            : l10n.hidePassword,
+                        icon: Icon(
+                          _obscure
+                              ? AppIcons.visibility_off_rounded
+                              : AppIcons.visibility_rounded,
+                        ),
+                        onPressed: () => setState(() => _obscure = !_obscure),
+                      ),
+                    ),
+                    const SizedBox(height: 20),
+                    AuthSubmitButton(
+                      key: const ValueKey('login-submit'),
+                      label: l10n.signIn,
+                      loading: _loading,
+                      onTap: _submit,
+                    ),
+                    const SizedBox(height: 16),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Flexible(
+                          child: Text(
+                            l10n.noAccount,
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              color: colors.onSurfaceVariant,
+                            ),
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                        TextButton(
+                          key: const ValueKey('open-register'),
+                          onPressed: _loading
+                              ? null
+                              : () => context.push('/register'),
+                          child: Text(l10n.registerTitle),
+                        ),
+                      ],
                     ),
                   ],
                 ),
-              ],
+              ),
             ),
           ),
         ),

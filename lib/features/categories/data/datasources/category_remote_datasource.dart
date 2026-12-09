@@ -1,4 +1,4 @@
-import 'package:dio/dio.dart';
+﻿import 'package:dio/dio.dart';
 
 import '../../../../core/error/exceptions.dart';
 import '../../../../core/network/api_client.dart';
@@ -16,7 +16,7 @@ abstract interface class CategoryRemoteDataSource {
   });
 }
 
-/// Remote data source backed by the Dali Alsham categories API.
+/// Remote data source backed by the Dalil Dimashq categories API.
 class DalilCategoryRemoteDataSource implements CategoryRemoteDataSource {
   DalilCategoryRemoteDataSource(this._dio);
 

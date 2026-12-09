@@ -1,7 +1,9 @@
+import 'package:dali_alsham/core/icons/app_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/translation/auto_translation.dart';
 import '../../../../core/widgets/centered_content.dart';
 import '../../../../core/widgets/option_sheet.dart';
 import '../../../../di/injection.dart';
@@ -71,6 +73,10 @@ class _VendorProductFormPageState extends State<VendorProductFormPage> {
   /// vendor picks another.
   AvatarFile? _picked;
 
+  /// The Arabic name and description keep their English lines filled.
+  late final AutoTranslation _nameAuto;
+  late final AutoTranslation _descriptionAuto;
+
   TextEditingController _controller(String? text) =>
       TextEditingController(text: text ?? '');
 
@@ -82,10 +88,17 @@ class _VendorProductFormPageState extends State<VendorProductFormPage> {
     _categoryName = product?.categoryName;
     _isActive = product?.isActive ?? true;
     _isAvailable = product?.isAvailable ?? true;
+    _nameAuto = AutoTranslation(source: _nameAr, target: _nameEn)..start();
+    _descriptionAuto = AutoTranslation(
+      source: _descriptionAr,
+      target: _descriptionEn,
+    )..start();
   }
 
   @override
   void dispose() {
+    _nameAuto.dispose();
+    _descriptionAuto.dispose();
     for (final controller in [
       _nameAr,
       _nameEn,
@@ -104,6 +117,7 @@ class _VendorProductFormPageState extends State<VendorProductFormPage> {
     final category = await showOptionSheet<ExploreCategory>(
       context,
       title: l10n.chooseCategory,
+      hintText: l10n.searchCategoriesHint,
       label: (category) => category.name,
       load: (locale, query) async {
         final result = await getIt<VendorProductRepository>().categories(
@@ -140,6 +154,11 @@ class _VendorProductFormPageState extends State<VendorProductFormPage> {
         ..hideCurrentSnackBar()
         ..showSnackBar(SnackBar(content: Text(message)));
     }
+
+    // Both English lines are filled before the payload is built, so a save
+    // tapped mid-typing still carries them.
+    await _nameAuto.settle();
+    await _descriptionAuto.settle();
 
     if (!(_formKey.currentState?.validate() ?? false)) return;
 
@@ -279,7 +298,7 @@ class _VendorProductFormPageState extends State<VendorProductFormPage> {
               IconButton(
                 key: const ValueKey('product-delete'),
                 tooltip: l10n.deleteProduct,
-                icon: const Icon(Icons.delete_outline_rounded),
+                icon: const Icon(AppIcons.delete_outline_rounded),
                 onPressed: _confirmDelete,
               ),
           ],
@@ -303,8 +322,8 @@ class _VendorProductFormPageState extends State<VendorProductFormPage> {
                     contentPadding: EdgeInsets.zero,
                     leading: Icon(
                       _categoryId == null
-                          ? Icons.category_rounded
-                          : Icons.sell_outlined,
+                          ? AppIcons.category_rounded
+                          : AppIcons.sell_outlined,
                       color: theme.colorScheme.primary,
                     ),
                     title: Text(
@@ -315,7 +334,7 @@ class _VendorProductFormPageState extends State<VendorProductFormPage> {
                             )
                           : null,
                     ),
-                    trailing: const Icon(Icons.chevron_right_rounded),
+                    trailing: const Icon(AppIcons.chevron_right_rounded),
                     onTap: _pickCategory,
                   ),
                   const SizedBox(height: 8),
@@ -447,7 +466,7 @@ class _Picture extends StatelessWidget {
                 ? ColoredBox(
                     color: theme.colorScheme.primaryContainer,
                     child: Icon(
-                      Icons.local_bar_rounded,
+                      AppIcons.local_bar_rounded,
                       size: 48,
                       color: theme.colorScheme.onPrimaryContainer,
                     ),
@@ -456,7 +475,7 @@ class _Picture extends StatelessWidget {
                     product!.imageUrl!,
                     fit: BoxFit.cover,
                     errorBuilder: (_, _, _) => Icon(
-                      Icons.broken_image_rounded,
+                      AppIcons.broken_image_rounded,
                       size: 48,
                       color: theme.colorScheme.onPrimaryContainer,
                     ),

@@ -1,3 +1,4 @@
+import 'package:dali_alsham/core/icons/app_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
@@ -21,7 +22,7 @@ class ServiceMenuSection extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           ServiceSectionHeader(
-            icon: Icons.restaurant_menu_rounded,
+            icon: AppIcons.restaurant_menu_rounded,
             title: l10n.sectionMenu,
             trailing: state.status == ServiceMenuStatus.ready
                 ? Text(
@@ -41,34 +42,35 @@ class ServiceMenuSection extends StatelessWidget {
             ServiceMenuStatus.initial ||
             ServiceMenuStatus.loading => const _MenuShimmer(),
             ServiceMenuStatus.failure => ServiceSectionMessage(
-              icon: Icons.cloud_off_rounded,
+              icon: AppIcons.cloud_off_rounded,
               message: l10n.menuError,
               action: FilledButton.tonalIcon(
                 onPressed: () => context.read<ServiceMenuCubit>().retry(),
-                icon: const Icon(Icons.refresh_rounded),
+                icon: const Icon(AppIcons.refresh_rounded),
                 label: Text(l10n.retry),
               ),
             ),
-            ServiceMenuStatus.ready => state.products.isEmpty
-                ? ServiceSectionMessage(
-                    icon: Icons.storefront_outlined,
-                    message: l10n.productsEmpty,
-                  )
-                : Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      for (final product in state.products) ...[
-                        _ProductCard(product: product),
-                        const SizedBox(height: 10),
+            ServiceMenuStatus.ready =>
+              state.products.isEmpty
+                  ? ServiceSectionMessage(
+                      icon: AppIcons.storefront_outlined,
+                      message: l10n.productsEmpty,
+                    )
+                  : Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        for (final product in state.products) ...[
+                          _ProductCard(product: product),
+                          const SizedBox(height: 10),
+                        ],
+                        if (state.hasMore)
+                          ServiceLoadMoreButton(
+                            isLoading: state.isLoadingMore,
+                            onPressed: () =>
+                                context.read<ServiceMenuCubit>().loadMore(),
+                          ),
                       ],
-                      if (state.hasMore)
-                        ServiceLoadMoreButton(
-                          isLoading: state.isLoadingMore,
-                          onPressed: () =>
-                              context.read<ServiceMenuCubit>().loadMore(),
-                        ),
-                    ],
-                  ),
+                    ),
           },
         ],
       ),
@@ -140,7 +142,7 @@ class _ProductCard extends StatelessWidget {
                   opacity: inStock ? 1 : 0.45,
                   child: ServicePhoto(
                     url: product.imageUrl,
-                    icon: Icons.local_cafe_rounded,
+                    icon: AppIcons.local_cafe_rounded,
                   ),
                 ),
               ),
@@ -170,38 +172,12 @@ class _ProductCard extends StatelessWidget {
                     ),
                   ],
                   const SizedBox(height: 6),
-                  Row(
-                    children: [
-                      Text(
-                        '$price ${l10n.currencySyp}',
-                        style: theme.textTheme.titleSmall?.copyWith(
-                          color: scheme.primary,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                      const Spacer(),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 3,
-                        ),
-                        decoration: BoxDecoration(
-                          color: inStock
-                              ? const Color(0xFF1B8A5A).withValues(alpha: 0.12)
-                              : scheme.errorContainer,
-                          borderRadius: BorderRadius.circular(999),
-                        ),
-                        child: Text(
-                          inStock ? l10n.availableLabel : l10n.outOfStock,
-                          style: theme.textTheme.labelSmall?.copyWith(
-                            color: inStock
-                                ? const Color(0xFF1B8A5A)
-                                : scheme.onErrorContainer,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ),
-                    ],
+                  Text(
+                    '$price ${l10n.currencySyp}',
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      color: scheme.primary,
+                      fontWeight: FontWeight.w800,
+                    ),
                   ),
                 ],
               ),

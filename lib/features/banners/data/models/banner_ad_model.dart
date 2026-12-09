@@ -7,15 +7,17 @@ class BannerAdModel extends BannerAd {
 
   factory BannerAdModel.fromJson(Map<String, dynamic> json) {
     final id = json['id'];
-    final text = json['text'];
-    if (id is! num || text is! String || text.trim().isEmpty) {
+    final rawText = json['text'];
+    if (id is! num || (rawText != null && rawText is! String)) {
+      throw const FormatException('Invalid banner payload');
+    }
+    final text = (rawText as String?)?.trim() ?? '';
+    final imageUrl = normalizeRemoteImageUrl(json['image']);
+    // A banner needs a picture or a caption; one with neither is unusable.
+    if (text.isEmpty && imageUrl == null) {
       throw const FormatException('Invalid banner payload');
     }
 
-    return BannerAdModel(
-      id: id.toInt(),
-      text: text.trim(),
-      imageUrl: normalizeRemoteImageUrl(json['image']),
-    );
+    return BannerAdModel(id: id.toInt(), text: text, imageUrl: imageUrl);
   }
 }

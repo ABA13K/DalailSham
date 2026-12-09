@@ -41,7 +41,10 @@ class ServiceDetailModel extends ServiceDetail {
     final id = data['id'];
     final name = data['name'];
     final slug = data['slug'];
-    if (id is! num || name is! String || name.trim().isEmpty || slug is! String) {
+    if (id is! num ||
+        name is! String ||
+        name.trim().isEmpty ||
+        slug is! String) {
       throw const ParseException('Invalid service payload');
     }
 
@@ -56,8 +59,7 @@ class ServiceDetailModel extends ServiceDetail {
       reviewsCount: (data['reviews_count'] as num?)?.toInt() ?? 0,
       distanceKm: (data['distance_km'] as num?)?.toDouble(),
       distanceText: _text(data['distance_text']),
-      isFavorited:
-          body['is_favorited'] == true || data['is_favorited'] == true,
+      isFavorited: body['is_favorited'] == true || data['is_favorited'] == true,
       isAuthenticated: body['is_authenticated'] == true,
       mainImage: normalizeRemoteImageUrl(data['main_image']),
       description: _text(data['description']),
@@ -66,7 +68,9 @@ class ServiceDetailModel extends ServiceDetail {
       lng: (data['lng'] as num?)?.toDouble(),
       isMain: data['is_main'] == true,
       visitsCount: (data['visits_count'] as num?)?.toInt() ?? 0,
-      isOpenNow: data['is_open_now'] is bool ? data['is_open_now'] as bool : null,
+      isOpenNow: data['is_open_now'] is bool
+          ? data['is_open_now'] as bool
+          : null,
       contacts: _contacts(data['contacts']),
       workingHours: _hours(data['working_hours']),
       amenities: _amenities(data['amenities']),

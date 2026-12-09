@@ -1,4 +1,4 @@
-import 'package:dio/dio.dart';
+﻿import 'package:dio/dio.dart';
 
 import '../../../../core/error/exceptions.dart';
 import '../../../../core/network/api_client.dart';
@@ -19,7 +19,7 @@ abstract interface class AuthRemoteDataSource {
   Future<AuthSession> joinRequest(JoinRequest request);
 }
 
-/// Remote data source backed by the Dali Alsham auth endpoints.
+/// Remote data source backed by the Dalil Dimashq auth endpoints.
 ///
 /// All three are public: the bearer token the shared Dio may carry is only what
 /// the response hands back for the next calls.

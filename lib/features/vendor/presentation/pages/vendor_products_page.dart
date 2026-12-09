@@ -1,3 +1,4 @@
+import 'package:dali_alsham/core/icons/app_icons.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -82,68 +83,84 @@ class _VendorProductsPageState extends State<VendorProductsPage> {
       value: _cubit,
       child: Scaffold(
         appBar: AppBar(
-          titleSpacing: 0,
-          title: TextField(
-            key: const ValueKey('products-search-field'),
-            controller: _controller,
-            textInputAction: TextInputAction.search,
-            onChanged: _onChanged,
-            onSubmitted: (value) {
-              _timer?.cancel();
-              _cubit.search(value);
-            },
-            decoration: InputDecoration(
-              hintText: l10n.productsSearchHint,
-              isDense: true,
-              border: InputBorder.none,
-              prefixIcon: const Icon(Icons.search_rounded),
-              suffixIcon: _controller.text.isEmpty
-                  ? null
-                  : IconButton(
-                      key: const ValueKey('products-search-clear'),
-                      icon: const Icon(Icons.close_rounded),
-                      onPressed: () {
-                        _timer?.cancel();
-                        _controller.clear();
-                        _cubit.search('');
-                        setState(() {});
-                      },
-                    ),
-            ),
+          title: Text(
+            l10n.vendorProductsTitle,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
           ),
-          bottom: const _ProductsFilterBar(),
         ),
         body: CenteredContent(
-          child: BlocBuilder<VendorProductsCubit, VendorProductsState>(
-            builder: (context, state) => switch (state.status) {
-              VendorProductsStatus.initial || VendorProductsStatus.loading =>
-                const Center(child: CircularProgressIndicator()),
-              VendorProductsStatus.failure => _ProductsMessage(
-                message: l10n.placesError,
-                action: FilledButton.icon(
-                  key: const ValueKey('products-retry'),
-                  onPressed: () =>
-                      _cubit.load(Localizations.localeOf(context).languageCode),
-                  icon: const Icon(Icons.refresh_rounded),
-                  label: Text(l10n.retry),
+          child: Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+                child: TextField(
+                  key: const ValueKey('products-search-field'),
+                  controller: _controller,
+                  textInputAction: TextInputAction.search,
+                  onChanged: _onChanged,
+                  onSubmitted: (value) {
+                    _timer?.cancel();
+                    _cubit.search(value);
+                  },
+                  decoration: InputDecoration(
+                    hintText: l10n.productsSearchHint,
+                    prefixIcon: const Icon(AppIcons.search_rounded),
+                    suffixIcon: _controller.text.isEmpty
+                        ? null
+                        : IconButton(
+                            key: const ValueKey('products-search-clear'),
+                            icon: const Icon(AppIcons.close_rounded),
+                            onPressed: () {
+                              _timer?.cancel();
+                              _controller.clear();
+                              _cubit.search('');
+                              setState(() {});
+                            },
+                          ),
+                  ),
                 ),
               ),
-              VendorProductsStatus.ready =>
-                state.products.isEmpty
-                    ? _ProductsMessage(
-                        icon: state.hasFilters
-                            ? Icons.search_off_rounded
-                            : Icons.inventory_2_outlined,
-                        message: state.hasFilters
-                            ? l10n.searchEmpty
-                            : l10n.productsEmpty,
-                      )
-                    : _ProductList(
-                        state: state,
-                        locale: Localizations.localeOf(context).languageCode,
-                        onEdit: _openForm,
+              const _ProductsFilterBar(),
+              Expanded(
+                child: BlocBuilder<VendorProductsCubit, VendorProductsState>(
+                  builder: (context, state) => switch (state.status) {
+                    VendorProductsStatus.initial ||
+                    VendorProductsStatus.loading => const Center(
+                      child: CircularProgressIndicator(),
+                    ),
+                    VendorProductsStatus.failure => _ProductsMessage(
+                      message: l10n.placesError,
+                      action: FilledButton.icon(
+                        key: const ValueKey('products-retry'),
+                        onPressed: () => _cubit.load(
+                          Localizations.localeOf(context).languageCode,
+                        ),
+                        icon: const Icon(AppIcons.refresh_rounded),
+                        label: Text(l10n.retry),
                       ),
-            },
+                    ),
+                    VendorProductsStatus.ready =>
+                      state.products.isEmpty
+                          ? _ProductsMessage(
+                              icon: state.hasFilters
+                                  ? AppIcons.search_off_rounded
+                                  : AppIcons.inventory_2_outlined,
+                              message: state.hasFilters
+                                  ? l10n.searchEmpty
+                                  : l10n.productsEmpty,
+                            )
+                          : _ProductList(
+                              state: state,
+                              locale: Localizations.localeOf(
+                                context,
+                              ).languageCode,
+                              onEdit: _openForm,
+                            ),
+                  },
+                ),
+              ),
+            ],
           ),
         ),
         floatingActionButton:
@@ -153,7 +170,7 @@ class _VendorProductsPageState extends State<VendorProductsPage> {
                   ? FloatingActionButton.extended(
                       key: const ValueKey('product-add'),
                       onPressed: () => _openForm(),
-                      icon: const Icon(Icons.add_rounded),
+                      icon: const Icon(AppIcons.add_rounded),
                       label: Text(l10n.addProduct),
                     )
                   : const SizedBox.shrink(),
@@ -165,12 +182,8 @@ class _VendorProductsPageState extends State<VendorProductsPage> {
 
 /// The two filters the listing takes, each showing what is chosen, and the
 /// button that clears them together with the words in the field.
-class _ProductsFilterBar extends StatelessWidget
-    implements PreferredSizeWidget {
+class _ProductsFilterBar extends StatelessWidget {
   const _ProductsFilterBar();
-
-  @override
-  Size get preferredSize => const Size.fromHeight(52);
 
   @override
   Widget build(BuildContext context) {
@@ -189,13 +202,14 @@ class _ProductsFilterBar extends StatelessWidget
               FilterChip(
                 key: const ValueKey('filter-product-category'),
                 label: Text(state.categoryName ?? l10n.filterCategory),
-                avatar: const Icon(Icons.category_outlined, size: 18),
+                avatar: const Icon(AppIcons.category_outlined, size: 18),
                 selected: state.categoryId != null,
                 showCheckmark: false,
                 onSelected: (_) async {
                   final option = await showOptionSheet<ExploreCategory>(
                     context,
                     title: l10n.chooseCategory,
+                    hintText: l10n.searchCategoriesHint,
                     label: (category) => category.name,
                     load: (locale, query) async {
                       final result = await getIt<VendorProductRepository>()
@@ -235,7 +249,7 @@ class _ProductsFilterBar extends StatelessWidget
                     ),
                 ],
                 child: _FilterButton(
-                  icon: Icons.verified_outlined,
+                  icon: AppIcons.verified_outlined,
                   label: approval == null
                       ? l10n.filterStatus
                       : _statusLabel(context, approval),
@@ -246,7 +260,7 @@ class _ProductsFilterBar extends StatelessWidget
                 TextButton.icon(
                   key: const ValueKey('products-clear-filters'),
                   onPressed: cubit.clearFilters,
-                  icon: const Icon(Icons.filter_alt_off_rounded, size: 18),
+                  icon: const Icon(AppIcons.filter_alt_off_rounded, size: 18),
                   label: Text(l10n.clearFilters),
                 ),
               ],
@@ -336,7 +350,7 @@ class _ProductList extends StatelessWidget {
                           dimension: 16,
                           child: CircularProgressIndicator(strokeWidth: 2),
                         )
-                      : const Icon(Icons.expand_more_rounded),
+                      : const Icon(AppIcons.expand_more_rounded),
                   label: Text(l10n.loadMore),
                 );
               }
@@ -395,7 +409,7 @@ class _ProductRow extends StatelessWidget {
                 ? ColoredBox(
                     color: theme.colorScheme.primaryContainer,
                     child: Icon(
-                      Icons.local_bar_rounded,
+                      AppIcons.local_bar_rounded,
                       color: theme.colorScheme.onPrimaryContainer,
                     ),
                   )
@@ -405,7 +419,7 @@ class _ProductRow extends StatelessWidget {
                     errorBuilder: (_, _, _) => ColoredBox(
                       color: theme.colorScheme.primaryContainer,
                       child: Icon(
-                        Icons.broken_image_rounded,
+                        AppIcons.broken_image_rounded,
                         color: theme.colorScheme.onPrimaryContainer,
                       ),
                     ),

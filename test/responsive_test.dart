@@ -15,20 +15,30 @@ import 'package:dali_alsham/features/categories/domain/usecases/get_category_pag
 import 'package:dali_alsham/features/categories/domain/usecases/get_random_categories.dart';
 import 'package:dali_alsham/features/chat/domain/entities/chat_message.dart';
 import 'package:dali_alsham/features/chat/domain/repositories/chat_repository.dart';
+import 'package:dali_alsham/features/events/domain/entities/week_event.dart';
+import 'package:dali_alsham/features/events/domain/repositories/event_repository.dart';
 import 'package:dali_alsham/features/favorites/domain/entities/favorite_mutation.dart';
 import 'package:dali_alsham/features/favorites/domain/repositories/favorites_repository.dart';
+import 'package:dali_alsham/features/favorites/presentation/widgets/favorite_button.dart';
 import 'package:dali_alsham/features/location/domain/entities/user_location.dart';
 import 'package:dali_alsham/features/location/domain/usecases/get_current_location.dart';
 import 'package:dali_alsham/features/location/domain/usecases/has_location_access.dart';
+import 'package:dali_alsham/features/notifications/data/datasources/push_inbox.dart';
+import 'package:dali_alsham/features/notifications/data/datasources/push_token_source.dart';
+import 'package:dali_alsham/features/notifications/domain/entities/app_notification.dart';
+import 'package:dali_alsham/features/notifications/domain/usecases/get_notifications.dart';
+import 'package:dali_alsham/features/notifications/domain/usecases/mark_all_notifications_read.dart';
+import 'package:dali_alsham/features/notifications/domain/usecases/mark_notification_read.dart';
+import 'package:dali_alsham/features/notifications/domain/usecases/register_push_device.dart';
+import 'package:dali_alsham/features/notifications/domain/usecases/unregister_push_device.dart';
 import 'package:dali_alsham/features/onboarding/domain/onboarding_repository.dart';
 import 'package:dali_alsham/features/places/domain/entities/nearby_places.dart';
 import 'package:dali_alsham/features/places/domain/entities/place.dart';
 import 'package:dali_alsham/features/places/domain/entities/place_category.dart';
 import 'package:dali_alsham/features/places/domain/repositories/stories_seen_repository.dart';
 import 'package:dali_alsham/features/places/domain/usecases/get_nearby_places.dart';
+import 'package:dali_alsham/features/places/presentation/pages/home_page.dart';
 import 'package:dali_alsham/features/places/presentation/pages/place_details_page.dart';
-import 'package:dali_alsham/features/places/presentation/pages/stories_page.dart';
-import 'package:dali_alsham/features/places/presentation/widgets/place_stories_bar.dart';
 import 'package:dali_alsham/features/regions/domain/entities/region.dart';
 import 'package:dali_alsham/features/regions/domain/entities/region_page.dart';
 import 'package:dali_alsham/features/regions/domain/usecases/get_random_regions.dart';
@@ -38,6 +48,7 @@ import 'package:dali_alsham/features/services/domain/entities/service_scope.dart
 import 'package:dali_alsham/features/services/domain/entities/service_summary.dart';
 import 'package:dali_alsham/features/services/domain/usecases/get_service_page.dart';
 import 'package:dali_alsham/features/services/presentation/widgets/service_card.dart';
+import 'package:dali_alsham/features/services/presentation/widgets/services_rail.dart';
 import 'package:dali_alsham/features/stories/domain/entities/story.dart';
 import 'package:dali_alsham/features/stories/domain/entities/story_feed.dart';
 import 'package:dali_alsham/features/stories/domain/usecases/get_service_story_feed.dart';
@@ -47,6 +58,7 @@ import 'package:dali_alsham/features/tutorial/domain/tutorial_repository.dart';
 import 'package:dali_alsham/features/tutorial/presentation/feature_tour.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:mocktail/mocktail.dart';
 
 class _MockLocaleRepository extends Mock implements LocaleRepository {}
@@ -58,6 +70,21 @@ class _MockGetCurrentLocation extends Mock implements GetCurrentLocation {}
 class _MockHasLocationAccess extends Mock implements HasLocationAccess {}
 
 class _MockGetNearbyPlaces extends Mock implements GetNearbyPlaces {}
+
+class _MockPushTokenSource extends Mock implements PushTokenSource {}
+
+class _MockRegisterPushDevice extends Mock implements RegisterPushDevice {}
+
+class _MockUnregisterPushDevice extends Mock implements UnregisterPushDevice {}
+
+class _MockGetNotifications extends Mock implements GetNotifications {}
+
+class _MockMarkNotificationRead extends Mock implements MarkNotificationRead {}
+
+class _MockMarkAllNotificationsRead extends Mock
+    implements MarkAllNotificationsRead {}
+
+class _MockPushInbox extends Mock implements PushInbox {}
 
 class _MockOnboardingRepository extends Mock implements OnboardingRepository {}
 
@@ -83,6 +110,8 @@ class _MockChatRepository extends Mock implements ChatRepository {}
 class _MockTokenRepository extends Mock implements TokenRepository {}
 
 class _MockFavoritesRepository extends Mock implements FavoritesRepository {}
+
+class _MockEventRepository extends Mock implements EventRepository {}
 
 class _MockAuthRepository extends Mock implements AuthRepository {}
 
@@ -189,16 +218,11 @@ const _serviceStory = Story(
   ),
 );
 
-/// The feed under the search field lists services, so a place profile is
-/// reached through its story.
+/// Opens the place profile directly; the service feed lists services, not the
+/// place pages these layout checks target.
 Future<void> _openPlaceProfile(WidgetTester tester) async {
-  await tester.tap(find.byKey(const ValueKey('story-ring-node/1')));
-  await tester.pump();
-  await tester.pump(const Duration(milliseconds: 400));
-  final open = find.byKey(const ValueKey('story-open-place')).first;
-  await tester.ensureVisible(open);
-  await tester.pump();
-  await tester.tap(open);
+  final context = tester.element(find.byType(HomePage));
+  GoRouter.of(context).push('/place', extra: _places.first);
   await tester.pumpAndSettle();
 }
 
@@ -225,6 +249,15 @@ Future<void> _pump(
   getIt.registerSingleton<GetCurrentLocation>(_MockGetCurrentLocation());
   getIt.registerSingleton<HasLocationAccess>(_MockHasLocationAccess());
   getIt.registerSingleton<GetNearbyPlaces>(_MockGetNearbyPlaces());
+  getIt.registerSingleton<PushTokenSource>(_MockPushTokenSource());
+  getIt.registerSingleton<RegisterPushDevice>(_MockRegisterPushDevice());
+  getIt.registerSingleton<UnregisterPushDevice>(_MockUnregisterPushDevice());
+  getIt.registerSingleton<GetNotifications>(_MockGetNotifications());
+  getIt.registerSingleton<MarkNotificationRead>(_MockMarkNotificationRead());
+  getIt.registerSingleton<MarkAllNotificationsRead>(
+    _MockMarkAllNotificationsRead(),
+  );
+  getIt.registerSingleton<PushInbox>(_MockPushInbox());
   getIt.registerSingleton<OnboardingRepository>(_MockOnboardingRepository());
   getIt.registerSingleton<StoriesSeenRepository>(_MockStoriesSeenRepository());
   getIt.registerSingleton<TutorialRepository>(_MockTutorialRepository());
@@ -237,6 +270,17 @@ Future<void> _pump(
   getIt.registerSingleton<ChatRepository>(_MockChatRepository());
   getIt.registerSingleton<TokenRepository>(_MockTokenRepository());
   getIt.registerSingleton<FavoritesRepository>(_MockFavoritesRepository());
+  getIt.registerSingleton<EventRepository>(_MockEventRepository());
+  when(
+    () => getIt<EventRepository>().list(
+      page: any(named: 'page'),
+      perPage: any(named: 'perPage'),
+      locale: any(named: 'locale'),
+    ),
+  ).thenAnswer(
+    (_) async =>
+        const Success(WeekEventPage(events: [], hasMore: false, total: 0)),
+  );
   getIt.registerSingleton<AuthRepository>(_MockAuthRepository());
   // An empty service-story listing leaves the stories row to the nearby places,
   // which is how these tests reach a place profile.
@@ -268,6 +312,41 @@ Future<void> _pump(
   when(() => getIt<FavoritesRepository>().remove(any())).thenAnswer(
     (_) async => const Success(FavoriteMutation(isFavorited: false)),
   );
+  when(
+    () => getIt<PushTokenSource>().currentToken(),
+  ).thenAnswer((_) async => 'test-fcm-token');
+  when(
+    () => getIt<PushTokenSource>().onTokenRefresh,
+  ).thenAnswer((_) => const Stream<String>.empty());
+  when(
+    () => getIt<PushTokenSource>().deviceId(),
+  ).thenAnswer((_) async => 'test-device');
+  when(
+    () => getIt<PushTokenSource>().deviceName(),
+  ).thenAnswer((_) async => 'Test Device');
+  when(() => getIt<PushTokenSource>().platform).thenReturn('android');
+  when(
+    () => getIt<RegisterPushDevice>().call(any()),
+  ).thenAnswer((_) async => const Success(RegisteredDevice(deviceId: 1)));
+  when(
+    () => getIt<UnregisterPushDevice>().call(any()),
+  ).thenAnswer((_) async => const Success('Device unregistered'));
+  when(() => getIt<GetNotifications>().call(any())).thenAnswer(
+    (_) async =>
+        const Success(NotificationPage(recipients: [], hasMore: false)),
+  );
+  when(
+    () => getIt<MarkNotificationRead>().call(any()),
+  ).thenAnswer((_) async => const Success('Notification marked as read'));
+  when(
+    () => getIt<MarkAllNotificationsRead>().call(any()),
+  ).thenAnswer((_) async => const Success(0));
+  when(
+    () => getIt<PushInbox>().start(
+      onMessage: any(named: 'onMessage'),
+      onOpened: any(named: 'onOpened'),
+    ),
+  ).thenAnswer((_) async {});
   when(() => getIt<AuthRepository>().account()).thenAnswer((_) async => null);
   when(() => getIt<GetCurrentLocation>().call(any())).thenAnswer(
     (_) async => const Success(UserLocation(latitude: 33.51, longitude: 36.29)),
@@ -323,9 +402,7 @@ Future<void> _pump(
   when(() => getIt<GetStoryFeed>().call(any())).thenAnswer(
     (_) async => Success(StoryFeed(stories: stories, hasMore: false)),
   );
-  when(
-    () => getIt<GetServiceStoryFeed>().call(any()),
-  ).thenAnswer(
+  when(() => getIt<GetServiceStoryFeed>().call(any())).thenAnswer(
     (_) async => Success(StoryFeed(stories: const [], hasMore: false)),
   );
 
@@ -362,9 +439,37 @@ void main() {
     registerFallbackValue(
       const ServiceStoryFeedParams(serviceId: 1, locale: 'en'),
     );
+    registerFallbackValue(
+      const RegisterDeviceParams(
+        token: 'test-fcm-token',
+        platform: 'android',
+        deviceId: 'test-device',
+        deviceName: 'Test Device',
+      ),
+    );
+    registerFallbackValue(
+      const UnregisterDeviceParams(token: 'test-fcm-token', locale: 'en'),
+    );
+    registerFallbackValue(
+      const NotificationsParams(deviceToken: 'test-fcm-token', locale: 'en'),
+    );
+    registerFallbackValue(
+      const MarkNotificationReadParams(
+        deviceToken: 'test-fcm-token',
+        recipientId: 1,
+      ),
+    );
+    registerFallbackValue(
+      const MarkAllNotificationsReadParams(deviceToken: 'test-fcm-token'),
+    );
   });
 
   tearDown(() => resetDependencies());
+
+  test('the home rails use a portrait card', () {
+    expect(ServicesRail.cardHeight, greaterThan(ServicesRail.cardWidth));
+    expect(ServicesRail.imageAspectRatio, greaterThan(1));
+  });
 
   testWidgets('splash wordmark scales down on a 320 width phone', (
     tester,
@@ -394,7 +499,6 @@ void main() {
   for (final size in const [Size(320, 568), Size(1024, 768)]) {
     testWidgets('home fits $size with large fonts', (tester) async {
       await _pump(tester, size: size, textScale: 2.0);
-      expect(find.byType(PlaceStoriesBar), findsOneWidget);
 
       // The rails push the service list below the fold on a short page.
       await _scrollToFeed(tester);
@@ -404,8 +508,8 @@ void main() {
   }
 
   testWidgets('the whole feed scrolls as one page', (tester) async {
-    // Short enough viewport that the rails and the feed overflow it.
-    await _pump(tester, size: const Size(400, 700));
+    // Short enough viewport that the feed overflows it.
+    await _pump(tester, size: const Size(400, 300));
     expect(find.byType(RefreshIndicator), findsOneWidget);
 
     final scrollable = find.descendant(
@@ -422,6 +526,26 @@ void main() {
       greaterThan(0),
     );
     expect(find.byType(ServiceCard), findsWidgets);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('the feed card keeps its heart in the corner', (tester) async {
+    await _pump(tester, size: const Size(400, 800), locale: const Locale('en'));
+    await _scrollToFeed(tester);
+
+    final card = find.byType(ServiceCard).first;
+    final heart = find.descendant(
+      of: card,
+      matching: find.byType(FavoriteButton),
+    );
+    expect(heart, findsOneWidget);
+
+    final cardRect = tester.getRect(card);
+    final heartRect = tester.getRect(heart);
+    expect(heartRect.top, closeTo(cardRect.top, 1));
+    expect(heartRect.right, closeTo(cardRect.right, 1));
+    // The heart is on the card, not over the photo at the far side.
+    expect(heartRect.left, greaterThan(cardRect.left + 100));
     expect(tester.takeException(), isNull);
   });
 
@@ -451,17 +575,12 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('story viewer fits a tablet', (tester) async {
-    await _pump(tester, size: const Size(1024, 768));
-    await tester.tap(find.byKey(const ValueKey('story-ring-node/1')));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 400));
-    expect(find.byType(StoriesPage), findsOneWidget);
-    expect(tester.takeException(), isNull);
-  });
-
   testWidgets('a service story fits a tablet', (tester) async {
-    await _pump(tester, size: const Size(1024, 768), stories: const [_serviceStory]);
+    await _pump(
+      tester,
+      size: const Size(1024, 768),
+      stories: const [_serviceStory],
+    );
     await tester.tap(find.byKey(const ValueKey('story-card-9')));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));

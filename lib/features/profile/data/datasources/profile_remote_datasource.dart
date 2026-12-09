@@ -1,4 +1,4 @@
-import 'package:dio/dio.dart';
+﻿import 'package:dio/dio.dart';
 
 import '../../../../core/error/exceptions.dart';
 import '../../../../core/network/api_client.dart';
@@ -31,7 +31,7 @@ abstract interface class ProfileRemoteDataSource {
   Future<void> deleteAccount(String password);
 }
 
-/// Remote data source backed by the Dali Alsham profile endpoints.
+/// Remote data source backed by the Dalil Dimashq profile endpoints.
 ///
 /// All six are authenticated: the shared Dio carries the bearer token through
 /// `AuthInterceptor`.

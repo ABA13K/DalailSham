@@ -1,3 +1,4 @@
+import 'package:dali_alsham/core/icons/app_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -30,32 +31,33 @@ class ServiceGalleryStrip extends StatelessWidget {
           ),
         ),
         ServiceGalleryStatus.failure => ServiceSectionMessage(
-          icon: Icons.broken_image_outlined,
+          icon: AppIcons.broken_image_outlined,
           message: l10n.galleryError,
           action: FilledButton.tonalIcon(
             onPressed: () => context.read<ServiceProfileCubit>().retryImages(),
-            icon: const Icon(Icons.refresh_rounded),
+            icon: const Icon(AppIcons.refresh_rounded),
             label: Text(l10n.retry),
           ),
         ),
-        ServiceGalleryStatus.ready => state.images.isEmpty
-            ? ServiceSectionMessage(
-                icon: Icons.photo_library_outlined,
-                message: l10n.imagesEmpty,
-              )
-            : SizedBox(
-                height: 120,
-                child: ListView.separated(
-                  scrollDirection: Axis.horizontal,
-                  itemCount: state.images.length,
-                  separatorBuilder: (_, _) => const SizedBox(width: 10),
-                  itemBuilder: (context, index) => _GalleryThumb(
-                    url: state.images[index],
-                    index: index,
-                    images: state.images,
+        ServiceGalleryStatus.ready =>
+          state.images.isEmpty
+              ? ServiceSectionMessage(
+                  icon: AppIcons.photo_library_outlined,
+                  message: l10n.imagesEmpty,
+                )
+              : SizedBox(
+                  height: 120,
+                  child: ListView.separated(
+                    scrollDirection: Axis.horizontal,
+                    itemCount: state.images.length,
+                    separatorBuilder: (_, _) => const SizedBox(width: 10),
+                    itemBuilder: (context, index) => _GalleryThumb(
+                      url: state.images[index],
+                      index: index,
+                      images: state.images,
+                    ),
                   ),
                 ),
-              ),
       },
     );
   }
@@ -86,7 +88,7 @@ class _GalleryThumb extends StatelessWidget {
         child: SizedBox(
           width: 160,
           height: 120,
-          child: ServicePhoto(url: url, icon: Icons.photo_rounded),
+          child: ServicePhoto(url: url, icon: AppIcons.photo_rounded),
         ),
       ),
     );
@@ -102,10 +104,8 @@ Future<void> showServiceGalleryViewer(
   return showDialog<void>(
     context: context,
     barrierColor: Colors.black,
-    builder: (dialogContext) => _GalleryViewer(
-      images: images,
-      initialIndex: initialIndex,
-    ),
+    builder: (dialogContext) =>
+        _GalleryViewer(images: images, initialIndex: initialIndex),
   );
 }
 
@@ -149,7 +149,7 @@ class _GalleryViewerState extends State<_GalleryViewer> {
                   widget.images[index],
                   fit: BoxFit.contain,
                   errorBuilder: (_, _, _) => const Icon(
-                    Icons.broken_image_rounded,
+                    AppIcons.broken_image_rounded,
                     color: Colors.white54,
                     size: 64,
                   ),
@@ -176,7 +176,7 @@ class _GalleryViewerState extends State<_GalleryViewer> {
                         backgroundColor: Colors.white.withValues(alpha: 0.14),
                         foregroundColor: Colors.white,
                       ),
-                      icon: const Icon(Icons.close_rounded),
+                      icon: const Icon(AppIcons.close_rounded),
                     ),
                     const Spacer(),
                     Container(

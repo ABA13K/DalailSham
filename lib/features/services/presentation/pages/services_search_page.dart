@@ -1,3 +1,4 @@
+import 'package:dali_alsham/core/icons/app_icons.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -6,6 +7,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/settings/presentation/token_cubit.dart';
 import '../../../../core/widgets/centered_content.dart';
 import '../../../../core/widgets/option_sheet.dart';
+import '../../../../core/widgets/pull_to_refresh.dart';
 import '../../../../di/injection.dart';
 import '../../../../l10n/generated/app_localizations.dart';
 import '../../../categories/domain/entities/explore_category.dart';
@@ -95,70 +97,92 @@ class _ServicesSearchPageState extends State<ServicesSearchPage> {
       value: _cubit,
       child: Scaffold(
         appBar: AppBar(
-          titleSpacing: 0,
-          title: TextField(
-            key: const ValueKey('search-field'),
-            controller: _controller,
-            autofocus: true,
-            textInputAction: TextInputAction.search,
-            onChanged: _onChanged,
-            onSubmitted: (value) {
-              _timer?.cancel();
-              _run(value);
-            },
-            decoration: InputDecoration(
-              hintText: l10n.searchHint,
-              isDense: true,
-              border: InputBorder.none,
-              prefixIcon: const Icon(Icons.search_rounded),
-              suffixIcon: _controller.text.isEmpty
-                  ? null
-                  : IconButton(
-                      key: const ValueKey('search-clear'),
-                      icon: const Icon(Icons.close_rounded),
-                      onPressed: () {
-                        _timer?.cancel();
-                        _controller.clear();
-                        _run('');
-                        setState(() {});
-                      },
-                    ),
-            ),
+          title: Text(
+            l10n.searchTitle,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
           ),
-          bottom: const _FilterBar(),
         ),
         body: CenteredContent(
-          child: BlocBuilder<ServicesSearchCubit, ServicesSearchState>(
-            builder: (context, state) => switch (state.status) {
-              ServicesSearchStatus.initial => ServicesMessage(
-                icon: Icons.search_rounded,
-                message: l10n.searchPrompt,
-              ),
-              ServicesSearchStatus.loading => const ServicesShimmer(),
-              ServicesSearchStatus.failure => ServicesMessage(
-                icon: Icons.cloud_off_rounded,
-                message: l10n.placesError,
-                action: FilledButton.icon(
-                  key: const ValueKey('search-retry'),
-                  onPressed: () => _run(state.text),
-                  icon: const Icon(Icons.refresh_rounded),
-                  label: Text(l10n.retry),
+          child: Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+                child: TextField(
+                  key: const ValueKey('search-field'),
+                  controller: _controller,
+                  autofocus: true,
+                  textInputAction: TextInputAction.search,
+                  onChanged: _onChanged,
+                  onSubmitted: (value) {
+                    _timer?.cancel();
+                    _run(value);
+                  },
+                  decoration: InputDecoration(
+                    hintText: l10n.searchHint,
+                    prefixIcon: const Icon(AppIcons.search_rounded),
+                    suffixIcon: _controller.text.isEmpty
+                        ? null
+                        : IconButton(
+                            key: const ValueKey('search-clear'),
+                            icon: const Icon(AppIcons.close_rounded),
+                            onPressed: () {
+                              _timer?.cancel();
+                              _controller.clear();
+                              _run('');
+                              setState(() {});
+                            },
+                          ),
+                  ),
                 ),
               ),
-              ServicesSearchStatus.ready =>
-                state.results.isEmpty
-                    ? ServicesMessage(
-                        icon: Icons.search_off_rounded,
-                        message: l10n.searchEmpty,
-                      )
-                    : ServicesResultList(
-                        services: state.results,
-                        hasMore: state.hasMore,
-                        isLoadingMore: state.isLoadingMore,
-                        onLoadMore: () =>
-                            context.read<ServicesSearchCubit>().loadMore(),
+              const _FilterBar(),
+              Expanded(
+                child: PullToRefresh(
+                  onRefresh: () => _run(_controller.text),
+                  child: BlocBuilder<ServicesSearchCubit, ServicesSearchState>(
+                    builder: (context, state) => switch (state.status) {
+                      ServicesSearchStatus.initial => FillViewport(
+                        child: ServicesMessage(
+                          icon: AppIcons.search_rounded,
+                          message: l10n.searchPrompt,
+                        ),
                       ),
-            },
+                      ServicesSearchStatus.loading => const ServicesShimmer(),
+                      ServicesSearchStatus.failure => FillViewport(
+                        child: ServicesMessage(
+                          icon: AppIcons.cloud_off_rounded,
+                          message: l10n.placesError,
+                          action: FilledButton.icon(
+                            key: const ValueKey('search-retry'),
+                            onPressed: () => _run(state.text),
+                            icon: const Icon(AppIcons.refresh_rounded),
+                            label: Text(l10n.retry),
+                          ),
+                        ),
+                      ),
+                      ServicesSearchStatus.ready => state.results.isEmpty
+                          ? FillViewport(
+                              child: ServicesMessage(
+                                icon: AppIcons.search_off_rounded,
+                                message: l10n.searchEmpty,
+                                hint: l10n.searchEmptyHint,
+                              ),
+                            )
+                          : ServicesResultList(
+                              services: state.results,
+                              hasMore: state.hasMore,
+                              isLoadingMore: state.isLoadingMore,
+                              onLoadMore: () => context
+                                  .read<ServicesSearchCubit>()
+                                  .loadMore(),
+                              heroSurface: 'search',
+                            ),
+                    },
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
       ),
@@ -168,11 +192,8 @@ class _ServicesSearchPageState extends State<ServicesSearchPage> {
 
 /// The four filters, each showing what is chosen, and the button that clears
 /// them together.
-class _FilterBar extends StatelessWidget implements PreferredSizeWidget {
+class _FilterBar extends StatelessWidget {
   const _FilterBar();
-
-  @override
-  Size get preferredSize => const Size.fromHeight(52);
 
   @override
   Widget build(BuildContext context) {
@@ -192,13 +213,14 @@ class _FilterBar extends StatelessWidget implements PreferredSizeWidget {
               FilterChip(
                 key: const ValueKey('filter-category'),
                 label: Text(state.categoryName ?? l10n.filterCategory),
-                avatar: const Icon(Icons.category_outlined, size: 18),
+                avatar: const Icon(AppIcons.category_outlined, size: 18),
                 selected: state.categoryId != null,
                 showCheckmark: false,
                 onSelected: (_) async {
                   final option = await showOptionSheet<ExploreCategory>(
                     context,
                     title: l10n.chooseCategory,
+                    hintText: l10n.searchCategoriesHint,
                     label: (category) => category.name,
                     load: _categories,
                   );
@@ -211,13 +233,14 @@ class _FilterBar extends StatelessWidget implements PreferredSizeWidget {
               FilterChip(
                 key: const ValueKey('filter-region'),
                 label: Text(state.regionName ?? l10n.filterRegion),
-                avatar: const Icon(Icons.place_outlined, size: 18),
+                avatar: const Icon(AppIcons.place_outlined, size: 18),
                 selected: state.regionId != null,
                 showCheckmark: false,
                 onSelected: (_) async {
                   final option = await showOptionSheet<Region>(
                     context,
                     title: l10n.chooseRegion,
+                    hintText: l10n.searchRegionsHint,
                     label: (region) => region.name,
                     load: _regions,
                   );
@@ -244,7 +267,7 @@ class _FilterBar extends StatelessWidget implements PreferredSizeWidget {
                     ),
                 ],
                 child: _FilterButton(
-                  icon: Icons.sort_rounded,
+                  icon: AppIcons.sort_rounded,
                   label: sort == null
                       ? l10n.filterSort
                       : _sortLabel(context, sort),
@@ -267,7 +290,7 @@ class _FilterBar extends StatelessWidget implements PreferredSizeWidget {
                     ),
                 ],
                 child: _FilterButton(
-                  icon: Icons.star_rounded,
+                  icon: AppIcons.star_rounded,
                   label: minRating == null
                       ? l10n.filterRating
                       : '${minRating.toStringAsFixed(1)}+',
@@ -278,7 +301,7 @@ class _FilterBar extends StatelessWidget implements PreferredSizeWidget {
                 TextButton.icon(
                   key: const ValueKey('search-clear-filters'),
                   onPressed: cubit.clearFilters,
-                  icon: const Icon(Icons.filter_alt_off_rounded, size: 18),
+                  icon: const Icon(AppIcons.filter_alt_off_rounded, size: 18),
                   label: Text(l10n.clearFilters),
                 ),
               ],
@@ -355,3 +378,4 @@ List<T> _matching<T>(
       if (name(option).toLowerCase().contains(needle)) option,
   ];
 }
+

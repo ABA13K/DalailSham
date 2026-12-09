@@ -13,6 +13,7 @@ class ServiceSummary extends Equatable {
     this.rating = 0,
     this.reviewsCount = 0,
     this.isFavorited = false,
+    this.distanceKm,
     this.distanceText,
     this.imageUrl,
   });
@@ -34,6 +35,10 @@ class ServiceSummary extends Equatable {
   final int reviewsCount;
   final bool isFavorited;
 
+  /// Distance in kilometers, sent by the listings that measure it even when
+  /// they do not format it.
+  final double? distanceKm;
+
   /// Distance formatted by the backend; only present when the request carried
   /// the user's location.
   final String? distanceText;
@@ -49,6 +54,7 @@ class ServiceSummary extends Equatable {
     rating: rating,
     reviewsCount: reviewsCount,
     isFavorited: isFavorited ?? this.isFavorited,
+    distanceKm: distanceKm,
     distanceText: distanceText,
     imageUrl: imageUrl,
   );
@@ -64,6 +70,7 @@ class ServiceSummary extends Equatable {
     rating,
     reviewsCount,
     isFavorited,
+    distanceKm,
     distanceText,
     imageUrl,
   ];

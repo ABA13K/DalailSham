@@ -1,4 +1,4 @@
-import 'package:dio/dio.dart';
+﻿import 'package:dio/dio.dart';
 
 import '../../../../core/error/exceptions.dart';
 import '../../../../core/network/api_client.dart';
@@ -11,7 +11,7 @@ abstract interface class RegionRemoteDataSource {
   Future<RegionPage> fetchRegions({required String locale, required int page});
 }
 
-/// Remote data source backed by the Dali Alsham regions API.
+/// Remote data source backed by the Dalil Dimashq regions API.
 class DalilRegionRemoteDataSource implements RegionRemoteDataSource {
   DalilRegionRemoteDataSource(this._dio);
 
