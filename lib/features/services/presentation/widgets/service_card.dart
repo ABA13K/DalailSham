@@ -1,6 +1,7 @@
 import 'package:dali_alsham/core/icons/app_icons.dart';
 import 'package:flutter/material.dart';
 
+import '../../../../core/widgets/app_network_image.dart';
 import '../../../../l10n/generated/app_localizations.dart';
 import '../../../favorites/presentation/widgets/favorite_button.dart';
 import '../../domain/entities/service_summary.dart';
@@ -54,14 +55,11 @@ class ServiceCard extends StatelessWidget {
         color: scheme.surfaceContainerHigh,
         child: imageUrl == null
             ? placeholder
-            : Image.network(
-                imageUrl,
+            : AppNetworkImage(
+                url: imageUrl,
                 fit: BoxFit.cover,
-                errorBuilder: (_, _, _) => placeholder,
-                // The card keeps its colour while the photo arrives, so the
-                // picture the hero flies is never a blank square.
-                loadingBuilder: (context, child, progress) =>
-                    progress == null ? child : placeholder,
+                placeholder: placeholder,
+                fallback: placeholder,
               ),
       ),
     );

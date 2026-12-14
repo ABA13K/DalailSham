@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/widgets/app_network_image.dart';
 import '../../../../core/widgets/shimmer.dart';
 import '../../../../l10n/generated/app_localizations.dart';
 import '../../domain/entities/story.dart';
@@ -233,12 +234,11 @@ class _StoryCard extends StatelessWidget {
                 ),
               ),
               if (imageUrl != null && imageUrl.isNotEmpty)
-                Image.network(
-                  imageUrl,
+                AppNetworkImage(
+                  url: imageUrl,
                   fit: BoxFit.cover,
-                  errorBuilder: (_, _, _) => const SizedBox.shrink(),
-                  loadingBuilder: (context, child, progress) =>
-                      progress == null ? child : const SizedBox.shrink(),
+                  placeholder: const SizedBox.shrink(),
+                  fallback: const SizedBox.shrink(),
                 )
               else if (frame != null)
                 // A clip's first frame stands in for the picture it has none

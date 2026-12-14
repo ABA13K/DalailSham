@@ -1,4 +1,5 @@
 import 'package:dali_alsham/core/icons/app_icons.dart';
+import 'package:dali_alsham/core/widgets/app_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -276,10 +277,11 @@ class _CategoryListItem extends StatelessWidget {
                             color: scheme.onPrimary.withValues(alpha: 0.8),
                           ),
                         )
-                      : Image.network(
-                          imageUrl,
+                      : AppNetworkImage(
+                          url: imageUrl,
                           fit: BoxFit.cover,
-                          errorBuilder: (_, _, _) => DecoratedBox(
+                          placeholder: const SizedBox.shrink(),
+                          fallback: DecoratedBox(
                             decoration: BoxDecoration(
                               color: scheme.surfaceContainerHighest,
                             ),
@@ -289,10 +291,6 @@ class _CategoryListItem extends StatelessWidget {
                               color: scheme.outline,
                             ),
                           ),
-                          loadingBuilder: (context, child, progress) =>
-                              progress == null
-                              ? child
-                              : const SizedBox.shrink(),
                         ),
                 ),
               ),

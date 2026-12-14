@@ -1,4 +1,5 @@
 import 'package:dali_alsham/core/icons/app_icons.dart';
+import 'package:dali_alsham/core/widgets/app_network_image.dart';
 import 'package:dali_alsham/core/widgets/radial_reveal.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -55,12 +56,11 @@ class RegionCard extends StatelessWidget {
                 ),
               ),
               if (imageUrl != null)
-                Image.network(
-                  imageUrl,
+                AppNetworkImage(
+                  url: imageUrl,
                   fit: BoxFit.cover,
-                  errorBuilder: (_, _, _) => const SizedBox.shrink(),
-                  loadingBuilder: (context, child, progress) =>
-                      progress == null ? child : const SizedBox.shrink(),
+                  placeholder: const SizedBox.shrink(),
+                  fallback: const SizedBox.shrink(),
                 ),
 
               // Bottom dark gradient for text readability

@@ -4,6 +4,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../../core/widgets/app_network_image.dart';
 import '../../../../core/widgets/shimmer.dart';
 import '../../../../l10n/generated/app_localizations.dart';
 import '../../../banners/domain/entities/banner_ad.dart';
@@ -225,12 +226,11 @@ class _BannerCard extends StatelessWidget {
             ),
           ),
           if (banner.imageUrl != null)
-            Image.network(
-              banner.imageUrl!,
+            AppNetworkImage(
+              url: banner.imageUrl!,
               fit: BoxFit.cover,
-              errorBuilder: (_, _, _) => const SizedBox.shrink(),
-              loadingBuilder: (context, child, progress) =>
-                  progress == null ? child : const SizedBox.shrink(),
+              placeholder: const SizedBox.shrink(),
+              fallback: const SizedBox.shrink(),
             ),
           // A picture-only banner is shown whole: no caption, no scrim.
           if (hasCaption) ...[
