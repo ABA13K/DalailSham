@@ -1,6 +1,7 @@
 import 'package:dali_alsham/core/icons/app_icons.dart';
 import 'package:flutter/material.dart';
 
+import '../../../../core/widgets/app_network_image.dart';
 import '../../../../core/widgets/shimmer.dart';
 import '../../../../l10n/generated/app_localizations.dart';
 
@@ -119,8 +120,18 @@ class ServicePhoto extends StatelessWidget {
     if (imageUrl == null || imageUrl.isEmpty) {
       picture = placeholder;
     } else {
-      picture = Image.network(
-        imageUrl,
+      final broken = DecoratedBox(
+        decoration: BoxDecoration(
+          color: scheme.surfaceContainerHighest,
+        ),
+        child: Icon(
+          AppIcons.broken_image_rounded,
+          size: 28,
+          color: scheme.outline,
+        ),
+      );
+      picture = AppNetworkImage(
+        url: imageUrl,
         fit: fit,
         // Over a fallback the new photo fades in over the old one instead of
         // blinking through a placeholder.
@@ -135,22 +146,8 @@ class ServicePhoto extends StatelessWidget {
                       child: child,
                     )
             : null,
-        errorBuilder: (_, _, _) => hasFallback
-            ? const SizedBox.shrink()
-            : DecoratedBox(
-                decoration: BoxDecoration(
-                  color: scheme.surfaceContainerHighest,
-                ),
-                child: Icon(
-                  AppIcons.broken_image_rounded,
-                  size: 28,
-                  color: scheme.outline,
-                ),
-              ),
-        loadingBuilder: hasFallback
-            ? null
-            : (context, child, progress) =>
-                  progress == null ? child : const ShimmerBox(),
+        placeholder: hasFallback ? const SizedBox.shrink() : const ShimmerBox(),
+        fallback: hasFallback ? const SizedBox.shrink() : broken,
       );
     }
 
