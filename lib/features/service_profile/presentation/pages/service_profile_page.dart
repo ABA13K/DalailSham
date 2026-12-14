@@ -683,24 +683,38 @@ class _HeadingCard extends StatelessWidget {
             ),
             if (detail.address != null) ...[
               const SizedBox(height: 10),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Icon(
-                    AppIcons.location_on_outlined,
-                    size: 18,
-                    color: scheme.primary,
-                  ),
-                  const SizedBox(width: 6),
-                  Expanded(
-                    child: Text(
-                      detail.address!,
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: scheme.onSurfaceVariant,
+              InkWell(
+                key: const ValueKey('service-address-location'),
+                borderRadius: BorderRadius.circular(10),
+                onTap: () => _openServiceLocation(context, detail),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 4),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Icon(
+                        AppIcons.location_on_outlined,
+                        size: 18,
+                        color: scheme.primary,
                       ),
-                    ),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
+                          detail.address!,
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color: scheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Icon(
+                        AppIcons.directions_rounded,
+                        size: 18,
+                        color: scheme.primary,
+                      ),
+                    ],
                   ),
-                ],
+                ),
               ),
             ],
             if (detail.visitsCount > 0) ...[
@@ -804,7 +818,9 @@ class _QuickActions extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final phone = detail.phone;
     final website = detail.website;
-    final mapsUri = _mapsUri();
+    final canOpenLocation =
+        _serviceLocationUri(detail) != null ||
+        _serviceLocationFallbackUri(detail) != null;
 
     return Row(
       children: [
@@ -830,9 +846,9 @@ class _QuickActions extends StatelessWidget {
           child: _QuickAction(
             icon: AppIcons.directions_rounded,
             label: l10n.directions,
-            onTap: mapsUri == null
-                ? null
-                : () => _launch(context, mapsUri, fallback: _googleMapsUri()),
+            onTap: canOpenLocation
+                ? () => _openServiceLocation(context, detail)
+                : null,
           ),
         ),
         const SizedBox(width: 8),
@@ -899,26 +915,6 @@ class _QuickActions extends StatelessWidget {
     );
   }
 
-  Uri? _googleMapsUri() {
-    final lat = detail.lat;
-    final lng = detail.lng;
-    if (lat == null || lng == null) return null;
-    return Uri.parse(
-      'https://www.google.com/maps/search/?api=1&query=$lat,$lng',
-    );
-  }
-
-  Uri? _mapsUri() {
-    final maps = detail.mapsUrl;
-    if (maps != null && maps.trim().isNotEmpty) {
-      final parsed = Uri.tryParse(maps.trim());
-      if (parsed != null) return parsed;
-    }
-    final lat = detail.lat;
-    final lng = detail.lng;
-    if (lat == null || lng == null) return null;
-    return Uri.parse('geo:$lat,$lng?q=${Uri.encodeComponent(detail.name)}');
-  }
 }
 
 class _QuickAction extends StatelessWidget {
@@ -1068,13 +1064,7 @@ class _ContactSection extends StatelessWidget {
             icon: AppIcons.location_on_outlined,
             label: l10n.labelAddress,
             value: address,
-            onTap: () => _launch(
-              context,
-              Uri.parse(
-                'https://www.google.com/maps/search/?api=1'
-                '&query=${Uri.encodeComponent(address)}',
-              ),
-            ),
+            onTap: () => _openServiceLocation(context, detail),
           ),
         );
       }
@@ -1291,6 +1281,45 @@ class _ProfileShimmer extends StatelessWidget {
       ),
     );
   }
+}
+
+Uri? _serviceLocationUri(ServiceDetail detail) {
+  final maps = detail.mapsUrl;
+  if (maps != null && maps.trim().isNotEmpty) {
+    final parsed = Uri.tryParse(maps.trim());
+    if (parsed != null) return parsed;
+  }
+  final lat = detail.lat;
+  final lng = detail.lng;
+  if (lat == null || lng == null) return null;
+  return Uri.parse('geo:$lat,$lng?q=${Uri.encodeComponent(detail.name)}');
+}
+
+Uri? _serviceLocationFallbackUri(ServiceDetail detail) {
+  final lat = detail.lat;
+  final lng = detail.lng;
+  if (lat != null && lng != null) {
+    return Uri.parse(
+      'https://www.google.com/maps/search/?api=1&query=$lat,$lng',
+    );
+  }
+  final address = detail.address?.trim();
+  if (address != null && address.isNotEmpty) {
+    return Uri.parse(
+      'https://www.google.com/maps/search/?api=1&query=${Uri.encodeComponent(address)}',
+    );
+  }
+  return null;
+}
+
+Future<void> _openServiceLocation(BuildContext context, ServiceDetail detail) {
+  final uri =
+      _serviceLocationUri(detail) ?? _serviceLocationFallbackUri(detail);
+  if (uri == null) return Future<void>.value();
+  final fallback = _serviceLocationUri(detail) != null
+      ? _serviceLocationFallbackUri(detail)
+      : null;
+  return _launch(context, uri, fallback: fallback);
 }
 
 Future<void> _launch(BuildContext context, Uri uri, {Uri? fallback}) async {
