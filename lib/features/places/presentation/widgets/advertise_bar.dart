@@ -60,14 +60,18 @@ class _BannerCarousel extends StatefulWidget {
 
 class _BannerCarouselState extends State<_BannerCarousel> {
   static const _slideDuration = Duration(milliseconds: 450);
+  static const _loopBase = 1000;
 
-  final _controller = PageController();
+  late final PageController _controller;
   Timer? _timer;
   int _page = 0;
 
   @override
   void initState() {
     super.initState();
+    final count = widget.banners.length;
+    final initial = count < 2 ? 0 : count * _loopBase;
+    _controller = PageController(initialPage: initial);
     _startAutoPlay();
   }
 
@@ -83,9 +87,9 @@ class _BannerCarouselState extends State<_BannerCarousel> {
     if (widget.banners.length < 2) return;
     _timer = Timer.periodic(AdvertiseBar.autoAdvance, (_) {
       if (!mounted || !_controller.hasClients) return;
-      final next = (_page + 1) % widget.banners.length;
+      final current = _controller.page?.round() ?? 0;
       _controller.animateToPage(
-        next,
+        current + 1,
         duration: _slideDuration,
         curve: Curves.easeOutCubic,
       );
@@ -137,15 +141,19 @@ class _BannerCarouselState extends State<_BannerCarousel> {
               },
               child: PageView.builder(
                 controller: _controller,
-                itemCount: banners.length,
-                onPageChanged: (page) => setState(() => _page = page),
-                itemBuilder: (context, index) => Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 2),
-                  child: _BannerCard(
-                    banner: banners[index],
-                    subtitle: l10n.adLabel,
-                  ),
-                ),
+                itemCount: banners.length < 2 ? banners.length : null,
+                onPageChanged: (page) =>
+                    setState(() => _page = page % banners.length),
+                itemBuilder: (context, index) {
+                  final banner = banners[index % banners.length];
+                  return Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 2),
+                    child: _BannerCard(
+                      banner: banner,
+                      subtitle: l10n.adLabel,
+                    ),
+                  );
+                },
               ),
             ),
           ),
