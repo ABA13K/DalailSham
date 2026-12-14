@@ -559,108 +559,162 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                     slivers: [
                       const SliverToBoxAdapter(child: _LocationNotice()),
                       SliverToBoxAdapter(
-                        child: Padding(
-                          key: _searchKey,
-                          padding: const EdgeInsets.fromLTRB(16, 10, 16, 6),
-                          child: Row(
-                            children: [
-                              Expanded(
-                                child: TextField(
-                                  controller: _searchController,
-                                  textInputAction: TextInputAction.search,
-                                  decoration: InputDecoration(
-                                    hintText: l10n.searchHint,
-                                    prefixIcon: const Icon(
-                                      AppIcons.search_rounded,
-                                    ),
-                                    suffixIcon: _searchController.text.isEmpty
-                                        ? null
-                                        : IconButton(
-                                            key: const ValueKey(
-                                              'search-clear-feed',
+                        child: FadeSlideIn(
+                          duration: AppMotion.medium,
+                          offset: 14,
+                          child: Padding(
+                            key: _searchKey,
+                            padding: const EdgeInsets.fromLTRB(16, 10, 16, 6),
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  child: TextField(
+                                    controller: _searchController,
+                                    textInputAction: TextInputAction.search,
+                                    decoration: InputDecoration(
+                                      hintText: l10n.searchHint,
+                                      prefixIcon: const Icon(
+                                        AppIcons.search_rounded,
+                                      ),
+                                      suffixIcon: _searchController.text.isEmpty
+                                          ? null
+                                          : IconButton(
+                                              key: const ValueKey(
+                                                'search-clear-feed',
+                                              ),
+                                              icon: const Icon(
+                                                AppIcons.clear_rounded,
+                                              ),
+                                              onPressed: _clearSearch,
                                             ),
-                                            icon: const Icon(
-                                              AppIcons.clear_rounded,
-                                            ),
-                                            onPressed: _clearSearch,
-                                          ),
-                                  ),
-                                  onChanged: _onSearchChanged,
-                                  onSubmitted: _submitSearch,
-                                ),
-                              ),
-                              const SizedBox(width: 10),
-                              Material(
-                                color: Theme.of(context).colorScheme.primary,
-                                borderRadius: BorderRadius.circular(16),
-                                child: IconButton(
-                                  key: const ValueKey('feed-filters'),
-                                  tooltip: l10n.filtersTitle,
-                                  icon: const Icon(AppIcons.filter_alt_rounded),
-                                  color: Theme.of(
-                                    context,
-                                  ).colorScheme.onPrimary,
-                                  onPressed: () => context.push('/search'),
-                                  constraints: const BoxConstraints.tightFor(
-                                    width: 52,
-                                    height: 52,
-                                  ),
-                                  style: IconButton.styleFrom(
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(16),
                                     ),
+                                    onChanged: _onSearchChanged,
+                                    onSubmitted: _submitSearch,
                                   ),
                                 ),
-                              ),
-                            ],
+                                const SizedBox(width: 10),
+                                Material(
+                                  color: Theme.of(context).colorScheme.primary,
+                                  borderRadius: BorderRadius.circular(16),
+                                  child: IconButton(
+                                    key: const ValueKey('feed-filters'),
+                                    tooltip: l10n.filtersTitle,
+                                    icon: const Icon(AppIcons.filter_alt_rounded),
+                                    color: Theme.of(
+                                      context,
+                                    ).colorScheme.onPrimary,
+                                    onPressed: () => context.push('/search'),
+                                    constraints: const BoxConstraints.tightFor(
+                                      width: 52,
+                                      height: 52,
+                                    ),
+                                    style: IconButton.styleFrom(
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(16),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
                         ),
                       ),
-                      SliverToBoxAdapter(child: AdvertiseBar(key: _adsKey)),
                       SliverToBoxAdapter(
-                        child: KeyedSubtree(
-                          key: _storiesKey,
-                          child: _storiesStrip(),
+                        child: FadeSlideIn(
+                          delay: const Duration(milliseconds: 50),
+                          duration: AppMotion.medium,
+                          offset: 14,
+                          child: AdvertiseBar(key: _adsKey),
                         ),
                       ),
                       SliverToBoxAdapter(
-                        child: CategoryRail(
-                          selectedId: _categoryId,
-                          onSelect: (id) {
-                            _selectCategory(id);
-                            _scrollToFeed();
-                          },
+                        child: FadeSlideIn(
+                          delay: const Duration(milliseconds: 100),
+                          duration: AppMotion.medium,
+                          offset: 14,
+                          child: KeyedSubtree(
+                            key: _storiesKey,
+                            child: _storiesStrip(),
+                          ),
                         ),
                       ),
-                      const SliverToBoxAdapter(child: RegionRail()),
-                      const SliverToBoxAdapter(child: TopRatedRail()),
-                      const SliverToBoxAdapter(child: NearbyRail()),
-                      const SliverToBoxAdapter(child: WeekEventsCarousel()),
                       SliverToBoxAdapter(
-                        child: Padding(
-                          key: _feedKey,
-                          padding: const EdgeInsets.fromLTRB(16, 18, 16, 10),
-                          child: Row(
-                            children: [
-                              Container(
-                                width: 4,
-                                height: 20,
-                                decoration: BoxDecoration(
-                                  color: Theme.of(context).colorScheme.primary,
-                                  borderRadius: BorderRadius.circular(4),
+                        child: FadeSlideIn(
+                          delay: const Duration(milliseconds: 150),
+                          duration: AppMotion.medium,
+                          offset: 14,
+                          child: CategoryRail(
+                            selectedId: _categoryId,
+                            onSelect: (id) {
+                              _selectCategory(id);
+                              _scrollToFeed();
+                            },
+                          ),
+                        ),
+                      ),
+                      SliverToBoxAdapter(
+                        child: FadeSlideIn(
+                          delay: const Duration(milliseconds: 200),
+                          duration: AppMotion.medium,
+                          offset: 14,
+                          child: const RegionRail(),
+                        ),
+                      ),
+                      SliverToBoxAdapter(
+                        child: FadeSlideIn(
+                          delay: const Duration(milliseconds: 240),
+                          duration: AppMotion.medium,
+                          offset: 14,
+                          child: const TopRatedRail(),
+                        ),
+                      ),
+                      SliverToBoxAdapter(
+                        child: FadeSlideIn(
+                          delay: const Duration(milliseconds: 280),
+                          duration: AppMotion.medium,
+                          offset: 14,
+                          child: const NearbyRail(),
+                        ),
+                      ),
+                      SliverToBoxAdapter(
+                        child: FadeSlideIn(
+                          delay: const Duration(milliseconds: 320),
+                          duration: AppMotion.medium,
+                          offset: 14,
+                          child: const WeekEventsCarousel(),
+                        ),
+                      ),
+                      SliverToBoxAdapter(
+                        child: FadeSlideIn(
+                          delay: const Duration(milliseconds: 360),
+                          duration: AppMotion.medium,
+                          offset: 14,
+                          child: Padding(
+                            key: _feedKey,
+                            padding: const EdgeInsets.fromLTRB(16, 18, 16, 10),
+                            child: Row(
+                              children: [
+                                Container(
+                                  width: 4,
+                                  height: 20,
+                                  decoration: BoxDecoration(
+                                    color: Theme.of(context).colorScheme.primary,
+                                    borderRadius: BorderRadius.circular(4),
+                                  ),
                                 ),
-                              ),
-                              const SizedBox(width: 10),
-                              Expanded(
-                                child: Text(
-                                  _feedTitle(context, l10n),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: Theme.of(context).textTheme.titleMedium
-                                      ?.copyWith(fontWeight: FontWeight.w800),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: Text(
+                                    _feedTitle(context, l10n),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: Theme.of(context).textTheme.titleMedium
+                                        ?.copyWith(fontWeight: FontWeight.w800),
+                                  ),
                                 ),
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
                         ),
                       ),
@@ -727,14 +781,17 @@ class _LocationNotice extends StatelessWidget {
         if (message == null) return const SizedBox.shrink();
 
         final colors = Theme.of(context).colorScheme;
-        return Container(
-          margin: const EdgeInsets.fromLTRB(16, 10, 16, 2),
-          padding: const EdgeInsetsDirectional.fromSTEB(14, 10, 6, 10),
-          decoration: BoxDecoration(
-            color: colors.errorContainer.withValues(alpha: 0.72),
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: colors.error.withValues(alpha: 0.12)),
-          ),
+        return FadeSlideIn(
+          duration: AppMotion.medium,
+          offset: 10,
+          child: Container(
+            margin: const EdgeInsets.fromLTRB(16, 10, 16, 2),
+            padding: const EdgeInsetsDirectional.fromSTEB(14, 10, 6, 10),
+            decoration: BoxDecoration(
+              color: colors.errorContainer.withValues(alpha: 0.72),
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: colors.error.withValues(alpha: 0.12)),
+            ),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -766,6 +823,7 @@ class _LocationNotice extends StatelessWidget {
               ),
             ],
           ),
+        ),
         );
       },
     );
@@ -818,14 +876,17 @@ class _ServicesSliver extends StatelessWidget {
             }
             return SliverFillRemaining(
               hasScrollBody: false,
-              child: _EmptyState(
-                icon: AppIcons.error_outline_rounded,
-                message: l10n.servicesError,
-                action: FilledButton.icon(
-                  key: const ValueKey('feed-retry'),
-                  onPressed: onRetry,
-                  icon: const Icon(AppIcons.refresh_rounded),
-                  label: Text(l10n.retry),
+              child: FadeSlideIn(
+                duration: AppMotion.medium,
+                child: _EmptyState(
+                  icon: AppIcons.error_outline_rounded,
+                  message: l10n.servicesError,
+                  action: FilledButton.icon(
+                    key: const ValueKey('feed-retry'),
+                    onPressed: onRetry,
+                    icon: const Icon(AppIcons.refresh_rounded),
+                    label: Text(l10n.retry),
+                  ),
                 ),
               ),
             );
@@ -834,13 +895,16 @@ class _ServicesSliver extends StatelessWidget {
             if (visible.isEmpty) {
               return SliverFillRemaining(
                 hasScrollBody: false,
-                child: _EmptyState(
-                  icon: query.isEmpty
-                      ? AppIcons.storefront_outlined
-                      : AppIcons.search_off_rounded,
-                  message: query.isEmpty
-                      ? l10n.servicesEmpty
-                      : l10n.searchEmpty,
+                child: FadeSlideIn(
+                  duration: AppMotion.medium,
+                  child: _EmptyState(
+                    icon: query.isEmpty
+                        ? AppIcons.storefront_outlined
+                        : AppIcons.search_off_rounded,
+                    message: query.isEmpty
+                        ? l10n.servicesEmpty
+                        : l10n.searchEmpty,
+                  ),
                 ),
               );
             }
