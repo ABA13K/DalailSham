@@ -599,7 +599,9 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                                   child: IconButton(
                                     key: const ValueKey('feed-filters'),
                                     tooltip: l10n.filtersTitle,
-                                    icon: const Icon(AppIcons.filter_alt_rounded),
+                                    icon: const Icon(
+                                      AppIcons.filter_alt_rounded,
+                                    ),
                                     color: Theme.of(
                                       context,
                                     ).colorScheme.onPrimary,
@@ -699,7 +701,9 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                                   width: 4,
                                   height: 20,
                                   decoration: BoxDecoration(
-                                    color: Theme.of(context).colorScheme.primary,
+                                    color: Theme.of(
+                                      context,
+                                    ).colorScheme.primary,
                                     borderRadius: BorderRadius.circular(4),
                                   ),
                                 ),
@@ -709,7 +713,9 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                                     _feedTitle(context, l10n),
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
-                                    style: Theme.of(context).textTheme.titleMedium
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .titleMedium
                                         ?.copyWith(fontWeight: FontWeight.w800),
                                   ),
                                 ),
@@ -792,38 +798,38 @@ class _LocationNotice extends StatelessWidget {
               borderRadius: BorderRadius.circular(16),
               border: Border.all(color: colors.error.withValues(alpha: 0.12)),
             ),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Padding(
-                padding: const EdgeInsets.only(top: 2),
-                child: Icon(
-                  AppIcons.location_off_rounded,
-                  size: 20,
-                  color: colors.onErrorContainer,
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Padding(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Padding(
                   padding: const EdgeInsets.only(top: 2),
-                  child: Text(
-                    message,
-                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                      color: colors.onErrorContainer,
-                      height: 1.35,
+                  child: Icon(
+                    AppIcons.location_off_rounded,
+                    size: 20,
+                    color: colors.onErrorContainer,
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.only(top: 2),
+                    child: Text(
+                      message,
+                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                        color: colors.onErrorContainer,
+                        height: 1.35,
+                      ),
                     ),
                   ),
                 ),
-              ),
-              TextButton(
-                key: const ValueKey('location-settings'),
-                onPressed: Geolocator.openAppSettings,
-                child: Text(l10n.openSettings),
-              ),
-            ],
+                TextButton(
+                  key: const ValueKey('location-settings'),
+                  onPressed: Geolocator.openAppSettings,
+                  child: Text(l10n.openSettings),
+                ),
+              ],
+            ),
           ),
-        ),
         );
       },
     );
