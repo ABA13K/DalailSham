@@ -542,8 +542,9 @@ void main() {
 
     final cardRect = tester.getRect(card);
     final heartRect = tester.getRect(heart);
-    expect(heartRect.top, closeTo(cardRect.top, 1));
-    expect(heartRect.right, closeTo(cardRect.right, 1));
+    // The card's new border keeps the heart a few pixels inside its corner.
+    expect(heartRect.top - cardRect.top, inInclusiveRange(0, 6));
+    expect(cardRect.right - heartRect.right, inInclusiveRange(0, 6));
     // The heart is on the card, not over the photo at the far side.
     expect(heartRect.left, greaterThan(cardRect.left + 100));
     expect(tester.takeException(), isNull);

@@ -109,7 +109,10 @@ class _ProfileBodyState extends State<_ProfileBody> {
               children: [
                 _PageHeader(title: l10n.accountTitle),
                 const SizedBox(height: 14),
-                _ProfileHeader(user: widget.user, isBusy: state.isEditingAvatar),
+                _ProfileHeader(
+                  user: widget.user,
+                  isBusy: state.isEditingAvatar,
+                ),
                 const SizedBox(height: 20),
                 _SectionTitle(title: l10n.profileDetailsTitle),
                 const SizedBox(height: 10),
@@ -217,15 +220,15 @@ class _ProfileBodyState extends State<_ProfileBody> {
                             title: l10n.darkMode,
                             onTap: () {
                               context.read<ThemeCubit>().setMode(
-                                    isDark ? ThemeMode.light : ThemeMode.dark,
-                                  );
+                                isDark ? ThemeMode.light : ThemeMode.dark,
+                              );
                             },
                             trailing: Switch.adaptive(
                               value: isDark,
                               onChanged: (enabled) {
                                 context.read<ThemeCubit>().setMode(
-                                      enabled ? ThemeMode.dark : ThemeMode.light,
-                                    );
+                                  enabled ? ThemeMode.dark : ThemeMode.light,
+                                );
                               },
                             ),
                           );
@@ -342,8 +345,9 @@ class _ProfileBodyState extends State<_ProfileBody> {
                         key: const ValueKey('profile-delete-tile'),
                         icon: AppIcons.delete_outline_rounded,
                         iconColor: theme.colorScheme.error,
-                        iconBackground:
-                            theme.colorScheme.error.withValues(alpha: 0.10),
+                        iconBackground: theme.colorScheme.error.withValues(
+                          alpha: 0.10,
+                        ),
                         title: l10n.deleteAccountTitle,
                         titleColor: theme.colorScheme.error,
                         onTap: () {
@@ -653,8 +657,10 @@ class _ProfileHeader extends StatelessWidget {
                 if (contact.isNotEmpty) ...[
                   const SizedBox(height: 8),
                   Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 7,
+                    ),
                     decoration: BoxDecoration(
                       color: scheme.surfaceContainerLow,
                       borderRadius: BorderRadius.circular(999),
@@ -731,11 +737,7 @@ class _ProfileHeader extends StatelessWidget {
         ),
       ),
       child: Center(
-        child: Icon(
-          AppIcons.person_rounded,
-          size: 52,
-          color: scheme.primary,
-        ),
+        child: Icon(AppIcons.person_rounded, size: 52, color: scheme.primary),
       ),
     );
   }
@@ -794,10 +796,7 @@ class _SectionCard extends StatelessWidget {
           color: scheme.outlineVariant.withValues(alpha: 0.65),
         ),
       ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(20),
-        child: child,
-      ),
+      child: ClipRRect(borderRadius: BorderRadius.circular(20), child: child),
     );
   }
 }
@@ -884,7 +883,6 @@ class _ProfileMenuTile extends StatelessWidget {
     super.key,
     required this.icon,
     required this.title,
-    this.subtitle,
     this.trailing,
     this.onTap,
     this.iconColor,
@@ -894,7 +892,6 @@ class _ProfileMenuTile extends StatelessWidget {
 
   final IconData icon;
   final String title;
-  final String? subtitle;
   final Widget? trailing;
   final VoidCallback? onTap;
   final Color? iconColor;
@@ -926,33 +923,15 @@ class _ProfileMenuTile extends StatelessWidget {
             ),
             const SizedBox(width: 14),
             Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    style: theme.textTheme.titleSmall?.copyWith(
-                      fontWeight: FontWeight.w700,
-                      color: titleColor ?? scheme.onSurface,
-                    ),
-                  ),
-                  if (subtitle != null) ...[
-                    const SizedBox(height: 3),
-                    Text(
-                      subtitle!,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: scheme.onSurfaceVariant,
-                        height: 1.3,
-                      ),
-                    ),
-                  ],
-                ],
+              child: Text(
+                title,
+                style: theme.textTheme.titleSmall?.copyWith(
+                  fontWeight: FontWeight.w700,
+                  color: titleColor ?? scheme.onSurface,
+                ),
               ),
             ),
-            if (trailing != null) ...[
-              const SizedBox(width: 12),
-              trailing!,
-            ],
+            if (trailing != null) ...[const SizedBox(width: 12), trailing!],
           ],
         ),
       ),
@@ -1073,7 +1052,9 @@ class _EditFormState extends State<_EditForm> {
                   label: Text(l10n.genderFemale),
                 ),
               ],
-              selected: _gender == null ? <AuthGender>{} : <AuthGender>{_gender!},
+              selected: _gender == null
+                  ? <AuthGender>{}
+                  : <AuthGender>{_gender!},
               emptySelectionAllowed: true,
               showSelectedIcon: false,
               onSelectionChanged: (selection) {
@@ -1267,9 +1248,9 @@ class _ProfileMessage extends StatelessWidget {
               message,
               textAlign: TextAlign.center,
               style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                    color: scheme.onSurfaceVariant,
-                    height: 1.5,
-                  ),
+                color: scheme.onSurfaceVariant,
+                height: 1.5,
+              ),
             ),
             if (action != null) ...[const SizedBox(height: 20), action!],
           ],
