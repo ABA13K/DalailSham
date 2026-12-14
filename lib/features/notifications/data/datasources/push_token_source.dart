@@ -3,6 +3,7 @@ import 'dart:math';
 
 import 'package:device_info_plus/device_info_plus.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Where this install's push identity comes from: the FCM token the backend
@@ -35,15 +36,43 @@ class FirebasePushTokenSource implements PushTokenSource {
   Future<String?> currentToken() async {
     try {
       final messaging = FirebaseMessaging.instance;
-      await messaging.requestPermission();
+      final settings = await messaging.requestPermission();
+      if (kDebugMode) {
+        debugPrint('Push permission: ${settings.authorizationStatus}');
+      }
+      if (settings.authorizationStatus == AuthorizationStatus.denied) {
+        debugPrint('Push token unavailable: notification permission denied');
+        return null;
+      }
+
+      // On iOS the FCM registration token is unavailable until APNS has
+      // issued a device token.
+      if (!kIsWeb && Platform.isIOS) {
+        String? apns = await messaging.getAPNSToken();
+        for (var i = 0; i < 5 && (apns == null || apns.isEmpty); i++) {
+          await Future<void>.delayed(const Duration(seconds: 1));
+          apns = await messaging.getAPNSToken();
+        }
+        if (apns == null || apns.isEmpty) {
+          debugPrint('Push token unavailable: APNS token not ready');
+          return null;
+        }
+      }
+
       // The backend addresses pushes by the FCM registration token. The newer
       // register()/onRegistered pair reports the Firebase installation id
       // instead, which is not the token the backend sends to, so the token
       // call is what this app needs.
       // ignore: deprecated_member_use
       final token = await messaging.getToken();
-      return token == null || token.isEmpty ? null : token;
-    } catch (_) {
+      if (token == null || token.isEmpty) {
+        debugPrint('Push token unavailable: FCM returned empty token');
+        return null;
+      }
+      return token;
+    } catch (e, st) {
+      debugPrint('Push token error: $e');
+      debugPrint('$st');
       return null;
     }
   }
