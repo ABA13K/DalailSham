@@ -2,6 +2,7 @@ import 'package:dali_alsham/core/icons/app_icons.dart';
 import 'package:flutter/material.dart';
 
 import '../../../../core/animation/app_motion.dart';
+import '../../../../core/widgets/app_network_image.dart';
 import '../../../../core/widgets/precache_image_url.dart';
 import '../../../../core/widgets/shimmer.dart';
 import '../../../../l10n/generated/app_localizations.dart';
@@ -376,14 +377,11 @@ class _TileImage extends StatelessWidget {
 
     if (imageUrl == null || imageUrl.isEmpty) return placeholder;
 
-    return Image.network(
-      imageUrl,
+    return AppNetworkImage(
+      url: imageUrl,
       fit: BoxFit.cover,
-      errorBuilder: (_, _, _) => placeholder,
-      // Keep the brand colour while the photo arrives so the rail never shows
-      // an empty tile (and the hero never starts from a blank square).
-      loadingBuilder: (context, child, progress) =>
-          progress == null ? child : placeholder,
+      placeholder: placeholder,
+      fallback: placeholder,
     );
   }
 }

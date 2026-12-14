@@ -2,6 +2,7 @@ import 'package:dali_alsham/core/icons/app_icons.dart';
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/widgets/app_network_image.dart';
 import '../../domain/entities/story.dart';
 
 /// The round mark of the service that posted a story: its picture when it
@@ -39,12 +40,11 @@ class StoryAvatar extends StatelessWidget {
         clipBehavior: Clip.antiAlias,
         decoration: const BoxDecoration(shape: BoxShape.circle),
         child: imageUrl != null && imageUrl.isNotEmpty
-            ? Image.network(
-                imageUrl,
+            ? AppNetworkImage(
+                url: imageUrl,
                 fit: BoxFit.cover,
-                errorBuilder: (_, _, _) => _mark(context),
-                loadingBuilder: (context, child, progress) =>
-                    progress == null ? child : _mark(context),
+                placeholder: _mark(context),
+                fallback: _mark(context),
               )
             : _mark(context),
       ),

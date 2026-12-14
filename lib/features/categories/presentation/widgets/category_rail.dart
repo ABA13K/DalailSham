@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/widgets/app_network_image.dart';
 import '../../../../core/widgets/shimmer.dart';
 import '../../../../l10n/generated/app_localizations.dart';
 import '../cubit/categories_cubit.dart';
@@ -239,10 +240,11 @@ class _CategoryCard extends StatelessWidget {
               child: ClipOval(
                 child: imageUrl == null
                     ? fallbackIcon
-                    : Image.network(
-                        imageUrl!,
+                    : AppNetworkImage(
+                        url: imageUrl!,
                         fit: BoxFit.cover,
-                        errorBuilder: (_, _, _) => fallbackIcon,
+                        placeholder: fallbackIcon,
+                        fallback: fallbackIcon,
                       ),
               ),
             ),
