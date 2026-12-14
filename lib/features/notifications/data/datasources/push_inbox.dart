@@ -38,6 +38,20 @@ Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
       iOS: DarwinInitializationSettings(),
     ),
   );
+  // The channel must exist before posting on Android 8+ (background isolate may
+  // run before the app has created it).
+  await local
+      .resolvePlatformSpecificImplementation<
+        AndroidFlutterLocalNotificationsPlugin
+      >()
+      ?.createNotificationChannel(
+        const AndroidNotificationChannel(
+          FcmPushInbox._channelId,
+          FcmPushInbox._channelName,
+          description: 'News and updates from Dalil Dimashq',
+          importance: Importance.high,
+        ),
+      );
   await local.show(
     id:
         message.messageId?.hashCode ??
@@ -84,18 +98,20 @@ class FcmPushInbox implements PushInbox {
       ),
       onDidReceiveNotificationResponse: (_) => onOpened(),
     );
-    await _local
+    final android = _local
         .resolvePlatformSpecificImplementation<
           AndroidFlutterLocalNotificationsPlugin
-        >()
-        ?.createNotificationChannel(
-          const AndroidNotificationChannel(
-            _channelId,
-            _channelName,
-            description: 'News and updates from Dalil Dimashq',
-            importance: Importance.high,
-          ),
-        );
+        >();
+    await android?.createNotificationChannel(
+      const AndroidNotificationChannel(
+        _channelId,
+        _channelName,
+        description: 'News and updates from Dalil Dimashq',
+        importance: Importance.high,
+      ),
+    );
+    // Android 13+ requires runtime permission to show local notifications.
+    await android?.requestNotificationsPermission();
 
     FirebaseMessaging.onMessage.listen((message) {
       unawaited(_show(message));

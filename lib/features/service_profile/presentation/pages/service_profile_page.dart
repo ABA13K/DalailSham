@@ -1,10 +1,12 @@
 import 'package:dali_alsham/core/icons/app_icons.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../core/animation/app_motion.dart';
+import '../../../../core/theme/app_theme.dart';
 import '../../../../core/error/failures.dart';
 import '../../../../core/settings/presentation/token_cubit.dart';
 import '../../../../core/widgets/centered_content.dart';
@@ -155,15 +157,17 @@ class _ServiceProfileView extends StatelessWidget {
       List<Widget> actions = const [],
     }) => SliverAppBar(
       pinned: true,
-      expandedHeight: 320,
-      backgroundColor: theme.colorScheme.surface,
-      foregroundColor: theme.colorScheme.primary,
+      expandedHeight: 340,
+      backgroundColor: AppTheme.brandDeep,
+      foregroundColor: Colors.white,
+      surfaceTintColor: Colors.transparent,
+      systemOverlayStyle: SystemUiOverlayStyle.light,
       title: Text(
         title,
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
-        style: TextStyle(
-          color: theme.colorScheme.primary,
+        style: const TextStyle(
+          color: Colors.white,
           fontWeight: FontWeight.w600,
         ),
       ),

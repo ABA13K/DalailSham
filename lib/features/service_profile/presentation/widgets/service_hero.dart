@@ -97,7 +97,7 @@ class ServiceHero extends StatelessWidget {
         if (thumbs.isNotEmpty || extra > 0)
           PositionedDirectional(
             end: 12,
-            bottom: 20,
+            bottom: 40,
             child: _HeroRail(images: images, thumbs: thumbs, extra: extra),
           ),
       ],
