@@ -44,12 +44,19 @@ class _AppNetworkImageState extends State<AppNetworkImage> {
   Timer? _retryTimer;
 
   @override
+  void initState() {
+    super.initState();
+    _guardedLoad();
+  }
+
+  @override
   void didUpdateWidget(covariant AppNetworkImage oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.url != widget.url) {
       _retryTimer?.cancel();
       _attempt = 0;
       _failed = false;
+      _guardedLoad();
     }
   }
 
@@ -58,6 +65,30 @@ class _AppNetworkImageState extends State<AppNetworkImage> {
     _retryTimer?.cancel();
     super.dispose();
   }
+
+  /// Warms this URL while keeping an error listener attached to its stream.
+  ///
+  /// A failed load can reach the stream after its [Image] was rebuilt by a
+  /// retry or removed from the tree; without a listener the image service
+  /// would report it as an uncaught error. This listener absorbs those late
+  /// failures — the visible fallback still comes from [Image.errorBuilder].
+  void _guardedLoad() {
+    if (widget.url.isEmpty) return;
+    final stream = NetworkImage(widget.url).resolve(ImageConfiguration.empty);
+    late final ImageStreamListener listener;
+    void finish() => stream.removeListener(listener);
+    listener = ImageStreamListener(
+      (_, _) => finish(),
+      onError: (_, _) => finish(),
+    );
+    stream.addListener(listener);
+  }
+
+  /// A 4xx response is a permanent answer (missing file, bad URL); retrying it
+  /// only repeats the same failure. Connection trouble and 5xx replies are
+  /// worth another try.
+  bool _isRetryable(Object error) =>
+      error is! NetworkImageLoadException || error.statusCode >= 500;
 
   void _scheduleRetry() {
     if (_retryTimer?.isActive ?? false) return;
@@ -72,13 +103,16 @@ class _AppNetworkImageState extends State<AppNetworkImage> {
       setState(() {
         _attempt++;
       });
+      _guardedLoad();
     });
   }
 
   @override
   Widget build(BuildContext context) {
-    final placeholder = widget.placeholder ?? widget.fallback ?? const SizedBox.shrink();
-    final fallback = widget.fallback ?? widget.placeholder ?? const SizedBox.shrink();
+    final placeholder =
+        widget.placeholder ?? widget.fallback ?? const SizedBox.shrink();
+    final fallback =
+        widget.fallback ?? widget.placeholder ?? const SizedBox.shrink();
 
     if (_failed || widget.url.isEmpty) {
       return widget.url.isEmpty ? placeholder : fallback;
@@ -94,9 +128,10 @@ class _AppNetworkImageState extends State<AppNetworkImage> {
       filterQuality: widget.filterQuality,
       frameBuilder: widget.frameBuilder,
       errorBuilder: (context, error, stackTrace) {
+        final retryable = _isRetryable(error);
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (!mounted || _failed) return;
-          if (_attempt >= widget.maxRetries) {
+          if (!retryable || _attempt >= widget.maxRetries) {
             setState(() => _failed = true);
           } else {
             _scheduleRetry();
