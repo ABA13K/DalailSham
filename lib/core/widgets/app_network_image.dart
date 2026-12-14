@@ -114,8 +114,8 @@ class _AppNetworkImageState extends State<AppNetworkImage> {
     final fallback =
         widget.fallback ?? widget.placeholder ?? const SizedBox.shrink();
 
-    if (_failed || widget.url.isEmpty) {
-      return widget.url.isEmpty ? placeholder : fallback;
+    if (widget.url.isEmpty) {
+      return placeholder;
     }
 
     return Image.network(
@@ -137,7 +137,7 @@ class _AppNetworkImageState extends State<AppNetworkImage> {
             _scheduleRetry();
           }
         });
-        return placeholder;
+        return _failed ? fallback : placeholder;
       },
       // When a custom frameBuilder is provided (e.g. cross-fade), let it own
       // the loading transition.
