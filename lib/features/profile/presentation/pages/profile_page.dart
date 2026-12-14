@@ -588,8 +588,13 @@ class _ProfileHeader extends StatelessWidget {
                               : Image.network(
                                   user.avatar!,
                                   fit: BoxFit.cover,
+                                  gaplessPlayback: true,
                                   errorBuilder: (_, _, _) =>
                                       _defaultAvatar(theme),
+                                  loadingBuilder: (context, child, progress) =>
+                                      progress == null
+                                          ? child
+                                          : _defaultAvatar(theme),
                                 ),
                         ),
                       ),
