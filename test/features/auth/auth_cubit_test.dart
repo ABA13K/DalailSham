@@ -4,6 +4,7 @@ import 'package:dali_alsham/core/error/failures.dart';
 import 'package:dali_alsham/core/error/result.dart';
 import 'package:dali_alsham/core/settings/domain/token_repository.dart';
 import 'package:dali_alsham/core/settings/presentation/token_cubit.dart';
+import 'package:dali_alsham/features/auth/domain/entities/auth_outcome.dart';
 import 'package:dali_alsham/features/auth/domain/entities/auth_session.dart';
 import 'package:dali_alsham/features/auth/domain/entities/auth_user.dart';
 import 'package:dali_alsham/features/auth/domain/entities/credentials.dart';
@@ -86,14 +87,18 @@ void main() {
   test('a login reads the token the repository just stored', () async {
     when(
       () => repository.login(_credentials),
-    ).thenAnswer((_) async => const Success(_session));
+    ).thenAnswer(
+      (_) async => const Success<AuthOutcome>(
+        AuthSessionOutcome(session: _session),
+      ),
+    );
     when(
       () => tokenRepository.getToken(),
     ).thenAnswer((_) async => '5|mVV6lY6Z');
 
-    final message = await cubit.login(_credentials);
+    final result = await cubit.login(_credentials);
 
-    expect(message, isNull);
+    expect(result.isSuccess, isTrue);
     expect(cubit.state.user, _user);
     expect(tokens.state, '5|mVV6lY6Z');
     expect(cubit.state.isSubmitting, isFalse);
@@ -102,24 +107,34 @@ void main() {
   test('a register signs the new account straight in', () async {
     when(
       () => repository.register(_registration),
-    ).thenAnswer((_) async => const Success(_session));
+    ).thenAnswer(
+      (_) async => const Success<AuthOutcome>(
+        AuthSessionOutcome(session: _session),
+      ),
+    );
     when(
       () => tokenRepository.getToken(),
     ).thenAnswer((_) async => '5|mVV6lY6Z');
 
-    expect(await cubit.register(_registration), isNull);
+    final result = await cubit.register(_registration);
+    expect(result.isSuccess, isTrue);
     expect(cubit.state.user, _user);
   });
 
   test('a join request leaves the applicant signed in', () async {
     when(
       () => repository.joinRequest(_joinRequest),
-    ).thenAnswer((_) async => const Success(_session));
+    ).thenAnswer(
+      (_) async => const Success<AuthOutcome>(
+        AuthSessionOutcome(session: _session),
+      ),
+    );
     when(
       () => tokenRepository.getToken(),
     ).thenAnswer((_) async => '5|mVV6lY6Z');
 
-    expect(await cubit.joinRequest(_joinRequest), isNull);
+    final result = await cubit.joinRequest(_joinRequest);
+    expect(result.isSuccess, isTrue);
     expect(cubit.state.user, _user);
     expect(tokens.state, '5|mVV6lY6Z');
   });
@@ -130,15 +145,13 @@ void main() {
           const FailureResult(ServerFailure('The name ar field is required.')),
     );
 
-    expect(
-      await cubit.joinRequest(_joinRequest),
-      'The name ar field is required.',
-    );
+    final result = await cubit.joinRequest(_joinRequest);
+    expect(result.message, 'The name ar field is required.');
     expect(cubit.state, const AuthState());
   });
 
   test('submitting is visible while the request is in flight', () async {
-    final pending = Completer<Result<AuthSession>>();
+    final pending = Completer<Result<AuthOutcome>>();
     when(() => repository.login(any())).thenAnswer((_) => pending.future);
     when(
       () => tokenRepository.getToken(),
@@ -151,8 +164,11 @@ void main() {
     await pumpEventQueue();
     expect(cubit.state.isSubmitting, isTrue);
 
-    pending.complete(const Success(_session));
-    expect(await result, isNull);
+    pending.complete(
+      const Success<AuthOutcome>(AuthSessionOutcome(session: _session)),
+    );
+    final outcome = await result;
+    expect(outcome.isSuccess, isTrue);
     await pumpEventQueue();
 
     expect(submitted, [true, false]);
@@ -165,9 +181,9 @@ void main() {
       ),
     );
 
-    final message = await cubit.login(_credentials);
+    final result = await cubit.login(_credentials);
 
-    expect(message, 'These credentials do not match our records.');
+    expect(result.message, 'These credentials do not match our records.');
     expect(cubit.state, const AuthState());
   });
 
@@ -176,8 +192,8 @@ void main() {
       (_) async => const FailureResult(ServerFailure('Wrong password')),
     );
 
-    expect(await cubit.login(_credentials), 'Wrong password');
-    expect(await cubit.login(_credentials), 'Wrong password');
+    expect((await cubit.login(_credentials)).message, 'Wrong password');
+    expect((await cubit.login(_credentials)).message, 'Wrong password');
     expect(cubit.state.isSubmitting, isFalse);
   });
 

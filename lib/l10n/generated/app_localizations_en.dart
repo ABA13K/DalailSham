@@ -1513,4 +1513,71 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get hoursEmpty => 'No working hours yet';
+
+  @override
+  String get forgotPassword => 'Forgot password?';
+
+  @override
+  String get forgotPasswordTitle => 'Forgot password';
+
+  @override
+  String get forgotPasswordBody =>
+      'Enter your mobile number and we\'ll send you a verification code.';
+
+  @override
+  String get sendCode => 'Send code';
+
+  @override
+  String get otpTitle => 'Verify your number';
+
+  @override
+  String otpSentTo(String mobile) {
+    return 'Enter the code sent to $mobile';
+  }
+
+  @override
+  String get otpCodeLabel => 'Verification code';
+
+  @override
+  String get otpInvalid => 'Enter the full verification code';
+
+  @override
+  String get otpVerify => 'Verify';
+
+  @override
+  String get otpResend => 'Resend code';
+
+  @override
+  String otpResendIn(String time) {
+    return 'Resend in $time';
+  }
+
+  @override
+  String get otpCanResend => 'Didn\'t receive the code?';
+
+  @override
+  String get otpSent => 'Verification code sent';
+
+  @override
+  String get otpVerified => 'Phone number verified';
+
+  @override
+  String get resetPasswordTitle => 'New password';
+
+  @override
+  String get newPasswordLabel => 'New password';
+
+  @override
+  String get resetPassword => 'Reset password';
+
+  @override
+  String get passwordResetDone =>
+      'Password updated. You can sign in now.';
+
+  @override
+  String get mobileInvalid => 'Enter a valid Syrian mobile number';
+
+  @override
+  String get otpTooManyAttempts =>
+      'Too many attempts. Please request a new code.';
 }

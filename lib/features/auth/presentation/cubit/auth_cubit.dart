@@ -3,10 +3,13 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/error/result.dart';
 import '../../../../core/settings/presentation/token_cubit.dart';
+import '../../domain/entities/auth_outcome.dart';
 import '../../domain/entities/auth_session.dart';
 import '../../domain/entities/auth_user.dart';
 import '../../domain/entities/credentials.dart';
 import '../../domain/entities/join_request.dart';
+import '../../domain/entities/otp_challenge.dart';
+import '../../domain/entities/otp_verification.dart';
 import '../../domain/entities/registration.dart';
 import '../../domain/repositories/auth_repository.dart';
 
@@ -21,12 +24,39 @@ class AuthState extends Equatable {
   List<Object?> get props => [user, isSubmitting];
 }
 
-/// Drives the login and register forms and keeps the stored session in view.
-///
-/// The repository writes the token; [TokenCubit] re-reads it so every screen
-/// that switches on a bearer token — favorites, the top-rated rail — reacts to
-/// the new session at once. [login] and [register] answer with the message to
-/// show, or null when the account got in.
+class AuthActionResult extends Equatable {
+  const AuthActionResult._({
+    this.message,
+    this.challenge,
+    this.session,
+    this.otpVerified = false,
+  });
+
+  const AuthActionResult.success([AuthSession? session])
+    : this._(session: session);
+
+  const AuthActionResult.otp(OtpChallenge challenge)
+    : this._(challenge: challenge);
+
+  const AuthActionResult.verified({String? message})
+    : this._(otpVerified: true, message: message);
+
+  const AuthActionResult.failure(String message) : this._(message: message);
+
+  final String? message;
+  final OtpChallenge? challenge;
+  final AuthSession? session;
+  final bool otpVerified;
+
+  bool get isFailure => message != null && challenge == null && !otpVerified;
+  bool get needsOtp => challenge != null;
+  bool get isSuccess => !isFailure && !needsOtp;
+
+  @override
+  List<Object?> get props => [message, challenge, session, otpVerified];
+}
+
+/// Drives auth forms and keeps the stored session in view.
 class AuthCubit extends Cubit<AuthState> {
   AuthCubit(this._repository, this._tokenCubit) : super(const AuthState());
 
@@ -37,16 +67,83 @@ class AuthCubit extends Cubit<AuthState> {
   Future<void> load() async =>
       emit(AuthState(user: await _repository.account()));
 
-  Future<String?> login(Credentials credentials) =>
-      _submit(() => _repository.login(credentials));
+  Future<AuthActionResult> login(Credentials credentials) async {
+    emit(AuthState(user: state.user, isSubmitting: true));
+    final result = await _repository.login(credentials);
+    return _handleOutcomeResult(result);
+  }
 
-  Future<String?> register(Registration registration) =>
-      _submit(() => _repository.register(registration));
+  Future<AuthActionResult> register(Registration registration) async {
+    emit(AuthState(user: state.user, isSubmitting: true));
+    final result = await _repository.register(registration);
+    return _handleOutcomeResult(result);
+  }
 
   /// The vendor application. A success stores the session the reply handed
   /// back, so the applicant is signed in while the service waits for review.
-  Future<String?> joinRequest(JoinRequest request) =>
-      _submit(() => _repository.joinRequest(request));
+  Future<AuthActionResult> joinRequest(JoinRequest request) async {
+    emit(AuthState(user: state.user, isSubmitting: true));
+    final result = await _repository.joinRequest(request);
+    return _handleOutcomeResult(result);
+  }
+
+  Future<AuthActionResult> forgotPassword(String mobile) async {
+    emit(AuthState(user: state.user, isSubmitting: true));
+    final result = await _repository.forgotPassword(mobile);
+    return result.fold(
+      (failure) async {
+        if (!isClosed) emit(AuthState(user: state.user));
+        return AuthActionResult.failure(failure.message);
+      },
+      (challenge) async {
+        if (!isClosed) emit(AuthState(user: state.user));
+        // Best-effort: the OTP screen allows manual resend if delivery fails.
+        await _repository.sendOtpSms(challenge);
+        return AuthActionResult.otp(challenge);
+      },
+    );
+  }
+
+  Future<AuthActionResult> verifyOtp(OtpVerification verification) async {
+    emit(AuthState(user: state.user, isSubmitting: true));
+    final result = await _repository.verifyOtp(verification);
+    return _handleOutcomeResult(result);
+  }
+
+  Future<AuthActionResult> resendOtp({
+    required String mobile,
+    required String purpose,
+    int? userId,
+  }) async {
+    final result = await _repository.resendOtp(
+      mobile: mobile,
+      purpose: purpose,
+      userId: userId,
+    );
+    return result.fold(
+      (failure) => AuthActionResult.failure(failure.message),
+      (challenge) async {
+        // Best-effort: the OTP screen can retry if delivery fails.
+        await _repository.sendOtpSms(challenge);
+        return AuthActionResult.otp(challenge);
+      },
+    );
+  }
+
+  Future<String?> resetPassword(PasswordResetRequest request) async {
+    emit(AuthState(user: state.user, isSubmitting: true));
+    final result = await _repository.resetPassword(request);
+    return result.fold(
+      (failure) async {
+        if (!isClosed) emit(AuthState(user: state.user));
+        return failure.message;
+      },
+      (_) async {
+        if (!isClosed) emit(AuthState(user: state.user));
+        return null;
+      },
+    );
+  }
 
   Future<void> signOut() async {
     await _repository.signOut();
@@ -56,21 +153,29 @@ class AuthCubit extends Cubit<AuthState> {
     emit(const AuthState());
   }
 
-  Future<String?> _submit(
-    Future<Result<AuthSession>> Function() request,
+  Future<AuthActionResult> _handleOutcomeResult(
+    Result<AuthOutcome> result,
   ) async {
-    emit(AuthState(user: state.user, isSubmitting: true));
-    final result = await request();
-
     return result.fold(
       (failure) async {
         if (!isClosed) emit(AuthState(user: state.user));
-        return failure.message;
+        return AuthActionResult.failure(failure.message);
       },
-      (session) async {
-        await _tokenCubit.load();
-        if (!isClosed) emit(AuthState(user: session.user));
-        return null;
+      (outcome) async {
+        switch (outcome) {
+          case AuthSessionOutcome(:final session):
+            await _tokenCubit.load();
+            if (!isClosed) emit(AuthState(user: session.user));
+            return AuthActionResult.success(session);
+          case OtpChallengeOutcome(:final challenge):
+            if (!isClosed) emit(AuthState(user: state.user));
+            // Best-effort: the OTP screen allows manual resend if delivery fails.
+            await _repository.sendOtpSms(challenge);
+            return AuthActionResult.otp(challenge);
+          case OtpVerifiedOutcome(:final message):
+            if (!isClosed) emit(AuthState(user: state.user));
+            return AuthActionResult.verified(message: message);
+        }
       },
     );
   }

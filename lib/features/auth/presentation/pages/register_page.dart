@@ -8,6 +8,7 @@ import '../../../../core/widgets/centered_content.dart';
 import '../../../../l10n/generated/app_localizations.dart';
 import '../../domain/entities/registration.dart';
 import '../cubit/auth_cubit.dart';
+import '../utils/syrian_phone.dart';
 import '../widgets/auth_widgets.dart';
 
 /// `POST /auth/register` — the fields the endpoint accepts, with `avatar` left
@@ -56,12 +57,13 @@ class _RegisterPageState extends State<RegisterPage> {
     final auth = context.read<AuthCubit>();
     final localeCubit = context.read<LocaleCubit>();
     final navigator = Navigator.of(context);
+    final router = GoRouter.of(context);
     final locale = Localizations.localeOf(context).languageCode;
 
-    final message = await auth.register(
+    final result = await auth.register(
       Registration(
         fullName: _fullName.text.trim(),
-        mobile: _mobile.text.trim(),
+        mobile: normalizeSyrianPhone(_mobile.text),
         password: _password.text,
         gender: gender,
         email: _optional(_email.text),
@@ -71,10 +73,15 @@ class _RegisterPageState extends State<RegisterPage> {
     );
     if (!mounted) return;
 
-    if (message != null) {
+    if (result.needsOtp) {
+      router.push('/verify-otp', extra: result.challenge);
+      return;
+    }
+
+    if (result.isFailure) {
       messenger
         ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text(message)));
+        ..showSnackBar(SnackBar(content: Text(result.message ?? l10n.servicesError)));
       return;
     }
 
@@ -134,7 +141,13 @@ class _RegisterPageState extends State<RegisterPage> {
                   controller: _mobile,
                   label: l10n.mobileLabel,
                   keyboardType: TextInputType.phone,
-                  validator: checkRequired,
+                  validator: (value) {
+                    final v = (value ?? '').trim();
+                    if (v.isEmpty) return l10n.fieldRequired;
+                    if (!isValidSyrianPhone(v)) return l10n.mobileInvalid;
+                    return null;
+                  },
+                  inputFormatters: const [SyrianPhoneFormatter()],
                 ),
                 const SizedBox(height: 12),
                 AuthTextField(

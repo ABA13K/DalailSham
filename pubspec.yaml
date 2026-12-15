@@ -57,6 +57,8 @@ dependencies:
   v_story_viewer: 2.2.1
   flutter_map: ^8.3.2
   latlong2: ^0.10.1
+  encrypt: ^5.0.3
+  sms_autofill: ^2.4.1
 
 dev_dependencies:
   flutter_test:
