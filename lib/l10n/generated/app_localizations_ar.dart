@@ -1556,6 +1556,10 @@ class AppLocalizationsAr extends AppLocalizations {
   String get otpVerified => 'تم التحقق من رقم الهاتف';
 
   @override
+  String get otpSendFailed =>
+      'تعذر إرسال رمز التحقق. تحقق من اتصالك وحاول مجددًا.';
+
+  @override
   String get resetPasswordTitle => 'كلمة مرور جديدة';
 
   @override

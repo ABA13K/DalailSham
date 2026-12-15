@@ -114,12 +114,27 @@ class _OtpVerificationPageState extends State<OtpVerificationPage>
     }
 
     FocusManager.instance.primaryFocus?.unfocus();
-    setState(() => _verifying = true);
 
     final auth = context.read<AuthCubit>();
     final localeCubit = context.read<LocaleCubit>();
     final messenger = ScaffoldMessenger.of(context);
     final router = GoRouter.of(context);
+
+    // The backend rejects verify-otp for reset_password; the reset-password
+    // endpoint validates the code itself when the new password is submitted.
+    if (OtpPurpose.isForgotPassword(_challenge.purpose)) {
+      router.push(
+        '/reset-password',
+        extra: ResetPasswordArgs(
+          mobile: _challenge.mobile,
+          otp: code,
+          purpose: _challenge.purpose,
+        ),
+      );
+      return;
+    }
+
+    setState(() => _verifying = true);
 
     final result = await auth.verifyOtp(
       OtpVerification(
@@ -150,19 +165,6 @@ class _OtpVerificationPageState extends State<OtpVerificationPage>
       });
       _startTimer(_challenge.expiresIn);
       _showSnack(result.challenge!.message ?? l10n.otpSent, isError: false);
-      return;
-    }
-
-    // Forgot-password: OTP verified, now let the user set a new password.
-    if (OtpPurpose.isForgotPassword(_challenge.purpose)) {
-      router.push(
-        '/reset-password',
-        extra: ResetPasswordArgs(
-          mobile: _challenge.mobile,
-          otp: code,
-          purpose: _challenge.purpose,
-        ),
-      );
       return;
     }
 
@@ -198,7 +200,12 @@ class _OtpVerificationPageState extends State<OtpVerificationPage>
     setState(() => _resending = false);
 
     if (result.isFailure) {
-      _showSnack(result.message ?? l10n.servicesError, isError: true);
+      _showSnack(
+        result.otpSendFailed
+            ? l10n.otpSendFailed
+            : (result.message ?? l10n.servicesError),
+        isError: true,
+      );
       return;
     }
     if (result.challenge != null) {

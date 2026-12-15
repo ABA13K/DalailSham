@@ -653,6 +653,7 @@
   "otpCanResend": "Didn't receive the code?",
   "otpSent": "Verification code sent",
   "otpVerified": "Phone number verified",
+  "otpSendFailed": "Couldn't send the verification code. Check your connection and try again.",
   "resetPasswordTitle": "New password",
   "resetPassword": "Reset password",
   "passwordResetDone": "Password updated. You can sign in now.",

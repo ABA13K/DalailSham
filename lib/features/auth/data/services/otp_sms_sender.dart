@@ -68,8 +68,10 @@ class OtpSmsSender {
       url,
       options: Options(
         responseType: ResponseType.plain,
-        receiveTimeout: const Duration(seconds: 20),
-        sendTimeout: const Duration(seconds: 20),
+        connectTimeout: const Duration(seconds: 15),
+        // The provider takes around 20 seconds to hand a request to the SMSC.
+        receiveTimeout: const Duration(seconds: 45),
+        sendTimeout: const Duration(seconds: 45),
         followRedirects: true,
         validateStatus: (status) => status != null && status < 500,
       ),

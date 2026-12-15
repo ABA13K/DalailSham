@@ -9,6 +9,7 @@ import 'package:dali_alsham/features/auth/domain/entities/auth_session.dart';
 import 'package:dali_alsham/features/auth/domain/entities/auth_user.dart';
 import 'package:dali_alsham/features/auth/domain/entities/credentials.dart';
 import 'package:dali_alsham/features/auth/domain/entities/join_request.dart';
+import 'package:dali_alsham/features/auth/domain/entities/otp_challenge.dart';
 import 'package:dali_alsham/features/auth/domain/entities/registration.dart';
 import 'package:dali_alsham/features/auth/domain/repositories/auth_repository.dart';
 import 'package:dali_alsham/features/auth/presentation/cubit/auth_cubit.dart';
@@ -48,6 +49,15 @@ const _joinRequest = JoinRequest(
   nameEn: 'Asad',
 );
 
+const _challenge = OtpChallenge(
+  mobile: '963995935986',
+  purpose: OtpPurpose.resetPassword,
+  expiresIn: 300,
+  otpLength: 6,
+  requiresOtp: true,
+  encryptedOtpUrl: 'cipher',
+);
+
 void main() {
   late _MockAuthRepository repository;
   late _MockTokenRepository tokenRepository;
@@ -57,6 +67,7 @@ void main() {
   setUpAll(() {
     registerFallbackValue(_credentials);
     registerFallbackValue(_joinRequest);
+    registerFallbackValue(_challenge);
   });
 
   setUp(() {
@@ -181,6 +192,63 @@ void main() {
     expect((await cubit.login(_credentials)).message, 'Wrong password');
     expect((await cubit.login(_credentials)).message, 'Wrong password');
     expect(cubit.state.isSubmitting, isFalse);
+  });
+
+  test('a reset-code request reports when the SMS could not be sent', () async {
+    when(
+      () => repository.forgotPassword('963995935986'),
+    ).thenAnswer((_) async => const Success(_challenge));
+    when(() => repository.sendOtpSms(any())).thenAnswer(
+      (_) async => const FailureResult(
+        UnexpectedFailure('OTP_URL_AES_KEY is not configured'),
+      ),
+    );
+
+    final result = await cubit.forgotPassword('963995935986');
+
+    expect(result.isFailure, isTrue);
+    expect(result.otpSendFailed, isTrue);
+    expect(result.needsOtp, isFalse);
+  });
+
+  test('a reset-code request surfaces the challenge after sending', () async {
+    when(
+      () => repository.forgotPassword('963995935986'),
+    ).thenAnswer((_) async => const Success(_challenge));
+    when(
+      () => repository.sendOtpSms(any()),
+    ).thenAnswer((_) async => const Success<void>(null));
+
+    final result = await cubit.forgotPassword('963995935986');
+
+    expect(result.isSuccess, isFalse);
+    expect(result.isFailure, isFalse);
+    expect(result.needsOtp, isTrue);
+    expect(result.challenge, _challenge);
+  });
+
+  test('resending a reset code goes back to forgot-password', () async {
+    when(
+      () => repository.forgotPassword('963995935986'),
+    ).thenAnswer((_) async => const Success(_challenge));
+    when(
+      () => repository.sendOtpSms(any()),
+    ).thenAnswer((_) async => const Success<void>(null));
+
+    final result = await cubit.resendOtp(
+      mobile: '963995935986',
+      purpose: OtpPurpose.resetPassword,
+    );
+
+    expect(result.needsOtp, isTrue);
+    verify(() => repository.forgotPassword('963995935986')).called(1);
+    verifyNever(
+      () => repository.resendOtp(
+        mobile: any(named: 'mobile'),
+        purpose: any(named: 'purpose'),
+        userId: any(named: 'userId'),
+      ),
+    );
   });
 
   test('a sign-out forgets the account and the stored token', () async {

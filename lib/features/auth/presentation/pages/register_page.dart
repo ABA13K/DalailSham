@@ -82,7 +82,13 @@ class _RegisterPageState extends State<RegisterPage> {
       messenger
         ..hideCurrentSnackBar()
         ..showSnackBar(
-          SnackBar(content: Text(result.message ?? l10n.servicesError)),
+          SnackBar(
+            content: Text(
+              result.otpSendFailed
+                  ? l10n.otpSendFailed
+                  : (result.message ?? l10n.servicesError),
+            ),
+          ),
         );
       return;
     }

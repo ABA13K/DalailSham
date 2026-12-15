@@ -44,9 +44,13 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
     setState(() => _loading = false);
 
     if (result.isFailure) {
+      final l10n = AppLocalizations.of(context);
+      final message = result.otpSendFailed
+          ? l10n.otpSendFailed
+          : (result.message ?? l10n.servicesError);
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text(result.message ?? '')));
+        ..showSnackBar(SnackBar(content: Text(message)));
       return;
     }
     if (result.needsOtp) {

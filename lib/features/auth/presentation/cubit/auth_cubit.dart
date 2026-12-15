@@ -30,6 +30,7 @@ class AuthActionResult extends Equatable {
     this.challenge,
     this.session,
     this.otpVerified = false,
+    this.otpSendFailed = false,
   });
 
   const AuthActionResult.success([AuthSession? session])
@@ -43,17 +44,27 @@ class AuthActionResult extends Equatable {
 
   const AuthActionResult.failure(String message) : this._(message: message);
 
+  const AuthActionResult.otpSendFailed() : this._(otpSendFailed: true);
+
   final String? message;
   final OtpChallenge? challenge;
   final AuthSession? session;
   final bool otpVerified;
+  final bool otpSendFailed;
 
-  bool get isFailure => message != null && challenge == null && !otpVerified;
+  bool get isFailure =>
+      (message != null && challenge == null && !otpVerified) || otpSendFailed;
   bool get needsOtp => challenge != null;
   bool get isSuccess => !isFailure && !needsOtp;
 
   @override
-  List<Object?> get props => [message, challenge, session, otpVerified];
+  List<Object?> get props => [
+    message,
+    challenge,
+    session,
+    otpVerified,
+    otpSendFailed,
+  ];
 }
 
 /// Drives auth forms and keeps the stored session in view.
@@ -97,9 +108,7 @@ class AuthCubit extends Cubit<AuthState> {
       },
       (challenge) async {
         if (!isClosed) emit(AuthState(user: state.user));
-        // Best-effort: the OTP screen allows manual resend if delivery fails.
-        await _repository.sendOtpSms(challenge);
-        return AuthActionResult.otp(challenge);
+        return _sendOtp(challenge);
       },
     );
   }
@@ -115,18 +124,17 @@ class AuthCubit extends Cubit<AuthState> {
     required String purpose,
     int? userId,
   }) async {
-    final result = await _repository.resendOtp(
-      mobile: mobile,
-      purpose: purpose,
-      userId: userId,
+    final result = OtpPurpose.isForgotPassword(purpose)
+        ? await _repository.forgotPassword(mobile)
+        : await _repository.resendOtp(
+            mobile: mobile,
+            purpose: purpose,
+            userId: userId,
+          );
+    return result.fold(
+      (failure) => AuthActionResult.failure(failure.message),
+      (challenge) => _sendOtp(challenge),
     );
-    return result.fold((failure) => AuthActionResult.failure(failure.message), (
-      challenge,
-    ) async {
-      // Best-effort: the OTP screen can retry if delivery fails.
-      await _repository.sendOtpSms(challenge);
-      return AuthActionResult.otp(challenge);
-    });
   }
 
   Future<String?> resetPassword(PasswordResetRequest request) async {
@@ -168,14 +176,20 @@ class AuthCubit extends Cubit<AuthState> {
             return AuthActionResult.success(session);
           case OtpChallengeOutcome(:final challenge):
             if (!isClosed) emit(AuthState(user: state.user));
-            // Best-effort: the OTP screen allows manual resend if delivery fails.
-            await _repository.sendOtpSms(challenge);
-            return AuthActionResult.otp(challenge);
+            return _sendOtp(challenge);
           case OtpVerifiedOutcome(:final message):
             if (!isClosed) emit(AuthState(user: state.user));
             return AuthActionResult.verified(message: message);
         }
       },
     );
+  }
+
+  Future<AuthActionResult> _sendOtp(OtpChallenge challenge) async {
+    final result = await _repository.sendOtpSms(challenge);
+    if (result is FailureResult<void>) {
+      return const AuthActionResult.otpSendFailed();
+    }
+    return AuthActionResult.otp(challenge);
   }
 }

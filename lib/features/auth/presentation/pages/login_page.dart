@@ -74,7 +74,9 @@ class _LoginPageState extends State<LoginPage> {
         ..showSnackBar(
           _feedback(
             colors,
-            result.message ?? l10n.servicesError,
+            result.otpSendFailed
+                ? l10n.otpSendFailed
+                : (result.message ?? l10n.servicesError),
             isError: true,
           ),
         );

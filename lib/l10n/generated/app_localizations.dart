@@ -2948,6 +2948,12 @@ abstract class AppLocalizations {
   /// **'Phone number verified'**
   String get otpVerified;
 
+  /// No description provided for @otpSendFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t send the verification code. Check your connection and try again.'**
+  String get otpSendFailed;
+
   /// No description provided for @resetPasswordTitle.
   ///
   /// In en, this message translates to:

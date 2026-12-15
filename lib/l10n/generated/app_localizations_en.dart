@@ -1562,6 +1562,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get otpVerified => 'Phone number verified';
 
   @override
+  String get otpSendFailed =>
+      'Couldn\'t send the verification code. Check your connection and try again.';
+
+  @override
   String get resetPasswordTitle => 'New password';
 
   @override
