@@ -10,6 +10,7 @@ import 'package:sms_autofill/sms_autofill.dart';
 import '../../../../core/settings/presentation/locale_cubit.dart';
 import '../../../../core/widgets/centered_content.dart';
 import '../../../../l10n/generated/app_localizations.dart';
+import '../../data/services/otp_sms_reader.dart';
 import '../../domain/entities/otp_challenge.dart';
 import '../../domain/entities/otp_verification.dart';
 import '../cubit/auth_cubit.dart';
@@ -31,6 +32,8 @@ class _OtpVerificationPageState extends State<OtpVerificationPage>
 
   final _codeController = TextEditingController();
   late OtpChallenge _challenge;
+  late final OtpSmsReader _smsReader;
+  StreamSubscription<SmsOtpMessage>? _smsSubscription;
   Timer? _timer;
   int _secondsLeft = 0;
   int _failedAttempts = 0;
@@ -43,6 +46,9 @@ class _OtpVerificationPageState extends State<OtpVerificationPage>
     _challenge = widget.challenge;
     _startTimer(_challenge.expiresIn);
     _listenForSms();
+    _smsReader = OtpSmsReader();
+    _smsSubscription = _smsReader.messages.listen(_onSmsMessage);
+    unawaited(_smsReader.start());
   }
 
   void _listenForSms() {
@@ -53,10 +59,25 @@ class _OtpVerificationPageState extends State<OtpVerificationPage>
     }
   }
 
+  void _onSmsMessage(SmsOtpMessage message) {
+    final code = extractOtpCode(
+      message.body,
+      length: _challenge.otpLength,
+      expectedCode: _challenge.localOtpCode,
+    );
+    if (code == null) return;
+    _applyCode(code);
+  }
+
   @override
   void codeUpdated() {
     final raw = code?.replaceAll(RegExp(r'\D'), '');
     if (raw == null || raw.isEmpty) return;
+    _applyCode(raw);
+  }
+
+  void _applyCode(String raw) {
+    if (!mounted) return;
     final trimmed = raw.length > _challenge.otpLength
         ? raw.substring(0, _challenge.otpLength)
         : raw;
@@ -69,6 +90,8 @@ class _OtpVerificationPageState extends State<OtpVerificationPage>
   @override
   void dispose() {
     _timer?.cancel();
+    _smsSubscription?.cancel();
+    _smsReader.dispose();
     _codeController.dispose();
     unregisterListener();
     cancel();
@@ -227,6 +250,7 @@ class _OtpVerificationPageState extends State<OtpVerificationPage>
       _startTimer(_challenge.expiresIn);
       _codeController.clear();
       _listenForSms();
+      unawaited(_smsReader.start());
     }
     _showSnack(l10n.otpSent, isError: false);
   }
