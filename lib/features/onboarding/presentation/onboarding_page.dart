@@ -145,11 +145,17 @@ class _Background extends StatelessWidget {
       children: [
         AnimatedSwitcher(
           duration: const Duration(milliseconds: 400),
+          layoutBuilder: (currentChild, previousChildren) => Stack(
+            fit: StackFit.expand,
+            children: [...previousChildren, ?currentChild],
+          ),
           child: Image.asset(
             image,
             key: ValueKey(image),
             fit: BoxFit.cover,
             alignment: Alignment.center,
+            width: double.infinity,
+            height: double.infinity,
           ),
         ),
         const DecoratedBox(
@@ -376,4 +382,3 @@ class _BottomNotchClipper extends CustomClipper<Path> {
       oldClipper.notchRadius != notchRadius ||
       oldClipper.cornerRadius != cornerRadius;
 }
-

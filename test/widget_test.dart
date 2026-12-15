@@ -1899,6 +1899,10 @@ void main() {
     expect(find.text('Welcome to Dalil Dimashq'), findsOneWidget);
     expect(find.text('Skip'), findsOneWidget);
     expect(find.text('Nearby places'), findsNothing);
+    expect(
+      tester.getSize(find.byType(Image)),
+      tester.getSize(find.byType(Scaffold).first),
+    );
   });
 
   testWidgets('skipping onboarding opens the feed', (tester) async {
