@@ -114,6 +114,21 @@ class _OtpVerificationPageState extends State<OtpVerificationPage>
     }
 
     FocusManager.instance.primaryFocus?.unfocus();
+
+    // For reset_password the code is consumed by /auth/reset-password (which
+    // accepts the code directly). Skipping verify-otp avoids double-consuming it.
+    if (OtpPurpose.isForgotPassword(_challenge.purpose)) {
+      router.push(
+        '/reset-password',
+        extra: ResetPasswordArgs(
+          mobile: _challenge.mobile,
+          otp: code,
+          purpose: _challenge.purpose,
+        ),
+      );
+      return;
+    }
+
     setState(() => _verifying = true);
 
     final auth = context.read<AuthCubit>();
@@ -150,19 +165,6 @@ class _OtpVerificationPageState extends State<OtpVerificationPage>
       });
       _startTimer(_challenge.expiresIn);
       _showSnack(result.challenge!.message ?? l10n.otpSent, isError: false);
-      return;
-    }
-
-    // Forgot-password: OTP verified, now let the user set a new password.
-    if (OtpPurpose.isForgotPassword(_challenge.purpose)) {
-      router.push(
-        '/reset-password',
-        extra: ResetPasswordArgs(
-          mobile: _challenge.mobile,
-          otp: code,
-          purpose: _challenge.purpose,
-        ),
-      );
       return;
     }
 
