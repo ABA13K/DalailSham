@@ -155,7 +155,6 @@ class _RegisterPageState extends State<RegisterPage> {
                     if (!isValidSyrianPhone(v)) return l10n.mobileInvalid;
                     return null;
                   },
-                  inputFormatters: const [SyrianPhoneFormatter()],
                 ),
                 const SizedBox(height: 12),
                 AuthTextField(

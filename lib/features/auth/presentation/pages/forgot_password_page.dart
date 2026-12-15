@@ -125,7 +125,6 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
                     validator: checkMobile,
                     enabled: !_loading,
                     autovalidateMode: _autoValidate,
-                    inputFormatters: const [SyrianPhoneFormatter()],
                     onSubmitted: (_) => _submit(),
                   ),
                   const SizedBox(height: 20),

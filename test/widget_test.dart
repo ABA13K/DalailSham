@@ -5524,6 +5524,7 @@ void main() {
       find.byKey(const ValueKey('register-mobile')),
       '0944444444',
     );
+    expect(find.text('0944444444'), findsOneWidget);
     await tester.enterText(
       find.byKey(const ValueKey('register-password')),
       'secret1',
