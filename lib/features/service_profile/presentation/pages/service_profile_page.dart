@@ -914,7 +914,6 @@ class _QuickActions extends StatelessWidget {
       ),
     );
   }
-
 }
 
 class _QuickAction extends StatelessWidget {
