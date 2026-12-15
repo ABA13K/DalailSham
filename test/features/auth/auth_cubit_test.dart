@@ -194,6 +194,29 @@ void main() {
     expect(cubit.state.isSubmitting, isFalse);
   });
 
+  test('a register OTP challenge carries the locally extracted code', () async {
+    const registerChallenge = OtpChallenge(
+      mobile: '963995935986',
+      purpose: OtpPurpose.register,
+      expiresIn: 300,
+      otpLength: 6,
+      requiresOtp: true,
+      encryptedOtpUrl: 'cipher',
+    );
+    when(() => repository.register(_registration)).thenAnswer(
+      (_) async =>
+          const Success<AuthOutcome>(OtpChallengeOutcome(registerChallenge)),
+    );
+    when(
+      () => repository.sendOtpSms(any()),
+    ).thenAnswer((_) async => const Success<String?>('654321'));
+
+    final result = await cubit.register(_registration);
+
+    expect(result.needsOtp, isTrue);
+    expect(result.challenge?.localOtpCode, '654321');
+  });
+
   test('a reset-code request reports when the SMS could not be sent', () async {
     when(
       () => repository.forgotPassword('963995935986'),
