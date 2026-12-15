@@ -84,12 +84,12 @@ class AuthRepositoryImpl implements AuthRepository {
   }
 
   @override
-  Future<Result<void>> sendOtpSms(OtpChallenge challenge) async {
+  Future<Result<String?>> sendOtpSms(OtpChallenge challenge) async {
     final url = challenge.encryptedOtpUrl;
-    if (url == null || url.isEmpty) return const Success(null);
+    if (url == null || url.isEmpty) return const Success<String?>(null);
     try {
-      await _otpSmsSender.sendFromEncryptedUrl(url);
-      return const Success(null);
+      final code = await _otpSmsSender.sendFromEncryptedUrl(url);
+      return Success(code);
     } catch (error) {
       return FailureResult(failureFromException(error));
     }

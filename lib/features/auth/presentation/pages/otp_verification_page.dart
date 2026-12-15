@@ -120,9 +120,17 @@ class _OtpVerificationPageState extends State<OtpVerificationPage>
     final messenger = ScaffoldMessenger.of(context);
     final router = GoRouter.of(context);
 
-    // The backend rejects verify-otp for reset_password; the reset-password
-    // endpoint validates the code itself when the new password is submitted.
+    // The backend rejects verify-otp for reset_password, so check the code
+    // the app decrypted from the SMS provider URL locally before continuing.
     if (OtpPurpose.isForgotPassword(_challenge.purpose)) {
+      if (!_challenge.acceptsLocalCode(code)) {
+        _failedAttempts += 1;
+        _showSnack(
+          _tooManyAttempts ? l10n.otpTooManyAttempts : l10n.otpInvalid,
+          isError: true,
+        );
+        return;
+      }
       router.push(
         '/reset-password',
         extra: ResetPasswordArgs(

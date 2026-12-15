@@ -34,8 +34,9 @@ abstract interface class AuthRepository {
   /// `POST /auth/reset-password`.
   Future<Result<void>> resetPassword(PasswordResetRequest request);
 
-  /// Decrypts the challenge URL and calls the SMS provider.
-  Future<Result<void>> sendOtpSms(OtpChallenge challenge);
+  /// Decrypts the challenge URL, calls the SMS provider, and returns the OTP
+  /// code embedded in the URL (null when the challenge has no URL).
+  Future<Result<String?>> sendOtpSms(OtpChallenge challenge);
 
   /// The stored account, or null while signed out.
   Future<AuthUser?> account();

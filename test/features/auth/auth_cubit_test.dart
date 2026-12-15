@@ -217,14 +217,14 @@ void main() {
     ).thenAnswer((_) async => const Success(_challenge));
     when(
       () => repository.sendOtpSms(any()),
-    ).thenAnswer((_) async => const Success<void>(null));
+    ).thenAnswer((_) async => const Success<String?>('123456'));
 
     final result = await cubit.forgotPassword('963995935986');
 
     expect(result.isSuccess, isFalse);
     expect(result.isFailure, isFalse);
     expect(result.needsOtp, isTrue);
-    expect(result.challenge, _challenge);
+    expect(result.challenge?.localOtpCode, '123456');
   });
 
   test('resending a reset code goes back to forgot-password', () async {
@@ -233,7 +233,7 @@ void main() {
     ).thenAnswer((_) async => const Success(_challenge));
     when(
       () => repository.sendOtpSms(any()),
-    ).thenAnswer((_) async => const Success<void>(null));
+    ).thenAnswer((_) async => const Success<String?>(null));
 
     final result = await cubit.resendOtp(
       mobile: '963995935986',

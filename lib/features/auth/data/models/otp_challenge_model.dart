@@ -10,6 +10,7 @@ class OtpChallengeModel extends OtpChallenge {
     super.userId,
     super.encryptedOtpUrl,
     super.message,
+    super.localOtpCode,
   });
 
   factory OtpChallengeModel.fromResponse(

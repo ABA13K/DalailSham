@@ -51,19 +51,37 @@ class OtpSmsSender {
     return encrypt.Key(bytes);
   }
 
-  /// Decrypts [encryptedOtpUrl] and triggers the SMS provider.
-  ///
-  /// Throws when the URL cannot be decrypted or the provider responds with an
-  /// error.
-  Future<void> sendFromEncryptedUrl(String encryptedOtpUrl) async {
-    if (encryptedOtpUrl.trim().isEmpty) {
-      throw const FormatException('Missing encrypted OTP URL');
-    }
-    final url = decryptOtpUrl(encryptedOtpUrl).trim();
+  /// Reads the OTP code embedded in the decrypted provider URL.
+  String otpCodeFromEncryptedUrl(String encryptedOtpUrl) =>
+      _otpFromUrl(decryptOtpUrl(encryptedOtpUrl).trim());
+
+  static String _otpFromUrl(String url) {
     final uri = Uri.tryParse(url);
     if (uri == null || !(uri.isScheme('http') || uri.isScheme('https'))) {
       throw const FormatException('Invalid OTP provider URL');
     }
+    final raw =
+        uri.queryParameters['param_list'] ??
+        uri.queryParameters['code'] ??
+        uri.queryParameters['otp'];
+    final match = raw == null ? null : RegExp(r'\d+').firstMatch(raw);
+    if (match == null) {
+      throw const FormatException('Missing OTP code in provider URL');
+    }
+    return match.group(0)!;
+  }
+
+  /// Decrypts [encryptedOtpUrl], triggers the SMS provider, and returns the
+  /// OTP code that was included in the message.
+  ///
+  /// Throws when the URL cannot be decrypted or the provider responds with an
+  /// error.
+  Future<String> sendFromEncryptedUrl(String encryptedOtpUrl) async {
+    if (encryptedOtpUrl.trim().isEmpty) {
+      throw const FormatException('Missing encrypted OTP URL');
+    }
+    final url = decryptOtpUrl(encryptedOtpUrl).trim();
+    final otp = _otpFromUrl(url);
     final response = await _dio.get<dynamic>(
       url,
       options: Options(
@@ -87,5 +105,6 @@ class OtpSmsSender {
         throw Exception('OTP SMS provider error');
       }
     }
+    return otp;
   }
 }

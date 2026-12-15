@@ -187,9 +187,9 @@ class AuthCubit extends Cubit<AuthState> {
 
   Future<AuthActionResult> _sendOtp(OtpChallenge challenge) async {
     final result = await _repository.sendOtpSms(challenge);
-    if (result is FailureResult<void>) {
-      return const AuthActionResult.otpSendFailed();
-    }
-    return AuthActionResult.otp(challenge);
+    return result.fold(
+      (_) => const AuthActionResult.otpSendFailed(),
+      (code) => AuthActionResult.otp(challenge.copyWith(localOtpCode: code)),
+    );
   }
 }

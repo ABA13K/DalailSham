@@ -38,6 +38,24 @@ void main() {
     expect(sender.decryptOtpUrl(_encryptUrl(url, _key16)), url);
   });
 
+  test('reads the OTP code from the decrypted provider URL', () {
+    const url =
+        'https://bms.example.test/API/SendTemplateSMS.aspx'
+        '?template_code=Dlil_T2&param_list=204483&to=963995935986';
+
+    expect(sender.otpCodeFromEncryptedUrl(_encryptUrl(url, _key32)), '204483');
+  });
+
+  test('rejects a provider URL without an OTP code', () {
+    const url =
+        'https://bms.example.test/API/SendTemplateSMS.aspx?to=963995935986';
+
+    expect(
+      () => sender.otpCodeFromEncryptedUrl(_encryptUrl(url, _key32)),
+      throwsA(isA<FormatException>()),
+    );
+  });
+
   test('refuses to decrypt without a configured key', () {
     final sender = OtpSmsSender(Dio(), otpUrlAesKey: '');
 

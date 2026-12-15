@@ -12,6 +12,7 @@ class OtpChallenge extends Equatable {
     this.userId,
     this.encryptedOtpUrl,
     this.message,
+    this.localOtpCode,
   });
 
   final String mobile;
@@ -23,6 +24,29 @@ class OtpChallenge extends Equatable {
   final String? encryptedOtpUrl;
   final String? message;
 
+  /// Code read from the decrypted provider URL, kept in memory so the
+  /// password-reset flow can check it without another verification call.
+  final String? localOtpCode;
+
+  OtpChallenge copyWith({String? localOtpCode}) => OtpChallenge(
+    mobile: mobile,
+    purpose: purpose,
+    expiresIn: expiresIn,
+    otpLength: otpLength,
+    requiresOtp: requiresOtp,
+    userId: userId,
+    encryptedOtpUrl: encryptedOtpUrl,
+    message: message,
+    localOtpCode: localOtpCode ?? this.localOtpCode,
+  );
+
+  /// Whether [code] matches the locally decrypted code when one is available.
+  bool acceptsLocalCode(String code) {
+    final expected = localOtpCode;
+    if (expected == null || expected.isEmpty) return true;
+    return expected == code.trim();
+  }
+
   @override
   List<Object?> get props => [
     mobile,
@@ -33,6 +57,7 @@ class OtpChallenge extends Equatable {
     userId,
     encryptedOtpUrl,
     message,
+    localOtpCode,
   ];
 }
 
