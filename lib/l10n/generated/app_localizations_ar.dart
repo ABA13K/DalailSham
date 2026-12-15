@@ -1508,4 +1508,70 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get hoursEmpty => 'لا توجد أوقات دوام بعد';
+
+  @override
+  String get forgotPassword => 'نسيت كلمة المرور؟';
+
+  @override
+  String get forgotPasswordTitle => 'نسيت كلمة المرور';
+
+  @override
+  String get forgotPasswordBody =>
+      'أدخل رقم موبايلك وسنرسل لك رمز التحقق.';
+
+  @override
+  String get sendCode => 'إرسال الرمز';
+
+  @override
+  String get otpTitle => 'تحقق من رقمك';
+
+  @override
+  String otpSentTo(String mobile) {
+    return 'أدخل الرمز المرسل إلى $mobile';
+  }
+
+  @override
+  String get otpCodeLabel => 'رمز التحقق';
+
+  @override
+  String get otpInvalid => 'أدخل رمز التحقق كاملاً';
+
+  @override
+  String get otpVerify => 'تحقق';
+
+  @override
+  String get otpResend => 'إعادة إرسال الرمز';
+
+  @override
+  String otpResendIn(String time) {
+    return 'إعادة الإرسال بعد $time';
+  }
+
+  @override
+  String get otpCanResend => 'لم يصلك الرمز؟';
+
+  @override
+  String get otpSent => 'تم إرسال رمز التحقق';
+
+  @override
+  String get otpVerified => 'تم التحقق من رقم الهاتف';
+
+  @override
+  String get resetPasswordTitle => 'كلمة مرور جديدة';
+
+  @override
+  String get newPasswordLabel => 'كلمة المرور الجديدة';
+
+  @override
+  String get resetPassword => 'تغيير كلمة المرور';
+
+  @override
+  String get passwordResetDone =>
+      'تم تحديث كلمة المرور. يمكنك تسجيل الدخول الآن.';
+
+  @override
+  String get mobileInvalid => 'أدخل رقم موبايل سوري صحيح';
+
+  @override
+  String get otpTooManyAttempts => 'محاولات كثيرة. يرجى طلب رمز جديد.';
 }

@@ -3,8 +3,12 @@ import 'package:go_router/go_router.dart';
 
 import '../core/widgets/radial_reveal.dart';
 import '../features/chat/presentation/pages/chat_page.dart';
+import '../features/auth/domain/entities/otp_challenge.dart';
+import '../features/auth/presentation/pages/forgot_password_page.dart';
 import '../features/auth/presentation/pages/login_page.dart';
+import '../features/auth/presentation/pages/otp_verification_page.dart';
 import '../features/auth/presentation/pages/register_page.dart';
+import '../features/auth/presentation/pages/reset_password_page.dart';
 import '../features/onboarding/domain/onboarding_repository.dart';
 import '../features/onboarding/presentation/onboarding_page.dart';
 import '../features/conversations/presentation/pages/conversation_page.dart';
@@ -201,6 +205,39 @@ GoRouter createRouter({required OnboardingRepository onboarding}) => GoRouter(
           path: '/register',
           name: 'register',
           builder: (context, state) => const RegisterPage(),
+        ),
+        GoRoute(
+          path: '/forgot-password',
+          name: 'forgot-password',
+          builder: (context, state) => const ForgotPasswordPage(),
+        ),
+        GoRoute(
+          path: '/verify-otp',
+          name: 'verify-otp',
+          builder: (context, state) {
+            final extra = state.extra;
+            final challenge = extra is OtpChallenge
+                ? extra
+                : const OtpChallenge(
+                    mobile: '',
+                    purpose: '',
+                    expiresIn: 300,
+                    otpLength: 6,
+                    requiresOtp: true,
+                  );
+            return OtpVerificationPage(challenge: challenge);
+          },
+        ),
+        GoRoute(
+          path: '/reset-password',
+          name: 'reset-password',
+          builder: (context, state) {
+            final extra = state.extra;
+            final args = extra is ResetPasswordArgs
+                ? extra
+                : const ResetPasswordArgs(mobile: '', otp: '');
+            return ResetPasswordPage(args: args);
+          },
         ),
         GoRoute(
           path: '/vendor/join-request',

@@ -624,4 +624,39 @@
   "hoursApplied": "The hours were applied to every day",
   "hoursError": "Something went wrong while loading working hours",
   "hoursEmpty": "No working hours yet"
+,
+  "forgotPassword": "Forgot password?",
+  "forgotPasswordTitle": "Forgot password",
+  "forgotPasswordBody": "Enter your mobile number and we'll send you a verification code.",
+  "sendCode": "Send code",
+  "otpTitle": "Verify your number",
+  "otpSentTo": "Enter the code sent to {mobile}",
+  "@otpSentTo": {
+    "placeholders": {
+      "mobile": {
+        "type": "String"
+      }
+    }
+  },
+  "otpCodeLabel": "Verification code",
+  "otpInvalid": "Enter the full verification code",
+  "otpVerify": "Verify",
+  "otpResend": "Resend code",
+  "otpResendIn": "Resend in {time}",
+  "@otpResendIn": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "otpCanResend": "Didn't receive the code?",
+  "otpSent": "Verification code sent",
+  "otpVerified": "Phone number verified",
+  "resetPasswordTitle": "New password",
+  "newPasswordLabel": "New password",
+  "resetPassword": "Reset password",
+  "passwordResetDone": "Password updated. You can sign in now.",
+  "mobileInvalid": "Enter a valid Syrian mobile number",
+  "otpTooManyAttempts": "Too many attempts. Please request a new code."
 }

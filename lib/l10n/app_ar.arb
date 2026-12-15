@@ -590,4 +590,39 @@
   "hoursApplied": "تم تطبيق الأوقات على كل الأيام",
   "hoursError": "تعذّر تحميل أوقات الدوام",
   "hoursEmpty": "لا توجد أوقات دوام بعد"
+,
+  "forgotPassword": "نسيت كلمة المرور؟",
+  "forgotPasswordTitle": "نسيت كلمة المرور",
+  "forgotPasswordBody": "أدخل رقم موبايلك وسنرسل لك رمز التحقق.",
+  "sendCode": "إرسال الرمز",
+  "otpTitle": "تحقق من رقمك",
+  "otpSentTo": "أدخل الرمز المرسل إلى {mobile}",
+  "@otpSentTo": {
+    "placeholders": {
+      "mobile": {
+        "type": "String"
+      }
+    }
+  },
+  "otpCodeLabel": "رمز التحقق",
+  "otpInvalid": "أدخل رمز التحقق كاملاً",
+  "otpVerify": "تحقق",
+  "otpResend": "إعادة إرسال الرمز",
+  "otpResendIn": "إعادة الإرسال بعد {time}",
+  "@otpResendIn": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "otpCanResend": "لم يصلك الرمز؟",
+  "otpSent": "تم إرسال رمز التحقق",
+  "otpVerified": "تم التحقق من رقم الهاتف",
+  "resetPasswordTitle": "كلمة مرور جديدة",
+  "newPasswordLabel": "كلمة المرور الجديدة",
+  "resetPassword": "تغيير كلمة المرور",
+  "passwordResetDone": "تم تحديث كلمة المرور. يمكنك تسجيل الدخول الآن.",
+  "mobileInvalid": "أدخل رقم موبايل سوري صحيح",
+  "otpTooManyAttempts": "محاولات كثيرة. يرجى طلب رمز جديد."
 }

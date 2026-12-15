@@ -9,6 +9,7 @@ import '../../../../core/widgets/centered_content.dart';
 import '../../../../di/injection.dart';
 import '../../../../l10n/generated/app_localizations.dart';
 import '../../../auth/presentation/cubit/auth_cubit.dart';
+import '../../../auth/presentation/utils/syrian_phone.dart';
 import '../../../auth/presentation/widgets/auth_widgets.dart';
 import '../../../categories/domain/entities/explore_category.dart';
 import '../../../auth/domain/entities/join_request.dart';
@@ -134,10 +135,10 @@ class _VendorJoinPageState extends State<VendorJoinPage> {
       return;
     }
 
-    final message = await auth.joinRequest(
+    final result = await auth.joinRequest(
       JoinRequest(
         fullName: _fullName.text.trim(),
-        mobile: _mobile.text.trim(),
+        mobile: normalizeSyrianPhone(_mobile.text),
         password: _password.text,
         gender: gender,
         regionId: regionId,
@@ -156,8 +157,13 @@ class _VendorJoinPageState extends State<VendorJoinPage> {
     );
     if (!mounted) return;
 
-    if (message != null) {
-      notify(message);
+    if (result.needsOtp) {
+      router.push('/verify-otp', extra: result.challenge);
+      return;
+    }
+
+    if (result.isFailure) {
+      notify(result.message ?? l10n.servicesError);
       return;
     }
 
@@ -301,7 +307,13 @@ class _VendorJoinPageState extends State<VendorJoinPage> {
                   controller: _mobile,
                   label: l10n.mobileLabel,
                   keyboardType: TextInputType.phone,
-                  validator: checkRequired,
+                  validator: (value) {
+                    final v = (value ?? '').trim();
+                    if (v.isEmpty) return l10n.fieldRequired;
+                    if (!isValidSyrianPhone(v)) return l10n.mobileInvalid;
+                    return null;
+                  },
+                  inputFormatters: const [SyrianPhoneFormatter()],
                 ),
                 const SizedBox(height: 12),
                 AuthTextField(

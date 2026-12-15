@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:dali_alsham/core/error/exceptions.dart';
 import 'package:dali_alsham/core/network/api_client.dart';
 import 'package:dali_alsham/features/auth/data/datasources/auth_remote_datasource.dart';
+import 'package:dali_alsham/features/auth/domain/entities/auth_outcome.dart';
 import 'package:dali_alsham/features/auth/domain/entities/credentials.dart';
 import 'package:dali_alsham/features/auth/domain/entities/join_request.dart';
 import 'package:dali_alsham/features/auth/domain/entities/registration.dart';
@@ -112,7 +113,7 @@ void main() {
       },
     );
 
-    final session = await _dataSource(
+    final outcome = await _dataSource(
       adapter,
     ).login(const Credentials(login: 'imran@dalil.test', password: 'secret1'));
 
@@ -122,6 +123,8 @@ void main() {
       'login': 'imran@dalil.test',
       'password': 'secret1',
     });
+    expect(outcome, isA<AuthSessionOutcome>());
+    final session = (outcome as AuthSessionOutcome).session;
     expect(session.token, '5|mVV6lY6Z');
     expect(session.user.id, 12);
     expect(session.user.fullName, 'Imran Alsalame');
@@ -136,9 +139,10 @@ void main() {
         payload: {'data': _account, 'token': '5|mVV6lY6Z'},
       );
 
-      final user = (await _dataSource(adapter).login(
+      final outcome = await _dataSource(adapter).login(
         const Credentials(login: '0944444444', password: 'secret1'),
-      )).user;
+      );
+      final user = (outcome as AuthSessionOutcome).session.user;
 
       expect(user.email, isNull);
       expect(user.avatar, 'https://dalildimashq.com/storage/avatars/12.jpg');
@@ -157,7 +161,7 @@ void main() {
         },
       );
 
-      final session = await _dataSource(adapter).register(
+      final outcome = await _dataSource(adapter).register(
         const Registration(
           fullName: 'Imran Alsalame',
           mobile: '0944444444',
@@ -180,6 +184,8 @@ void main() {
         'avatar': null,
         'locale': 'en',
       });
+      expect(outcome, isA<AuthSessionOutcome>());
+      final session = (outcome as AuthSessionOutcome).session;
       expect(session.token, '1|FUYrrrOb');
     },
   );
@@ -198,7 +204,7 @@ void main() {
       },
     );
 
-    final session = await _dataSource(adapter).joinRequest(_application);
+    final outcome = await _dataSource(adapter).joinRequest(_application);
 
     expect(adapter.captured?.method, 'POST');
     expect(adapter.captured?.path, ApiConstants.vendorJoinRequestPath);
@@ -215,6 +221,8 @@ void main() {
       'subscription_type': 'free',
     });
     // The account is data.user, not the join_request sitting next to it.
+    expect(outcome, isA<AuthSessionOutcome>());
+    final session = (outcome as AuthSessionOutcome).session;
     expect(session.token, '7|oe8bXkQm');
     expect(session.user.fullName, 'Imran Alsalame');
   });

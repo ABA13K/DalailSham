@@ -121,6 +121,12 @@ class ApiConstants {
 
   static const String authRegisterPath = '$dalilBaseUrl/auth/register';
   static const String authLoginPath = '$dalilBaseUrl/auth/login';
+  static const String authForgotPasswordPath =
+      '$dalilBaseUrl/auth/forgot-password';
+  static const String authVerifyOtpPath = '$dalilBaseUrl/auth/verify-otp';
+  static const String authResendOtpPath = '$dalilBaseUrl/auth/resend-otp';
+  static const String authResetPasswordPath =
+      '$dalilBaseUrl/auth/reset-password';
 
   static const String profilePath = '$dalilBaseUrl/user/profile';
   static const String profileAvatarPath = '$profilePath/avatar';

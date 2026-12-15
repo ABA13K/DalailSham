@@ -51,20 +51,29 @@ class _LoginPageState extends State<LoginPage> {
     final localeCubit = context.read<LocaleCubit>();
     final navigator = Navigator.of(context);
     final messenger = ScaffoldMessenger.of(context);
+    final router = GoRouter.of(context);
     final l10n = AppLocalizations.of(context);
     final colors = Theme.of(context).colorScheme;
 
-    final message = await auth.login(
+    final result = await auth.login(
       Credentials(login: _login.text.trim(), password: _password.text),
     );
 
     if (!mounted) return;
     setState(() => _loading = false);
 
-    if (message != null) {
+    if (result.needsOtp) {
+      TextInput.finishAutofillContext();
+      router.push('/verify-otp', extra: result.challenge);
+      return;
+    }
+
+    if (result.isFailure) {
       messenger
         ..hideCurrentSnackBar()
-        ..showSnackBar(_feedback(colors, message, isError: true));
+        ..showSnackBar(
+          _feedback(colors, result.message ?? l10n.servicesError, isError: true),
+        );
       return;
     }
 
@@ -196,7 +205,18 @@ class _LoginPageState extends State<LoginPage> {
                         onPressed: () => setState(() => _obscure = !_obscure),
                       ),
                     ),
-                    const SizedBox(height: 20),
+                    const SizedBox(height: 8),
+                    Align(
+                      alignment: AlignmentDirectional.centerEnd,
+                      child: TextButton(
+                        key: const ValueKey('forgot-password'),
+                        onPressed: _loading
+                            ? null
+                            : () => context.push('/forgot-password'),
+                        child: Text(l10n.forgotPassword),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
                     AuthSubmitButton(
                       key: const ValueKey('login-submit'),
                       label: l10n.signIn,

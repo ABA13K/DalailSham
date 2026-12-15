@@ -1,5 +1,6 @@
 import 'package:dali_alsham/core/icons/app_icons.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/widgets/animated_cta_button.dart';
@@ -22,6 +23,8 @@ class AuthTextField extends StatefulWidget {
     this.suffixIcon,
     this.focusNode,
     this.onSubmitted,
+    this.onChanged,
+    this.inputFormatters,
     this.enabled = true,
     this.autovalidateMode = AutovalidateMode.onUserInteraction,
   });
@@ -40,6 +43,8 @@ class AuthTextField extends StatefulWidget {
   final Widget? suffixIcon;
   final FocusNode? focusNode;
   final ValueChanged<String>? onSubmitted;
+  final ValueChanged<String>? onChanged;
+  final List<TextInputFormatter>? inputFormatters;
   final bool enabled;
   final AutovalidateMode autovalidateMode;
 
@@ -69,6 +74,8 @@ class _AuthTextFieldState extends State<AuthTextField> {
       obscureText: obscure && _hidden,
       autovalidateMode: widget.autovalidateMode,
       onFieldSubmitted: widget.onSubmitted,
+      onChanged: widget.onChanged,
+      inputFormatters: widget.inputFormatters,
       decoration: InputDecoration(
         labelText: widget.label,
         prefixIcon: widget.prefixIcon == null ? null : Icon(widget.prefixIcon!),

@@ -3,6 +3,8 @@ import 'package:dali_alsham/core/error/failures.dart';
 import 'package:dali_alsham/core/settings/domain/token_repository.dart';
 import 'package:dali_alsham/features/auth/data/datasources/auth_remote_datasource.dart';
 import 'package:dali_alsham/features/auth/data/repositories/auth_repository_impl.dart';
+import 'package:dali_alsham/features/auth/data/services/otp_sms_sender.dart';
+import 'package:dali_alsham/features/auth/domain/entities/auth_outcome.dart';
 import 'package:dali_alsham/features/auth/domain/entities/auth_session.dart';
 import 'package:dali_alsham/features/auth/domain/entities/auth_user.dart';
 import 'package:dali_alsham/features/auth/domain/entities/credentials.dart';
@@ -17,6 +19,8 @@ class _MockAuthRemoteDataSource extends Mock implements AuthRemoteDataSource {}
 class _MockTokenRepository extends Mock implements TokenRepository {}
 
 class _MockAccountRepository extends Mock implements AccountRepository {}
+
+class _MockOtpSmsSender extends Mock implements OtpSmsSender {}
 
 const _user = AuthUser(
   id: 12,
@@ -50,6 +54,7 @@ void main() {
   late _MockAuthRemoteDataSource remote;
   late _MockTokenRepository tokens;
   late _MockAccountRepository account;
+  late _MockOtpSmsSender otpSmsSender;
   late AuthRepositoryImpl repository;
 
   setUpAll(() {
@@ -63,7 +68,8 @@ void main() {
     remote = _MockAuthRemoteDataSource();
     tokens = _MockTokenRepository();
     account = _MockAccountRepository();
-    repository = AuthRepositoryImpl(remote, tokens, account);
+    otpSmsSender = _MockOtpSmsSender();
+    repository = AuthRepositoryImpl(remote, tokens, account, otpSmsSender);
 
     when(() => tokens.saveToken(any())).thenAnswer((_) async {});
     when(() => tokens.clearToken()).thenAnswer((_) async {});
@@ -74,11 +80,20 @@ void main() {
   test(
     'a login stores the handed token and the account it came with',
     () async {
-      when(() => remote.login(_credentials)).thenAnswer((_) async => _session);
+      when(() => remote.login(_credentials)).thenAnswer(
+        (_) async => const AuthSessionOutcome(session: _session),
+      );
 
       final result = await repository.login(_credentials);
 
-      expect(result.fold((_) => 'failure', (session) => session), _session);
+      expect(
+        result.fold((_) => null, (outcome) => outcome),
+        isA<AuthSessionOutcome>().having(
+          (o) => o.session,
+          'session',
+          _session,
+        ),
+      );
       verify(() => tokens.saveToken('5|mVV6lY6Z')).called(1);
       verify(() => account.saveUser(_user)).called(1);
     },
@@ -87,11 +102,18 @@ void main() {
   test('a register stores the session the same way', () async {
     when(
       () => remote.register(_registration),
-    ).thenAnswer((_) async => _session);
+    ).thenAnswer((_) async => const AuthSessionOutcome(session: _session));
 
     final result = await repository.register(_registration);
 
-    expect(result.fold((_) => 'failure', (session) => session), _session);
+    expect(
+      result.fold((_) => null, (outcome) => outcome),
+      isA<AuthSessionOutcome>().having(
+        (o) => o.session,
+        'session',
+        _session,
+      ),
+    );
     verify(() => tokens.saveToken('5|mVV6lY6Z')).called(1);
     verify(() => account.saveUser(_user)).called(1);
   });
@@ -99,11 +121,14 @@ void main() {
   test('an accepted join request signs the applicant in', () async {
     when(
       () => remote.joinRequest(_joinRequest),
-    ).thenAnswer((_) async => _session);
+    ).thenAnswer((_) async => const AuthSessionOutcome(session: _session));
 
     final result = await repository.joinRequest(_joinRequest);
 
-    expect(result.fold((_) => 'failure', (session) => session), _session);
+    expect(
+      result.fold((_) => null, (outcome) => outcome),
+      isA<AuthSessionOutcome>().having((o) => o.session, 'session', _session),
+    );
     verify(() => tokens.saveToken('5|mVV6lY6Z')).called(1);
     verify(() => account.saveUser(_user)).called(1);
   });

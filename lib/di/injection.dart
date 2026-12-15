@@ -15,6 +15,7 @@ import '../core/settings/domain/token_repository.dart';
 import '../core/translation/translation_service.dart';
 import '../features/auth/data/datasources/auth_remote_datasource.dart';
 import '../features/auth/data/repositories/auth_repository_impl.dart';
+import '../features/auth/data/services/otp_sms_sender.dart';
 import '../features/auth/data/shared_preferences_account_repository.dart';
 import '../features/auth/domain/repositories/account_repository.dart';
 import '../features/auth/domain/repositories/auth_repository.dart';
@@ -276,8 +277,11 @@ Future<void> configureDependencies() async {
   getIt.registerLazySingleton<AuthRemoteDataSource>(
     () => DalilAuthRemoteDataSource(getIt()),
   );
+  getIt.registerLazySingleton<OtpSmsSender>(
+    () => OtpSmsSender(Dio()),
+  );
   getIt.registerLazySingleton<AuthRepository>(
-    () => AuthRepositoryImpl(getIt(), getIt(), getIt()),
+    () => AuthRepositoryImpl(getIt(), getIt(), getIt(), getIt()),
   );
 
   // Profile feature (the signed-in account's own record)
