@@ -4,19 +4,27 @@ import 'package:dio/dio.dart';
 import 'package:encrypt/encrypt.dart' as encrypt;
 
 /// Decrypts the server-provided Syriatel OTP URL and calls it to deliver SMS.
+///
+/// The AES key is never stored in source. Pass it at build time:
+///
+/// ```sh
+/// flutter run --dart-define=OTP_URL_AES_KEY=<base64 key>
+/// ```
 class OtpSmsSender {
-  OtpSmsSender(this._dio);
+  OtpSmsSender(this._dio, {String? otpUrlAesKey})
+    : _otpUrlAesKey =
+          (otpUrlAesKey ?? const String.fromEnvironment('OTP_URL_AES_KEY'))
+              .trim();
 
   final Dio _dio;
-
-  static const String _otpUrlAesKeyB64 = String.fromEnvironment(
-    'OTP_URL_AES_KEY',
-    defaultValue: 'F08+ua9EWFkwhD0fQthq8mvfmDm0rWjIki4sy62JZ1Y=',
-  );
+  final String _otpUrlAesKey;
 
   String decryptOtpUrl(String encryptedOtpUrl) {
-    final key = encrypt.Key(base64Decode(_otpUrlAesKeyB64));
+    final key = _key();
     final raw = base64Decode(encryptedOtpUrl);
+    if (raw.length <= 16) {
+      throw const FormatException('Encrypted OTP URL is too short');
+    }
     final iv = encrypt.IV(raw.sublist(0, 16));
     final cipherBytes = raw.sublist(16);
 
@@ -25,6 +33,22 @@ class OtpSmsSender {
     );
 
     return encrypter.decrypt(encrypt.Encrypted(cipherBytes), iv: iv);
+  }
+
+  encrypt.Key _key() {
+    if (_otpUrlAesKey.isEmpty) {
+      throw StateError(
+        'OTP_URL_AES_KEY is not configured; build with '
+        '--dart-define=OTP_URL_AES_KEY=<base64 key>',
+      );
+    }
+    final bytes = base64Decode(_otpUrlAesKey);
+    if (bytes.length != 16 && bytes.length != 24 && bytes.length != 32) {
+      throw const FormatException(
+        'OTP_URL_AES_KEY must decode to 16, 24 or 32 bytes',
+      );
+    }
+    return encrypt.Key(bytes);
   }
 
   /// Decrypts [encryptedOtpUrl] and triggers the SMS provider.

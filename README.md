@@ -16,8 +16,13 @@ distance, opening hours and one-tap directions.
 ```bash
 flutter pub get
 flutter gen-l10n
-flutter run
+flutter run --dart-define=OTP_URL_AES_KEY=<base64 key>
 ```
+
+`OTP_URL_AES_KEY` decrypts the SMS-provider URL used for mobile
+verification. It is not committed; pass it the same way to every build
+(`--dart-define` or `--dart-define-from-file`). Without it, OTP messages
+cannot be sent and the flow reports a failure.
 
 ## Test / analyze
 
