@@ -16,6 +16,7 @@ import 'package:dali_alsham/core/usecases/usecase.dart';
 import 'package:dali_alsham/core/widgets/radial_reveal.dart';
 import 'package:dali_alsham/core/widgets/shimmer.dart';
 import 'package:dali_alsham/di/injection.dart';
+import 'package:dali_alsham/features/auth/domain/entities/auth_outcome.dart';
 import 'package:dali_alsham/features/auth/domain/entities/auth_session.dart';
 import 'package:dali_alsham/features/auth/domain/entities/auth_user.dart';
 import 'package:dali_alsham/features/auth/domain/entities/credentials.dart';
@@ -4529,7 +4530,9 @@ void main() {
     await _pumpApp(tester);
     when(() => getIt<AuthRepository>().login(any())).thenAnswer((_) async {
       await getIt<TokenRepository>().saveToken('t-700');
-      return const Success(AuthSession(user: _imran, token: 't-700'));
+      return const Success<AuthOutcome>(
+        AuthSessionOutcome(AuthSession(user: _imran, token: 't-700')),
+      );
     });
     when(() => getIt<GetConversations>().call(any())).thenAnswer(
       (_) async => const Success<List<Conversation>>([
@@ -4595,7 +4598,9 @@ void main() {
     await _pumpApp(tester);
     when(() => getIt<AuthRepository>().login(any())).thenAnswer((_) async {
       await getIt<TokenRepository>().saveToken('t-700');
-      return const Success(AuthSession(user: _imran, token: 't-700'));
+      return const Success<AuthOutcome>(
+        AuthSessionOutcome(AuthSession(user: _imran, token: 't-700')),
+      );
     });
 
     await tester.tap(find.byKey(const ValueKey('nav-account')).last);
@@ -5292,7 +5297,9 @@ void main() {
     await _pumpApp(tester);
     when(() => getIt<AuthRepository>().login(any())).thenAnswer((_) async {
       await getIt<TokenRepository>().saveToken('t-700');
-      return const Success(AuthSession(user: _imran, token: 't-700'));
+      return const Success<AuthOutcome>(
+        AuthSessionOutcome(AuthSession(user: _imran, token: 't-700')),
+      );
     });
 
     await tester.tap(find.byIcon(AppIcons.menu));
@@ -5358,15 +5365,17 @@ void main() {
   ) async {
     await _pumpApp(tester);
     when(() => getIt<AuthRepository>().login(any())).thenAnswer(
-      (_) async => const Success(
-        AuthSession(
-          user: AuthUser(
-            id: 12,
-            fullName: 'Imran Alsalame',
-            mobile: '0944444444',
-            locale: 'ar',
+      (_) async => const Success<AuthOutcome>(
+        AuthSessionOutcome(
+          AuthSession(
+            user: AuthUser(
+              id: 12,
+              fullName: 'Imran Alsalame',
+              mobile: '0944444444',
+              locale: 'ar',
+            ),
+            token: 't-700',
           ),
-          token: 't-700',
         ),
       ),
     );
@@ -5497,7 +5506,9 @@ void main() {
     await _pumpApp(tester);
     when(() => getIt<AuthRepository>().register(any())).thenAnswer((_) async {
       await getIt<TokenRepository>().saveToken('t-800');
-      return const Success(AuthSession(user: _imran, token: 't-800'));
+      return const Success<AuthOutcome>(
+        AuthSessionOutcome(AuthSession(user: _imran, token: 't-800')),
+      );
     });
 
     await tester.tap(find.byIcon(AppIcons.menu));
@@ -5531,7 +5542,7 @@ void main() {
             ).captured.single
             as Registration;
     expect(registration.fullName, 'Imran Alsalame');
-    expect(registration.mobile, '0944444444');
+    expect(registration.mobile, '963944444444');
     expect(registration.gender, AuthGender.female);
     expect(registration.email, isNull);
     expect(registration.address, isNull);
@@ -5623,7 +5634,9 @@ void main() {
       _,
     ) async {
       await getIt<TokenRepository>().saveToken('t-900');
-      return const Success(AuthSession(user: _imran, token: 't-900'));
+      return const Success<AuthOutcome>(
+        AuthSessionOutcome(AuthSession(user: _imran, token: 't-900')),
+      );
     });
 
     await _openVendorJoin(tester);

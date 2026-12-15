@@ -139,9 +139,9 @@ void main() {
         payload: {'data': _account, 'token': '5|mVV6lY6Z'},
       );
 
-      final outcome = await _dataSource(adapter).login(
-        const Credentials(login: '0944444444', password: 'secret1'),
-      );
+      final outcome = await _dataSource(
+        adapter,
+      ).login(const Credentials(login: '0944444444', password: 'secret1'));
       final user = (outcome as AuthSessionOutcome).session.user;
 
       expect(user.email, isNull);

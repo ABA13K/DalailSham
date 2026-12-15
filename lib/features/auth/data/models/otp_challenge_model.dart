@@ -22,7 +22,8 @@ class OtpChallengeModel extends OtpChallenge {
     final purpose = (map['purpose'] ?? '').toString().trim();
     final expiresIn = (map['expires_in'] as num?)?.toInt() ?? 300;
     final otpLength = (map['otp_length'] as num?)?.toInt() ?? 6;
-    final requiresOtp = map['requires_otp'] == true ||
+    final requiresOtp =
+        map['requires_otp'] == true ||
         (map['encrypted_otp_url'] ?? '').toString().isNotEmpty;
     final userId = (map['user_id'] as num?)?.toInt();
     final encryptedOtpUrl = (map['encrypted_otp_url'] as String?)?.trim();
@@ -35,10 +36,9 @@ class OtpChallengeModel extends OtpChallenge {
       otpLength: otpLength,
       requiresOtp: requiresOtp,
       userId: userId,
-      encryptedOtpUrl:
-          (encryptedOtpUrl == null || encryptedOtpUrl.isEmpty)
-              ? null
-              : encryptedOtpUrl,
+      encryptedOtpUrl: (encryptedOtpUrl == null || encryptedOtpUrl.isEmpty)
+          ? null
+          : encryptedOtpUrl,
       message: (message == null || message.isEmpty) ? null : message,
     );
   }

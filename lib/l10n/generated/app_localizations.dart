@@ -2954,12 +2954,6 @@ abstract class AppLocalizations {
   /// **'New password'**
   String get resetPasswordTitle;
 
-  /// No description provided for @newPasswordLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'New password'**
-  String get newPasswordLabel;
-
   /// No description provided for @resetPassword.
   ///
   /// In en, this message translates to:

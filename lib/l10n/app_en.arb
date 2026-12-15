@@ -654,7 +654,6 @@
   "otpSent": "Verification code sent",
   "otpVerified": "Phone number verified",
   "resetPasswordTitle": "New password",
-  "newPasswordLabel": "New password",
   "resetPassword": "Reset password",
   "passwordResetDone": "Password updated. You can sign in now.",
   "mobileInvalid": "Enter a valid Syrian mobile number",

@@ -80,19 +80,15 @@ void main() {
   test(
     'a login stores the handed token and the account it came with',
     () async {
-      when(() => remote.login(_credentials)).thenAnswer(
-        (_) async => const AuthSessionOutcome(session: _session),
-      );
+      when(
+        () => remote.login(_credentials),
+      ).thenAnswer((_) async => const AuthSessionOutcome(_session));
 
       final result = await repository.login(_credentials);
 
       expect(
         result.fold((_) => null, (outcome) => outcome),
-        isA<AuthSessionOutcome>().having(
-          (o) => o.session,
-          'session',
-          _session,
-        ),
+        isA<AuthSessionOutcome>().having((o) => o.session, 'session', _session),
       );
       verify(() => tokens.saveToken('5|mVV6lY6Z')).called(1);
       verify(() => account.saveUser(_user)).called(1);
@@ -102,17 +98,13 @@ void main() {
   test('a register stores the session the same way', () async {
     when(
       () => remote.register(_registration),
-    ).thenAnswer((_) async => const AuthSessionOutcome(session: _session));
+    ).thenAnswer((_) async => const AuthSessionOutcome(_session));
 
     final result = await repository.register(_registration);
 
     expect(
       result.fold((_) => null, (outcome) => outcome),
-      isA<AuthSessionOutcome>().having(
-        (o) => o.session,
-        'session',
-        _session,
-      ),
+      isA<AuthSessionOutcome>().having((o) => o.session, 'session', _session),
     );
     verify(() => tokens.saveToken('5|mVV6lY6Z')).called(1);
     verify(() => account.saveUser(_user)).called(1);
@@ -121,7 +113,7 @@ void main() {
   test('an accepted join request signs the applicant in', () async {
     when(
       () => remote.joinRequest(_joinRequest),
-    ).thenAnswer((_) async => const AuthSessionOutcome(session: _session));
+    ).thenAnswer((_) async => const AuthSessionOutcome(_session));
 
     final result = await repository.joinRequest(_joinRequest);
 

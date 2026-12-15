@@ -1516,8 +1516,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get forgotPasswordTitle => 'نسيت كلمة المرور';
 
   @override
-  String get forgotPasswordBody =>
-      'أدخل رقم موبايلك وسنرسل لك رمز التحقق.';
+  String get forgotPasswordBody => 'أدخل رقم موبايلك وسنرسل لك رمز التحقق.';
 
   @override
   String get sendCode => 'إرسال الرمز';
@@ -1558,9 +1557,6 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get resetPasswordTitle => 'كلمة مرور جديدة';
-
-  @override
-  String get newPasswordLabel => 'كلمة المرور الجديدة';
 
   @override
   String get resetPassword => 'تغيير كلمة المرور';

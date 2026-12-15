@@ -58,13 +58,13 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
     final router = GoRouter.of(context);
 
     final error = await context.read<AuthCubit>().resetPassword(
-          PasswordResetRequest(
-            mobile: widget.args.mobile,
-            otp: widget.args.otp,
-            password: _password.text,
-            purpose: widget.args.purpose,
-          ),
-        );
+      PasswordResetRequest(
+        mobile: widget.args.mobile,
+        otp: widget.args.otp,
+        password: _password.text,
+        purpose: widget.args.purpose,
+      ),
+    );
 
     if (!mounted) return;
     setState(() => _loading = false);
@@ -144,8 +144,7 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
                     enabled: !_loading,
                     autovalidateMode: _autoValidate,
                     suffixIcon: IconButton(
-                      tooltip:
-                          _obscure ? l10n.showPassword : l10n.hidePassword,
+                      tooltip: _obscure ? l10n.showPassword : l10n.hidePassword,
                       icon: Icon(
                         _obscure
                             ? AppIcons.visibility_off_rounded

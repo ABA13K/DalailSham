@@ -85,12 +85,8 @@ void main() {
   });
 
   test('a login reads the token the repository just stored', () async {
-    when(
-      () => repository.login(_credentials),
-    ).thenAnswer(
-      (_) async => const Success<AuthOutcome>(
-        AuthSessionOutcome(session: _session),
-      ),
+    when(() => repository.login(_credentials)).thenAnswer(
+      (_) async => const Success<AuthOutcome>(AuthSessionOutcome(_session)),
     );
     when(
       () => tokenRepository.getToken(),
@@ -105,12 +101,8 @@ void main() {
   });
 
   test('a register signs the new account straight in', () async {
-    when(
-      () => repository.register(_registration),
-    ).thenAnswer(
-      (_) async => const Success<AuthOutcome>(
-        AuthSessionOutcome(session: _session),
-      ),
+    when(() => repository.register(_registration)).thenAnswer(
+      (_) async => const Success<AuthOutcome>(AuthSessionOutcome(_session)),
     );
     when(
       () => tokenRepository.getToken(),
@@ -122,12 +114,8 @@ void main() {
   });
 
   test('a join request leaves the applicant signed in', () async {
-    when(
-      () => repository.joinRequest(_joinRequest),
-    ).thenAnswer(
-      (_) async => const Success<AuthOutcome>(
-        AuthSessionOutcome(session: _session),
-      ),
+    when(() => repository.joinRequest(_joinRequest)).thenAnswer(
+      (_) async => const Success<AuthOutcome>(AuthSessionOutcome(_session)),
     );
     when(
       () => tokenRepository.getToken(),
@@ -164,9 +152,7 @@ void main() {
     await pumpEventQueue();
     expect(cubit.state.isSubmitting, isTrue);
 
-    pending.complete(
-      const Success<AuthOutcome>(AuthSessionOutcome(session: _session)),
-    );
+    pending.complete(const Success<AuthOutcome>(AuthSessionOutcome(_session)));
     final outcome = await result;
     expect(outcome.isSuccess, isTrue);
     await pumpEventQueue();
@@ -198,9 +184,9 @@ void main() {
   });
 
   test('a sign-out forgets the account and the stored token', () async {
-    when(
-      () => repository.login(any()),
-    ).thenAnswer((_) async => const Success(_session));
+    when(() => repository.login(any())).thenAnswer(
+      (_) async => const Success<AuthOutcome>(AuthSessionOutcome(_session)),
+    );
     when(
       () => tokenRepository.getToken(),
     ).thenAnswer((_) async => '5|mVV6lY6Z');

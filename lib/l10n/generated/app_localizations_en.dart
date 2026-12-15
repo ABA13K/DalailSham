@@ -1565,14 +1565,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get resetPasswordTitle => 'New password';
 
   @override
-  String get newPasswordLabel => 'New password';
-
-  @override
   String get resetPassword => 'Reset password';
 
   @override
-  String get passwordResetDone =>
-      'Password updated. You can sign in now.';
+  String get passwordResetDone => 'Password updated. You can sign in now.';
 
   @override
   String get mobileInvalid => 'Enter a valid Syrian mobile number';

@@ -45,9 +45,9 @@ class _OtpVerificationPageState extends State<OtpVerificationPage>
     _listenForSms();
   }
 
-  Future<void> _listenForSms() async {
+  void _listenForSms() {
     try {
-      await listenForCode();
+      listenForCode();
     } catch (_) {
       // Manual entry still works.
     }
@@ -55,11 +55,11 @@ class _OtpVerificationPageState extends State<OtpVerificationPage>
 
   @override
   void codeUpdated() {
-    final code = code?.replaceAll(RegExp(r'\D'), '');
-    if (code == null || code.isEmpty) return;
-    final trimmed = code.length > _challenge.otpLength
-        ? code.substring(0, _challenge.otpLength)
-        : code;
+    final raw = code?.replaceAll(RegExp(r'\D'), '');
+    if (raw == null || raw.isEmpty) return;
+    final trimmed = raw.length > _challenge.otpLength
+        ? raw.substring(0, _challenge.otpLength)
+        : raw;
     _codeController.text = trimmed;
     if (trimmed.length == _challenge.otpLength && !_verifying) {
       _submit();
@@ -218,7 +218,8 @@ class _OtpVerificationPageState extends State<OtpVerificationPage>
     messenger
       ..hideCurrentSnackBar()
       ..showSnackBar(
-          _snack(Theme.of(context).colorScheme, message, isError: isError));
+        _snack(Theme.of(context).colorScheme, message, isError: isError),
+      );
   }
 
   SnackBar _snack(ColorScheme colors, String text, {bool isError = false}) {
@@ -334,8 +335,9 @@ class _OtpVerificationPageState extends State<OtpVerificationPage>
                             ? const SizedBox(
                                 width: 16,
                                 height: 16,
-                                child:
-                                    CircularProgressIndicator(strokeWidth: 2),
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
                               )
                             : Text(l10n.otpResend),
                       ),

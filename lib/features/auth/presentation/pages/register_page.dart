@@ -81,7 +81,9 @@ class _RegisterPageState extends State<RegisterPage> {
     if (result.isFailure) {
       messenger
         ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text(result.message ?? l10n.servicesError)));
+        ..showSnackBar(
+          SnackBar(content: Text(result.message ?? l10n.servicesError)),
+        );
       return;
     }
 
@@ -238,4 +240,3 @@ class _RegisterPageState extends State<RegisterPage> {
     );
   }
 }
-

@@ -620,7 +620,6 @@
   "otpSent": "تم إرسال رمز التحقق",
   "otpVerified": "تم التحقق من رقم الهاتف",
   "resetPasswordTitle": "كلمة مرور جديدة",
-  "newPasswordLabel": "كلمة المرور الجديدة",
   "resetPassword": "تغيير كلمة المرور",
   "passwordResetDone": "تم تحديث كلمة المرور. يمكنك تسجيل الدخول الآن.",
   "mobileInvalid": "أدخل رقم موبايل سوري صحيح",

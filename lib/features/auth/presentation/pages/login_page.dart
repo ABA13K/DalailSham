@@ -72,7 +72,11 @@ class _LoginPageState extends State<LoginPage> {
       messenger
         ..hideCurrentSnackBar()
         ..showSnackBar(
-          _feedback(colors, result.message ?? l10n.servicesError, isError: true),
+          _feedback(
+            colors,
+            result.message ?? l10n.servicesError,
+            isError: true,
+          ),
         );
       return;
     }

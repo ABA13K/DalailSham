@@ -120,14 +120,13 @@ class AuthCubit extends Cubit<AuthState> {
       purpose: purpose,
       userId: userId,
     );
-    return result.fold(
-      (failure) => AuthActionResult.failure(failure.message),
-      (challenge) async {
-        // Best-effort: the OTP screen can retry if delivery fails.
-        await _repository.sendOtpSms(challenge);
-        return AuthActionResult.otp(challenge);
-      },
-    );
+    return result.fold((failure) => AuthActionResult.failure(failure.message), (
+      challenge,
+    ) async {
+      // Best-effort: the OTP screen can retry if delivery fails.
+      await _repository.sendOtpSms(challenge);
+      return AuthActionResult.otp(challenge);
+    });
   }
 
   Future<String?> resetPassword(PasswordResetRequest request) async {

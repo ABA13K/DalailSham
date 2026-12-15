@@ -1,6 +1,5 @@
 import '../../../../core/error/result.dart';
 import '../entities/auth_outcome.dart';
-import '../entities/auth_session.dart';
 import '../entities/auth_user.dart';
 import '../entities/credentials.dart';
 import '../entities/join_request.dart';
