@@ -1573,5 +1573,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get mobileInvalid => 'أدخل رقم موبايل سوري صحيح';
 
   @override
-  String get otpTooManyAttempts => 'محاولات كثيرة. يرجى طلب رمز جديد.';
+  String get otpTooManyAttempts =>
+      'محاولات كثيرة لإعادة إرسال الرمز. يرجى المحاولة لاحقًا.';
 }

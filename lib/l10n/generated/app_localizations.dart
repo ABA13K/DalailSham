@@ -2981,7 +2981,7 @@ abstract class AppLocalizations {
   /// No description provided for @otpTooManyAttempts.
   ///
   /// In en, this message translates to:
-  /// **'Too many attempts. Please request a new code.'**
+  /// **'Too many resend attempts. Please try again later.'**
   String get otpTooManyAttempts;
 }
 

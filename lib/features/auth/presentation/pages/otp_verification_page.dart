@@ -28,7 +28,7 @@ class OtpVerificationPage extends StatefulWidget {
 
 class _OtpVerificationPageState extends State<OtpVerificationPage>
     with CodeAutoFill {
-  static const int _maxAttempts = 2;
+  static const int _maxResends = 2;
 
   final _codeController = TextEditingController();
   late OtpChallenge _challenge;
@@ -36,7 +36,7 @@ class _OtpVerificationPageState extends State<OtpVerificationPage>
   StreamSubscription<SmsOtpMessage>? _smsSubscription;
   Timer? _timer;
   int _secondsLeft = 0;
-  int _failedAttempts = 0;
+  int _resendAttempts = 0;
   bool _verifying = false;
   bool _resending = false;
 
@@ -121,7 +121,7 @@ class _OtpVerificationPageState extends State<OtpVerificationPage>
     return '$m:$s';
   }
 
-  bool get _tooManyAttempts => _failedAttempts >= _maxAttempts;
+  bool get _tooManyResends => _resendAttempts >= _maxResends;
 
   Future<void> _submit() async {
     if (_verifying) return;
@@ -129,10 +129,6 @@ class _OtpVerificationPageState extends State<OtpVerificationPage>
     final code = _codeController.text.trim();
     if (code.length != _challenge.otpLength) {
       _showSnack(l10n.otpInvalid, isError: true);
-      return;
-    }
-    if (_tooManyAttempts) {
-      _showSnack(l10n.otpTooManyAttempts, isError: true);
       return;
     }
 
@@ -146,11 +142,7 @@ class _OtpVerificationPageState extends State<OtpVerificationPage>
     // The app has the code from the decrypted SMS provider URL, so wrong
     // codes are rejected locally before any verification request is sent.
     if (!_challenge.acceptsLocalCode(code)) {
-      _failedAttempts += 1;
-      _showSnack(
-        _tooManyAttempts ? l10n.otpTooManyAttempts : l10n.otpInvalid,
-        isError: true,
-      );
+      _showSnack(l10n.otpInvalid, isError: true);
       return;
     }
 
@@ -183,20 +175,13 @@ class _OtpVerificationPageState extends State<OtpVerificationPage>
     setState(() => _verifying = false);
 
     if (result.isFailure) {
-      _failedAttempts += 1;
-      final message = _tooManyAttempts
-          ? l10n.otpTooManyAttempts
-          : (result.message ?? l10n.servicesError);
-      _showSnack(message, isError: true);
+      _showSnack(result.message ?? l10n.servicesError, isError: true);
       return;
     }
 
     if (result.needsOtp) {
       // Server returned a fresh challenge (e.g. resend/rotation).
-      setState(() {
-        _challenge = result.challenge!;
-        _failedAttempts = 0;
-      });
+      setState(() => _challenge = result.challenge!);
       _startTimer(_challenge.expiresIn);
       _showSnack(result.challenge!.message ?? l10n.otpSent, isError: false);
       return;
@@ -222,8 +207,12 @@ class _OtpVerificationPageState extends State<OtpVerificationPage>
 
   Future<void> _resend() async {
     if (_resending || _secondsLeft > 0) return;
-    setState(() => _resending = true);
     final l10n = AppLocalizations.of(context);
+    if (_tooManyResends) {
+      _showSnack(l10n.otpTooManyAttempts, isError: true);
+      return;
+    }
+    setState(() => _resending = true);
     final auth = context.read<AuthCubit>();
     final result = await auth.resendOtp(
       mobile: _challenge.mobile,
@@ -245,7 +234,7 @@ class _OtpVerificationPageState extends State<OtpVerificationPage>
     if (result.challenge != null) {
       setState(() {
         _challenge = result.challenge!;
-        _failedAttempts = 0;
+        _resendAttempts += 1;
       });
       _startTimer(_challenge.expiresIn);
       _codeController.clear();

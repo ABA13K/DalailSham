@@ -1579,5 +1579,5 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get otpTooManyAttempts =>
-      'Too many attempts. Please request a new code.';
+      'Too many resend attempts. Please try again later.';
 }

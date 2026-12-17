@@ -658,5 +658,5 @@
   "resetPassword": "Reset password",
   "passwordResetDone": "Password updated. You can sign in now.",
   "mobileInvalid": "Enter a valid Syrian mobile number",
-  "otpTooManyAttempts": "Too many attempts. Please request a new code."
+  "otpTooManyAttempts": "Too many resend attempts. Please try again later."
 }
