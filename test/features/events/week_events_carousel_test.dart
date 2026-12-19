@@ -100,6 +100,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('week-event-8')), findsOneWidget);
     expect(find.byKey(const ValueKey('week-event-book-8')), findsOneWidget);
+    final price = find.byKey(const ValueKey('week-event-price-8'));
+    expect(price, findsOneWidget);
+    expect(tester.getTopLeft(price).dy,
+        greaterThan(tester.getTopLeft(find.text('أمسية موسيقية رائعة في قلب مدينة دمشق القديمة')).dy));
     expect(tester.takeException(), isNull);
   });
 

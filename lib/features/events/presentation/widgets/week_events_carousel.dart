@@ -103,7 +103,7 @@ class WeekEventsCarousel extends StatelessWidget {
                 }
                 final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
                 return SizedBox(
-                  height: 418 + (scale > 1 ? (scale - 1) * 220 : 0),
+                  height: 440 + (scale > 1 ? (scale - 1) * 245 : 0),
                   child: _WeekEventsPager(events: state.events),
                 );
               },
@@ -342,15 +342,6 @@ class _WeekEventCard extends StatelessWidget {
                           child: _ImageBadge(icon: Icons.calendar_today_rounded, text: date),
                         ),
                       ),
-                      if (event.price != null) ...[
-                        const SizedBox(width: 8),
-                        Flexible(
-                          child: _ImageBadge(
-                            icon: Icons.local_offer_outlined,
-                            text: '${event.price!.toStringAsFixed(0)} ${l10n.currencySyp}',
-                          ),
-                        ),
-                      ],
                     ],
                   ),
                 ),
@@ -398,17 +389,36 @@ class _WeekEventCard extends StatelessWidget {
                   Row(
                     children: [
                       Expanded(
-                        child: Text(
-                          !event.acceptsBookings || event.remainingBookingSlots == null
-                              ? l10n.eventBookingUnavailable
-                              : remaining > 0
-                                  ? l10n.eventRemainingSeats(remaining)
-                                  : l10n.eventFull,
-                          maxLines: 2, overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.labelMedium?.copyWith(
-                            color: canBook ? scheme.primary : scheme.onSurfaceVariant,
-                            fontWeight: FontWeight.w700,
-                          ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            if (event.price != null) ...[
+                              Text(
+                                '${event.price!.toStringAsFixed(0)} ${l10n.currencySyp}',
+                                key: ValueKey('week-event-price-${event.id}'),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: theme.textTheme.titleSmall?.copyWith(
+                                  color: scheme.onSurface,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                              const SizedBox(height: 3),
+                            ],
+                            Text(
+                              !event.acceptsBookings || event.remainingBookingSlots == null
+                                  ? l10n.eventBookingUnavailable
+                                  : remaining > 0
+                                      ? l10n.eventRemainingSeats(remaining)
+                                      : l10n.eventFull,
+                              maxLines: 2, overflow: TextOverflow.ellipsis,
+                              style: theme.textTheme.labelMedium?.copyWith(
+                                color: canBook ? scheme.primary : scheme.onSurfaceVariant,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                       const SizedBox(width: 8),

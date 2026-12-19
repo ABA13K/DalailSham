@@ -162,19 +162,23 @@ class _ServiceProfileView extends StatelessWidget {
       foregroundColor: Colors.white,
       surfaceTintColor: Colors.transparent,
       systemOverlayStyle: SystemUiOverlayStyle.light,
-      title: Text(
-        title,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: const TextStyle(
-          color: Colors.white,
-          fontWeight: FontWeight.w600,
-        ),
-      ),
       actions: actions,
-      flexibleSpace: FlexibleSpaceBar(
-        collapseMode: CollapseMode.parallax,
-        background: background,
+      flexibleSpace: LayoutBuilder(
+        builder: (context, constraints) {
+          final collapsedHeight = kToolbarHeight + MediaQuery.paddingOf(context).top;
+          final isCollapsed = constraints.maxHeight <= collapsedHeight + 16;
+          return FlexibleSpaceBar(
+            collapseMode: CollapseMode.parallax,
+            title: isCollapsed
+                ? Text(title, maxLines: 1, overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600))
+                : null,
+            background: ClipRRect(
+              borderRadius: const BorderRadius.vertical(bottom: Radius.circular(28)),
+              child: background,
+            ),
+          );
+        },
       ),
     );
 
@@ -590,145 +594,104 @@ class _HeadingCard extends StatelessWidget {
     ].whereType<String>().where((value) => value.trim().isNotEmpty).join(' · ');
     final distance = detail.distanceText;
 
-    return Card(
-      margin: EdgeInsets.zero,
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
+    return Column(
+      key: const ValueKey('service-profile-heading'),
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                ClipOval(
-                  child: SizedBox(
-                    width: 56,
-                    height: 56,
-                    child: ServicePhoto(
-                      url: detail.mainImage,
-                      icon: AppIcons.storefront_rounded,
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    detail.name,
+                    key: const ValueKey('service-profile-title'),
+                    style: theme.textTheme.titleLarge?.copyWith(
+                      fontWeight: FontWeight.w800,
                     ),
                   ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        detail.name,
-                        style: theme.textTheme.headlineSmall?.copyWith(
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                      if (grouping.isNotEmpty) ...[
-                        const SizedBox(height: 4),
-                        Text(
-                          grouping,
-                          style: theme.textTheme.bodyMedium?.copyWith(
-                            color: scheme.primary,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 10),
-            Wrap(
-              spacing: 10,
-              runSpacing: 6,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                if (detail.rating > 0) ...[
-                  ServiceStars(rating: detail.rating, size: 18),
-                  Text(
-                    detail.rating.toStringAsFixed(1),
-                    style: theme.textTheme.titleSmall?.copyWith(
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  Text(
-                    l10n.reviewsCount(detail.reviewsCount),
-                    style: theme.textTheme.bodySmall?.copyWith(
+                  if (grouping.isNotEmpty) ...[
+                    const SizedBox(height: 4),
+                    Text(grouping, style: theme.textTheme.bodySmall?.copyWith(
                       color: scheme.onSurfaceVariant,
-                    ),
-                  ),
+                    )),
+                  ],
                 ],
-                if (distance != null)
-                  _Badge(
-                    icon: AppIcons.near_me_rounded,
-                    text: distance,
-                    background: scheme.secondaryContainer,
-                    foreground: scheme.onSecondaryContainer,
-                  ),
-                if (detail.isOpenNow != null)
-                  _Badge(
-                    icon: detail.isOpenNow!
-                        ? AppIcons.schedule_rounded
-                        : AppIcons.lock_clock_rounded,
-                    text: detail.isOpenNow!
-                        ? l10n.statusOpenNow
-                        : l10n.statusClosed,
-                    background: detail.isOpenNow!
-                        ? const Color(0xFF1B8A5A).withValues(alpha: 0.12)
-                        : scheme.errorContainer,
-                    foreground: detail.isOpenNow!
-                        ? const Color(0xFF1B8A5A)
-                        : scheme.onErrorContainer,
-                  ),
-              ],
-            ),
-            if (detail.address != null) ...[
-              const SizedBox(height: 10),
-              InkWell(
-                key: const ValueKey('service-address-location'),
-                borderRadius: BorderRadius.circular(10),
-                onTap: () => _openServiceLocation(context, detail),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 4),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Icon(
-                        AppIcons.location_on_outlined,
-                        size: 18,
-                        color: scheme.primary,
-                      ),
-                      const SizedBox(width: 6),
-                      Expanded(
-                        child: Text(
-                          detail.address!,
-                          style: theme.textTheme.bodyMedium?.copyWith(
-                            color: scheme.onSurfaceVariant,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Icon(
-                        AppIcons.directions_rounded,
-                        size: 18,
-                        color: scheme.primary,
-                      ),
-                    ],
-                  ),
-                ),
               ),
-            ],
-            if (detail.visitsCount > 0) ...[
-              const SizedBox(height: 6),
-              Text(
-                l10n.visitsCount(detail.visitsCount),
-                style: theme.textTheme.labelSmall?.copyWith(
-                  color: scheme.onSurfaceVariant,
+            ),
+            if (detail.rating > 0) ...[
+              const SizedBox(width: 12),
+              Flexible(
+                child: Wrap(
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: 4,
+                  children: [
+                    const Icon(Icons.star_rounded, color: Color(0xFFFFB629), size: 20),
+                    Text(detail.rating.toStringAsFixed(1),
+                      style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
+                    Text(l10n.reviewsCount(detail.reviewsCount),
+                      style: theme.textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant)),
+                  ],
                 ),
               ),
             ],
           ],
         ),
-      ),
+        if (distance != null || detail.isOpenNow != null) ...[
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 10, runSpacing: 6,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              if (distance != null)
+                _Badge(
+                  icon: AppIcons.near_me_rounded, text: distance,
+                  background: scheme.secondaryContainer,
+                  foreground: scheme.onSecondaryContainer,
+                ),
+              if (detail.isOpenNow != null)
+                _Badge(
+                  icon: detail.isOpenNow! ? AppIcons.schedule_rounded : AppIcons.lock_clock_rounded,
+                  text: detail.isOpenNow! ? l10n.statusOpenNow : l10n.statusClosed,
+                  background: detail.isOpenNow!
+                      ? const Color(0xFF1B8A5A).withValues(alpha: 0.12)
+                      : scheme.errorContainer,
+                  foreground: detail.isOpenNow! ? const Color(0xFF1B8A5A) : scheme.onErrorContainer,
+                ),
+            ],
+          ),
+        ],
+        if (detail.address != null && detail.address!.trim().isNotEmpty) ...[
+          const SizedBox(height: 10),
+          InkWell(
+            key: const ValueKey('service-address-location'),
+            borderRadius: BorderRadius.circular(10),
+            onTap: () => _openServiceLocation(context, detail),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(AppIcons.location_on_outlined, size: 18, color: scheme.primary),
+                  const SizedBox(width: 6),
+                  Expanded(child: Text(detail.address!, style: theme.textTheme.bodyMedium?.copyWith(
+                    color: scheme.onSurfaceVariant,
+                  ))),
+                  const SizedBox(width: 8),
+                  Icon(AppIcons.directions_rounded, size: 18, color: scheme.primary),
+                ],
+              ),
+            ),
+          ),
+        ],
+        if (detail.visitsCount > 0) ...[
+          const SizedBox(height: 6),
+          Text(l10n.visitsCount(detail.visitsCount),
+            style: theme.textTheme.labelSmall?.copyWith(color: scheme.onSurfaceVariant)),
+        ],
+      ],
     );
   }
 }
@@ -760,10 +723,10 @@ class _HeroFavorite extends StatelessWidget {
     return Container(
       margin: const EdgeInsetsDirectional.only(end: 8),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.9),
+        color: Colors.black.withValues(alpha: 0.38),
         shape: BoxShape.circle,
       ),
-      child: FavoriteButton(service: target),
+      child: FavoriteButton(service: target, color: Colors.white),
     );
   }
 }

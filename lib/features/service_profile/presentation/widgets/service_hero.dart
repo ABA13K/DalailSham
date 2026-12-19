@@ -56,7 +56,7 @@ class ServiceHero extends StatelessWidget {
 
   /// How many small pictures the rail shows before it folds the rest into a
   /// single "+N" tile.
-  static const int railLimit = 3;
+  static const int railLimit = 2;
 
   @override
   Widget build(BuildContext context) {
@@ -96,7 +96,7 @@ class ServiceHero extends StatelessWidget {
         const IgnorePointer(child: DecoratedBox(decoration: _coverScrim)),
         if (thumbs.isNotEmpty || extra > 0)
           PositionedDirectional(
-            end: 12,
+            end: 10,
             bottom: 40,
             child: _HeroRail(images: images, thumbs: thumbs, extra: extra),
           ),
@@ -149,18 +149,26 @@ class _HeroRail extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        for (var index = 0; index < thumbs.length; index++) ...[
-          if (index > 0) const SizedBox(height: 8),
-          _HeroThumb(url: thumbs[index], index: index, images: images),
+    return Container(
+      key: const ValueKey('service-hero-rail'),
+      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 5),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: .78),
+        borderRadius: BorderRadius.circular(30),
+        boxShadow: [BoxShadow(
+          color: Colors.black.withValues(alpha: .18),
+          blurRadius: 12, offset: const Offset(0, 4),
+        )],
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (var index = 0; index < thumbs.length; index++)
+            _HeroThumb(url: thumbs[index], index: index, images: images),
+          if (extra > 0)
+            _HeroMore(count: extra, index: thumbs.length, images: images),
         ],
-        if (extra > 0) ...[
-          const SizedBox(height: 8),
-          _HeroMore(count: extra, index: thumbs.length, images: images),
-        ],
-      ],
+      ),
     );
   }
 }
@@ -178,33 +186,29 @@ class _HeroThumb extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      key: ValueKey('hero-photo-$index'),
-      onTap: () => showServiceGalleryViewer(
-        context,
-        images: images,
-        initialIndex: index,
-      ),
-      child: Container(
-        width: 52,
-        height: 52,
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(
-            color: Colors.white.withValues(alpha: 0.9),
-            width: 2,
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.25),
-              blurRadius: 8,
-              offset: const Offset(0, 3),
-            ),
-          ],
+    final l10n = AppLocalizations.of(context);
+    return Semantics(
+      button: true,
+      label: '${l10n.viewPhoto}, ${l10n.galleryPosition(index + 1, images.length)}',
+      child: GestureDetector(
+        key: ValueKey('hero-photo-$index'),
+        behavior: HitTestBehavior.opaque,
+        onTap: () => showServiceGalleryViewer(
+          context, images: images, initialIndex: index,
         ),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(12),
-          child: ServicePhoto(url: url, icon: AppIcons.photo_rounded),
+        child: SizedBox.square(
+          dimension: 44,
+          child: Center(
+            child: Container(
+              width: 38, height: 38,
+              clipBehavior: Clip.antiAlias,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(color: Colors.white, width: 2),
+              ),
+              child: ServicePhoto(url: url, icon: AppIcons.photo_rounded),
+            ),
+          ),
         ),
       ),
     );
@@ -224,31 +228,39 @@ class _HeroMore extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      key: const ValueKey('hero-photo-more'),
-      onTap: () => showServiceGalleryViewer(
-        context,
-        images: images,
-        initialIndex: index,
-      ),
-      child: Container(
-        width: 52,
-        height: 52,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: Colors.black.withValues(alpha: 0.55),
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(
-            color: Colors.white.withValues(alpha: 0.9),
-            width: 2,
-          ),
+    final l10n = AppLocalizations.of(context);
+    return Semantics(
+      button: true,
+      label: '${l10n.viewPhoto}, ${l10n.photosCount(count)}',
+      child: GestureDetector(
+        key: const ValueKey('hero-photo-more'),
+        behavior: HitTestBehavior.opaque,
+        onTap: () => showServiceGalleryViewer(
+          context, images: images, initialIndex: index,
         ),
-        child: Text(
-          '+$count',
-          style: const TextStyle(
-            color: Colors.white,
-            fontWeight: FontWeight.w700,
-            fontSize: 14,
+        child: SizedBox.square(
+          dimension: 44,
+          child: Center(
+            child: Container(
+              width: 38, height: 38,
+              clipBehavior: Clip.antiAlias,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(color: Colors.white, width: 2),
+              ),
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  ServicePhoto(url: images[index], icon: AppIcons.photo_rounded),
+                  ColoredBox(color: Colors.black.withValues(alpha: .62)),
+                  Center(child: Text(
+                    '+$count',
+                    maxLines: 1,
+                    style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 11),
+                  )),
+                ],
+              ),
+            ),
           ),
         ),
       ),
