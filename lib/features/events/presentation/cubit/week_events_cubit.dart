@@ -47,6 +47,8 @@ class WeekEventsCubit extends Cubit<WeekEventsState> {
 
   static const _perPage = 20;
   String _locale = 'en';
+  int _page = 1;
+  int _generation = 0;
 
   Future<void> load(String locale) async {
     _locale = locale;
@@ -59,30 +61,36 @@ class WeekEventsCubit extends Cubit<WeekEventsState> {
   Future<void> loadMore() async {
     if (!state.hasMore || state.isLoadingMore) return;
     emit(state.copyWith(isLoadingMore: true));
-    await _read(page: state.events.length ~/ _perPage + 1, append: true);
-    emit(state.copyWith(isLoadingMore: false));
+    await _read(page: _page + 1, append: true);
+    if (!isClosed) emit(state.copyWith(isLoadingMore: false));
   }
 
   Future<void> _read({required int page, bool append = false}) async {
+    final generation = append ? _generation : ++_generation;
     final result = await _repository.list(
       page: page,
       perPage: _perPage,
       locale: _locale,
     );
-    if (isClosed) return;
+    if (isClosed || generation != _generation) return;
 
     result.fold(
-      (failure) => emit(state.copyWith(status: WeekEventsStatus.failure)),
-      (pageResult) => emit(
-        state.copyWith(
+      (failure) => emit(state.copyWith(
+        status: state.events.isEmpty
+            ? WeekEventsStatus.failure
+            : WeekEventsStatus.ready,
+      )),
+      (pageResult) {
+        _page = page;
+        emit(state.copyWith(
           events: append
               ? [...state.events, ...pageResult.events]
               : pageResult.events,
           status: WeekEventsStatus.ready,
           total: pageResult.total,
           hasMore: pageResult.hasMore,
-        ),
-      ),
+        ));
+      },
     );
   }
 }
