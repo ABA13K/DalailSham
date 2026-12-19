@@ -175,8 +175,32 @@ class _ServiceProfileView extends StatelessWidget {
                 : null,
             background: ClipRRect(
               key: const ValueKey('service-cover-clip'),
-              borderRadius: BorderRadius.circular(28),
-              child: background,
+              borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  background,
+                  // The rounded cap belongs to the cover, not the next
+                  // sliver, so no title or rating paints under the app bar.
+                  PositionedDirectional(
+                    start: 0,
+                    end: 0,
+                    bottom: 0,
+                    height: 28,
+                    child: IgnorePointer(
+                      child: DecoratedBox(
+                        key: const ValueKey('service-details-rounded-top'),
+                        decoration: BoxDecoration(
+                          color: theme.colorScheme.surface,
+                          borderRadius: const BorderRadius.vertical(
+                            top: Radius.circular(28),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
           );
         },
