@@ -6,6 +6,7 @@ import 'package:dali_alsham/core/widgets/app_network_image.dart';
 import 'package:dali_alsham/di/injection.dart';
 import 'package:dali_alsham/l10n/generated/app_localizations.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
@@ -123,7 +124,7 @@ class WeekEventsCarousel extends StatelessWidget {
   }
 }
 
-/// A short, non-interactive celebration when real events first appear.
+/// A non-interactive celebration when the events enter the viewport.
 class _EventFireworks extends StatefulWidget {
   const _EventFireworks();
 
@@ -137,8 +138,11 @@ class _EventFireworksState extends State<_EventFireworks>
     vsync: this,
     duration: const Duration(milliseconds: 2400),
   )..addStatusListener(_onStatusChanged);
-  bool _started = false;
-  bool _finished = false;
+  ScrollPosition? _scrollPosition;
+  bool _visible = false;
+  bool _finished = true;
+  bool _reduceMotion = false;
+  bool _checkScheduled = false;
 
   void _onStatusChanged(AnimationStatus status) {
     if (status == AnimationStatus.completed && mounted) {
@@ -149,19 +153,63 @@ class _EventFireworksState extends State<_EventFireworks>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    final position = Scrollable.maybeOf(context)?.position;
+    if (position != _scrollPosition) {
+      _scrollPosition?.removeListener(_scheduleVisibilityCheck);
+      _scrollPosition = position;
+      _scrollPosition?.addListener(_scheduleVisibilityCheck);
+    }
     final media = MediaQuery.of(context);
-    if (media.disableAnimations || media.accessibleNavigation) {
+    final reduceMotion = media.disableAnimations || media.accessibleNavigation;
+    if (_reduceMotion != reduceMotion) {
+      _reduceMotion = reduceMotion;
+      _visible = false;
+      if (_reduceMotion) {
+        _controller.stop();
+        _finished = true;
+      }
+    }
+    _scheduleVisibilityCheck();
+  }
+
+  void _scheduleVisibilityCheck() {
+    if (_checkScheduled) return;
+    _checkScheduled = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _checkScheduled = false;
+      if (mounted) _updateVisibility();
+    });
+  }
+
+  void _updateVisibility() {
+    final box = context.findRenderObject();
+    if (box is! RenderBox || !box.attached || !box.hasSize || box.size.isEmpty) {
+      return;
+    }
+    final screen = Offset.zero & MediaQuery.sizeOf(context);
+    final viewport = RenderAbstractViewport.maybeOf(box);
+    Rect visibleBounds = screen;
+    if (viewport is RenderBox && viewport.attached && viewport.hasSize) {
+      visibleBounds = screen.intersect(viewport.localToGlobal(Offset.zero) & viewport.size);
+    }
+    final eventBounds = box.localToGlobal(Offset.zero) & box.size;
+    final intersection = eventBounds.intersect(visibleBounds);
+    final isVisible = !_reduceMotion && !intersection.isEmpty &&
+        intersection.height >= math.min(box.size.height * .15, 80.0);
+    if (isVisible == _visible) return;
+    _visible = isVisible;
+    if (isVisible) {
+      setState(() => _finished = false);
+      _controller.forward(from: 0);
+    } else {
       _controller.stop();
-      _started = true;
-      _finished = true;
-    } else if (!_started) {
-      _started = true;
-      _controller.forward();
+      if (!_finished) setState(() => _finished = true);
     }
   }
 
   @override
   void dispose() {
+    _scrollPosition?.removeListener(_scheduleVisibilityCheck);
     _controller.removeStatusListener(_onStatusChanged);
     _controller.dispose();
     super.dispose();
@@ -169,17 +217,18 @@ class _EventFireworksState extends State<_EventFireworks>
 
   @override
   Widget build(BuildContext context) {
-    if (_finished) return const SizedBox.shrink();
     return Positioned.fill(
       child: IgnorePointer(
         child: ExcludeSemantics(
           child: ClipRect(
-            child: RepaintBoundary(
-              child: CustomPaint(
-                key: const ValueKey('event-fireworks'),
-                painter: _FireworksPainter(_controller),
-              ),
-            ),
+            child: _finished
+                ? const SizedBox.expand()
+                : RepaintBoundary(
+                    child: CustomPaint(
+                      key: const ValueKey('event-fireworks'),
+                      painter: _FireworksPainter(_controller),
+                    ),
+                  ),
           ),
         ),
       ),

@@ -36,7 +36,7 @@ void main() {
 
   tearDown(() async => getIt.unregister<EventRepository>());
 
-  Widget app({Locale locale = const Locale('en'), double textScale = 1, bool reduceMotion = false}) =>
+  Widget app({Locale locale = const Locale('en'), double textScale = 1, bool reduceMotion = false, double topSpace = 0}) =>
       MaterialApp(
         locale: locale,
         localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -48,7 +48,15 @@ void main() {
           ),
           child: child!,
         ),
-        home: const Scaffold(body: SingleChildScrollView(child: WeekEventsCarousel())),
+        home: Scaffold(
+          body: SingleChildScrollView(
+            key: const ValueKey('events-test-scroll'),
+            child: Column(children: [
+              SizedBox(height: topSpace),
+              const WeekEventsCarousel(),
+            ]),
+          ),
+        ),
       );
 
   testWidgets('shows an empty state when there are no events', (tester) async {
@@ -86,6 +94,31 @@ void main() {
     await tester.pump();
     expect(find.byKey(const ValueKey('event-fireworks')), findsNothing);
     expect(find.byKey(const ValueKey('event-card-shine')), findsNothing);
+  });
+
+  testWidgets('fireworks wait for visibility and replay after scrolling back', (tester) async {
+    repository.result = Success(WeekEventPage(events: [
+      WeekEvent(id: 12, title: 'Festival', startsAt: DateTime(2026, 12, 8),
+          endsAt: DateTime(2026, 12, 8, 23)),
+    ], hasMore: false, total: 1));
+    await tester.pumpWidget(app(topSpace: 1200));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('event-fireworks')), findsNothing);
+
+    final scroll = find.byKey(const ValueKey('events-test-scroll'));
+    await tester.drag(scroll, const Offset(0, -1100));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.byKey(const ValueKey('event-fireworks')), findsOneWidget);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('event-fireworks')), findsNothing);
+
+    await tester.drag(scroll, const Offset(0, 1100));
+    await tester.pumpAndSettle();
+    await tester.drag(scroll, const Offset(0, -1100));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.byKey(const ValueKey('event-fireworks')), findsOneWidget);
   });
 
   testWidgets('fireworks respect reduced-motion settings', (tester) async {
