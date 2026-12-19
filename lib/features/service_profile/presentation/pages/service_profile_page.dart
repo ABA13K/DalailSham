@@ -280,25 +280,17 @@ class _ServiceProfileView extends StatelessWidget {
                     fallbackUrl: initialImageUrl,
                   ),
                 ),
-                // The white sheet rises over the bottom of the hero, so its
-                // rounded top corners sit on the picture.
+                // Keep the heading in the sliver's layout bounds: translating
+                // it over the pinned cover can clip the title and rating.
                 SliverToBoxAdapter(
                   child: FadeSlideIn(
                     offset: 24,
-                    child: Transform.translate(
-                      offset: const Offset(0, -24),
-                      child: Container(
-                        decoration: BoxDecoration(
-                          color: theme.colorScheme.surface,
-                          borderRadius: const BorderRadius.vertical(
-                            top: Radius.circular(28),
-                          ),
-                        ),
-                        child: CenteredContent(
-                          child: Padding(
-                            padding: const EdgeInsets.fromLTRB(16, 20, 16, 40),
-                            child: _DetailBody(detail: detail),
-                          ),
+                    child: Container(
+                      color: theme.colorScheme.surface,
+                      child: CenteredContent(
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(16, 16, 16, 40),
+                          child: _DetailBody(detail: detail),
                         ),
                       ),
                     ),

@@ -344,7 +344,10 @@ void main() {
     final title = find.byKey(const ValueKey('service-profile-title'));
     final hero = find.byKey(const ValueKey('service-hero-photo'));
     expect(title, findsOneWidget);
-    expect(tester.getTopLeft(title).dy, greaterThan(tester.getTopLeft(hero).dy));
+    final coverBottom = tester.getRect(hero).bottom;
+    expect(tester.getRect(title).top, greaterThanOrEqualTo(coverBottom));
+    expect(tester.getRect(find.byIcon(Icons.star_rounded).first).top,
+        greaterThanOrEqualTo(coverBottom));
     expect(find.text('4.4'), findsWidgets);
     expect(find.byIcon(Icons.star_rounded), findsWidgets);
     expect(tester.takeException(), isNull);
