@@ -174,7 +174,8 @@ class _ServiceProfileView extends StatelessWidget {
                     style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600))
                 : null,
             background: ClipRRect(
-              borderRadius: const BorderRadius.vertical(bottom: Radius.circular(28)),
+              key: const ValueKey('service-cover-clip'),
+              borderRadius: BorderRadius.circular(28),
               child: background,
             ),
           );

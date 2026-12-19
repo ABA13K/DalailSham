@@ -339,6 +339,14 @@ void main() {
     expect(find.text('0999111222'), findsNothing);
   });
 
+  testWidgets('the service cover has rounded top and bottom corners', (tester) async {
+    await pumpProfile(tester);
+    final clip = tester.widget<ClipRRect>(
+      find.byKey(const ValueKey('service-cover-clip')),
+    );
+    expect(clip.borderRadius, BorderRadius.circular(28));
+  });
+
   testWidgets('the title and compact rating appear below the cover', (tester) async {
     await pumpProfile(tester, locale: 'ar');
     final title = find.byKey(const ValueKey('service-profile-title'));
