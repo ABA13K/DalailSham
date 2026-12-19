@@ -175,7 +175,7 @@ class _ServiceProfileView extends StatelessWidget {
                 : null,
             background: ClipRRect(
               key: const ValueKey('service-cover-clip'),
-              borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+              borderRadius: BorderRadius.zero,
               child: Stack(
                 fit: StackFit.expand,
                 children: [

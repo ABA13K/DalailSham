@@ -2063,8 +2063,13 @@ void main() {
 
     await openFromDrawer('drawer-privacy');
     expect(find.text('Privacy policy'), findsOneWidget);
-    expect(find.text('What is collected'), findsOneWidget);
-    expect(find.textContaining('Last updated'), findsOneWidget);
+    expect(find.textContaining('Last updated: 19/12/2026'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('4. Information we collect'),
+      250,
+      scrollable: find.byType(Scrollable).last,
+    );
+    expect(find.text('4. Information we collect'), findsOneWidget);
 
     await tester.pageBack();
     await tester.pumpAndSettle();

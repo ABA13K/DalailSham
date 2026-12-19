@@ -35,7 +35,10 @@ class PrivacyPage extends StatelessWidget {
     return _InfoScaffold(
       title: l10n.privacyTitle,
       sections: arabic ? AppInfoTexts.privacyAr : AppInfoTexts.privacyEn,
+      introduction: arabic ? AppInfoTexts.privacyIntroAr : AppInfoTexts.privacyIntroEn,
+      updatedDate: AppInfoTexts.privacyLastUpdated,
       showUpdated: true,
+      footer: const _PrivacyContact(),
     );
   }
 }
@@ -62,12 +65,16 @@ class _InfoScaffold extends StatelessWidget {
     required this.title,
     required this.sections,
     this.footer,
+    this.introduction,
+    this.updatedDate,
     this.showUpdated = false,
   });
 
   final String title;
   final List<InfoSection> sections;
   final Widget? footer;
+  final String? introduction;
+  final String? updatedDate;
   final bool showUpdated;
 
   @override
@@ -85,10 +92,17 @@ class _InfoScaffold extends StatelessWidget {
           children: [
             if (showUpdated) ...[
               Text(
-                '${l10n.lastUpdatedLabel}: ${AppInfoTexts.lastUpdated}',
+                '${l10n.lastUpdatedLabel}: ${updatedDate ?? AppInfoTexts.lastUpdated}',
                 style: theme.textTheme.labelMedium?.copyWith(
                   color: theme.colorScheme.onSurfaceVariant,
                 ),
+              ),
+            ],
+            if (introduction != null) ...[
+              const SizedBox(height: 18),
+              Text(
+                introduction!,
+                style: theme.textTheme.bodyMedium?.copyWith(height: 1.65),
               ),
             ],
             for (final section in sections) ...[
@@ -109,6 +123,38 @@ class _InfoScaffold extends StatelessWidget {
             if (footer != null) ...[const SizedBox(height: 24), footer!],
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// A direct email action for privacy requests and complaints.
+class _PrivacyContact extends StatelessWidget {
+  const _PrivacyContact();
+
+  @override
+  Widget build(BuildContext context) {
+    return Align(
+      alignment: AlignmentDirectional.centerStart,
+      child: TextButton.icon(
+        key: const ValueKey('privacy-contact-email'),
+        onPressed: () async {
+          final messenger = ScaffoldMessenger.of(context);
+          final l10n = AppLocalizations.of(context);
+          var opened = false;
+          try {
+            opened = await launchUrl(Uri(scheme: 'mailto', path: AppInfoTexts.email));
+          } catch (_) {
+            opened = false;
+          }
+          if (!opened) {
+            messenger
+              ..hideCurrentSnackBar()
+              ..showSnackBar(SnackBar(content: Text(l10n.unsupportedAction)));
+          }
+        },
+        icon: const Icon(Icons.email_outlined),
+        label: const Text(AppInfoTexts.email),
       ),
     );
   }

@@ -339,12 +339,12 @@ void main() {
     expect(find.text('0999111222'), findsNothing);
   });
 
-  testWidgets('the details sheet has rounded top corners over the cover', (tester) async {
+  testWidgets('the cover has sharp top corners and a rounded details sheet', (tester) async {
     await pumpProfile(tester);
     final clip = tester.widget<ClipRRect>(
       find.byKey(const ValueKey('service-cover-clip')),
     );
-    expect(clip.borderRadius, const BorderRadius.vertical(top: Radius.circular(28)));
+    expect(clip.borderRadius, BorderRadius.zero);
     final cap = tester.widget<DecoratedBox>(
       find.byKey(const ValueKey('service-details-rounded-top')),
     );
