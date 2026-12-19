@@ -660,7 +660,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                           delay: const Duration(milliseconds: 200),
                           duration: AppMotion.medium,
                           offset: 14,
-                          child: const RegionRail(),
+                          child: const WeekEventsCarousel(),
                         ),
                       ),
                       SliverToBoxAdapter(
@@ -668,7 +668,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                           delay: const Duration(milliseconds: 240),
                           duration: AppMotion.medium,
                           offset: 14,
-                          child: const TopRatedRail(),
+                          child: const RegionRail(),
                         ),
                       ),
                       SliverToBoxAdapter(
@@ -676,7 +676,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                           delay: const Duration(milliseconds: 280),
                           duration: AppMotion.medium,
                           offset: 14,
-                          child: const NearbyRail(),
+                          child: const TopRatedRail(),
                         ),
                       ),
                       SliverToBoxAdapter(
@@ -684,7 +684,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                           delay: const Duration(milliseconds: 320),
                           duration: AppMotion.medium,
                           offset: 14,
-                          child: const WeekEventsCarousel(),
+                          child: const NearbyRail(),
                         ),
                       ),
                       SliverToBoxAdapter(
