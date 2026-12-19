@@ -36,13 +36,16 @@ void main() {
 
   tearDown(() async => getIt.unregister<EventRepository>());
 
-  Widget app({Locale locale = const Locale('en'), double textScale = 1}) =>
+  Widget app({Locale locale = const Locale('en'), double textScale = 1, bool reduceMotion = false}) =>
       MaterialApp(
         locale: locale,
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         builder: (context, child) => MediaQuery(
-          data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(textScale)),
+          data: MediaQuery.of(context).copyWith(
+            textScaler: TextScaler.linear(textScale),
+            disableAnimations: reduceMotion,
+          ),
           child: child!,
         ),
         home: const Scaffold(body: SingleChildScrollView(child: WeekEventsCarousel())),
@@ -64,6 +67,37 @@ void main() {
     await tester.pumpAndSettle();
     expect(repository.calls, 2);
     expect(find.text('No events this week. Check back soon.'), findsOneWidget);
+  });
+
+  testWidgets('fireworks play briefly without blocking the booking button', (tester) async {
+    repository.result = Success(WeekEventPage(events: [
+      WeekEvent(id: 10, title: 'Concert', startsAt: DateTime(2026, 12, 8),
+          endsAt: DateTime(2026, 12, 8, 23), acceptsBookings: true,
+          remainingBookingSlots: 5),
+    ], hasMore: false, total: 1));
+    await tester.pumpWidget(app());
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.byKey(const ValueKey('event-fireworks')), findsOneWidget);
+    expect(find.byKey(const ValueKey('event-card-shine')), findsOneWidget);
+    final button = tester.widget<FilledButton>(find.byKey(const ValueKey('week-event-book-10')));
+    expect(button.onPressed, isNotNull);
+    await tester.pump(const Duration(seconds: 3));
+    await tester.pump();
+    expect(find.byKey(const ValueKey('event-fireworks')), findsNothing);
+    expect(find.byKey(const ValueKey('event-card-shine')), findsNothing);
+  });
+
+  testWidgets('fireworks respect reduced-motion settings', (tester) async {
+    repository.result = Success(WeekEventPage(events: [
+      WeekEvent(id: 11, title: 'Concert', startsAt: DateTime(2026, 12, 8),
+          endsAt: DateTime(2026, 12, 8, 23)),
+    ], hasMore: false, total: 1));
+    await tester.pumpWidget(app(reduceMotion: true));
+    await tester.pumpAndSettle();
+    expect(find.text('Concert'), findsOneWidget);
+    expect(find.byKey(const ValueKey('event-fireworks')), findsNothing);
+    expect(find.byKey(const ValueKey('event-card-shine')), findsNothing);
   });
 
   testWidgets('renders Arabic event and accessible booking at larger text size', (tester) async {

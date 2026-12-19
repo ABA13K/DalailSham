@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:dali_alsham/core/icons/app_icons.dart';
 import 'package:dali_alsham/core/settings/presentation/token_cubit.dart';
 import 'package:dali_alsham/core/widgets/app_network_image.dart';
@@ -104,7 +106,13 @@ class WeekEventsCarousel extends StatelessWidget {
                 final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
                 return SizedBox(
                   height: 440 + (scale > 1 ? (scale - 1) * 245 : 0),
-                  child: _WeekEventsPager(events: state.events),
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      _WeekEventsPager(events: state.events),
+                      const _EventFireworks(),
+                    ],
+                  ),
                 );
               },
             ),
@@ -113,6 +121,113 @@ class WeekEventsCarousel extends StatelessWidget {
       ),
     );
   }
+}
+
+/// A short, non-interactive celebration when real events first appear.
+class _EventFireworks extends StatefulWidget {
+  const _EventFireworks();
+
+  @override
+  State<_EventFireworks> createState() => _EventFireworksState();
+}
+
+class _EventFireworksState extends State<_EventFireworks>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 2400),
+  )..addStatusListener(_onStatusChanged);
+  bool _started = false;
+  bool _finished = false;
+
+  void _onStatusChanged(AnimationStatus status) {
+    if (status == AnimationStatus.completed && mounted) {
+      setState(() => _finished = true);
+    }
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final media = MediaQuery.of(context);
+    if (media.disableAnimations || media.accessibleNavigation) {
+      _controller.stop();
+      _started = true;
+      _finished = true;
+    } else if (!_started) {
+      _started = true;
+      _controller.forward();
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.removeStatusListener(_onStatusChanged);
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_finished) return const SizedBox.shrink();
+    return Positioned.fill(
+      child: IgnorePointer(
+        child: ExcludeSemantics(
+          child: ClipRect(
+            child: RepaintBoundary(
+              child: CustomPaint(
+                key: const ValueKey('event-fireworks'),
+                painter: _FireworksPainter(_controller),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _FireworksPainter extends CustomPainter {
+  _FireworksPainter(this.animation) : super(repaint: animation);
+
+  final Animation<double> animation;
+  static const _colors = [
+    Color(0xFFFFD166), Color(0xFF69D2FF), Color(0xFFFF7A9E),
+    Color(0xFFB6A3FF), Color(0xFFFFFFFF),
+  ];
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final t = animation.value;
+    final bursts = [
+      (x: .26, y: .25, start: .05),
+      (x: .72, y: .20, start: .25),
+      (x: .49, y: .34, start: .43),
+    ];
+    for (final burst in bursts) {
+      final progress = ((t - burst.start) / .53).clamp(0.0, 1.0).toDouble();
+      if (progress <= 0 || progress >= 1) continue;
+      final radius = Curves.easeOut.transform(progress) *
+          math.min(size.width * .24, 85.0);
+      final opacity = (1 - progress).clamp(0.0, 1.0).toDouble();
+      final origin = Offset(size.width * burst.x, size.height * burst.y);
+      for (var i = 0; i < 18; i++) {
+        final angle = 2 * math.pi * i / 18 + burst.start * 4;
+        final distance = radius * (i.isEven ? 1 : .66);
+        final center = origin + Offset(
+          math.cos(angle) * distance,
+          math.sin(angle) * distance + 24 * progress * progress,
+        );
+        final paint = Paint()
+          ..color = _colors[i % _colors.length].withValues(alpha: opacity);
+        canvas.drawCircle(center, 2.8 * (1 - progress * .5), paint);
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _FireworksPainter oldDelegate) =>
+      oldDelegate.animation != animation;
 }
 
 class _EventsNotice extends StatelessWidget {
@@ -332,6 +447,7 @@ class _WeekEventCard extends StatelessWidget {
                     colors: [Color(0x66051224), Color(0x16051224), Color(0xED051224)],
                   ),
                 )),
+                const Positioned.fill(child: _EventCardShine()),
                 PositionedDirectional(
                   top: 14, start: 14, end: 14,
                   child: Row(
@@ -486,6 +602,93 @@ class _WeekEventCard extends StatelessWidget {
       ..showSnackBar(SnackBar(content: Text(l10n.eventBookingConfirmed)));
     onBooked();
   }
+}
+
+/// A single subtle sweep over the photo, leaving the card's text readable.
+class _EventCardShine extends StatefulWidget {
+  const _EventCardShine();
+
+  @override
+  State<_EventCardShine> createState() => _EventCardShineState();
+}
+
+class _EventCardShineState extends State<_EventCardShine>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1800),
+  )..addStatusListener(_onStatusChanged);
+  bool _started = false;
+  bool _finished = false;
+
+  void _onStatusChanged(AnimationStatus status) {
+    if (status == AnimationStatus.completed && mounted) {
+      setState(() => _finished = true);
+    }
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final media = MediaQuery.of(context);
+    if (media.disableAnimations || media.accessibleNavigation) {
+      _controller.stop();
+      _started = true;
+      _finished = true;
+    } else if (!_started) {
+      _started = true;
+      _controller.forward();
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.removeStatusListener(_onStatusChanged);
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_finished) return const SizedBox.shrink();
+    return IgnorePointer(
+      child: ExcludeSemantics(
+        child: RepaintBoundary(
+          child: CustomPaint(
+            key: const ValueKey('event-card-shine'),
+            painter: _EventShinePainter(_controller),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _EventShinePainter extends CustomPainter {
+  _EventShinePainter(this.animation) : super(repaint: animation);
+  final Animation<double> animation;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = size.width * (-.6 + animation.value * 2.2);
+    final band = Rect.fromCenter(
+      center: Offset(center, size.height / 2),
+      width: size.width * .8,
+      height: size.height * 2,
+    );
+    final paint = Paint()
+      ..shader = const LinearGradient(
+        begin: Alignment(-1, -.3),
+        end: Alignment(1, .3),
+        colors: [Colors.transparent, Color(0x66FFFFFF), Colors.transparent],
+        stops: [0, .5, 1],
+      ).createShader(band);
+    canvas.drawRect(Offset.zero & size, paint);
+  }
+
+  @override
+  bool shouldRepaint(covariant _EventShinePainter oldDelegate) =>
+      oldDelegate.animation != animation;
 }
 
 /// Branded artwork used while an event photo loads or when none is supplied.
