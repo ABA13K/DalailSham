@@ -658,5 +658,7 @@
   "resetPassword": "Reset password",
   "passwordResetDone": "Password updated. You can sign in now.",
   "mobileInvalid": "Enter a valid Syrian mobile number",
-  "otpTooManyAttempts": "Too many resend attempts. Please try again later."
+  "otpTooManyAttempts": "Too many resend attempts. Please try again later.",
+  "weekEventsEmpty": "No events this week. Check back soon.",
+  "eventBookingUnavailable": "Booking unavailable"
 }

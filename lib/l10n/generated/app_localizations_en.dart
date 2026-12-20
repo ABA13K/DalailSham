@@ -1580,4 +1580,9 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get otpTooManyAttempts =>
       'Too many resend attempts. Please try again later.';
+  @override
+  String get weekEventsEmpty => 'No events this week. Check back soon.';
+
+  @override
+  String get eventBookingUnavailable => 'Booking unavailable';
 }

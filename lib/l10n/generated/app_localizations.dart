@@ -2983,6 +2983,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Too many resend attempts. Please try again later.'**
   String get otpTooManyAttempts;
+  /// Shown when no events are scheduled for the current week.
+  String get weekEventsEmpty;
+
+  /// Shown when an event cannot be booked online.
+  String get eventBookingUnavailable;
+
 }
 
 class _AppLocalizationsDelegate

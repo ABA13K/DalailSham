@@ -339,6 +339,56 @@ void main() {
     expect(find.text('0999111222'), findsNothing);
   });
 
+  testWidgets('the cover has sharp top corners and a rounded details sheet', (tester) async {
+    await pumpProfile(tester);
+    final clip = tester.widget<ClipRRect>(
+      find.byKey(const ValueKey('service-cover-clip')),
+    );
+    expect(clip.borderRadius, BorderRadius.zero);
+    final cap = tester.widget<DecoratedBox>(
+      find.byKey(const ValueKey('service-details-rounded-top')),
+    );
+    expect((cap.decoration as BoxDecoration).borderRadius,
+        const BorderRadius.vertical(top: Radius.circular(28)));
+  });
+
+  testWidgets('the title and compact rating appear below the cover', (tester) async {
+    await pumpProfile(tester, locale: 'ar');
+    final title = find.byKey(const ValueKey('service-profile-title'));
+    final hero = find.byKey(const ValueKey('service-hero-photo'));
+    expect(title, findsOneWidget);
+    final coverBottom = tester.getRect(hero).bottom;
+    expect(tester.getRect(title).top, greaterThanOrEqualTo(coverBottom));
+    expect(tester.getRect(find.byIcon(Icons.star_rounded).first).top,
+        greaterThanOrEqualTo(coverBottom));
+    expect(find.text('4.4'), findsWidgets);
+    expect(find.byIcon(Icons.star_rounded), findsWidgets);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('circular hero photos open the correct gallery image', (tester) async {
+    when(() => getIt<GetServiceImages>().call(any())).thenAnswer(
+      (_) async => const Success(<String>[
+        'https://dalildimashq.com/a.jpg',
+        'https://dalildimashq.com/b.jpg',
+        'https://dalildimashq.com/c.jpg',
+        'https://dalildimashq.com/d.jpg',
+      ]),
+    );
+    await pumpProfile(tester, locale: 'ar');
+    expect(find.byKey(const ValueKey('hero-photo-0')), findsOneWidget);
+    expect(find.byKey(const ValueKey('hero-photo-1')), findsOneWidget);
+    expect(find.byKey(const ValueKey('hero-photo-more')), findsOneWidget);
+    expect(find.text('+2'), findsOneWidget);
+    final rail = tester.getRect(find.byKey(const ValueKey('service-hero-rail')));
+    final hero = tester.getRect(find.byKey(const ValueKey('service-hero-photo')));
+    expect(rail.center.dx, lessThan(hero.center.dx));
+    await tester.tap(find.byKey(const ValueKey('hero-photo-more')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('service-gallery-close')), findsOneWidget);
+    expect(find.text('3 من 4'), findsOneWidget);
+  });
+
   testWidgets('the cover opens the main picture full screen', (tester) async {
     await pumpProfile(tester);
 

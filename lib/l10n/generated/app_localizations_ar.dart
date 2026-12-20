@@ -1575,4 +1575,9 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get otpTooManyAttempts =>
       'محاولات كثيرة لإعادة إرسال الرمز. يرجى المحاولة لاحقًا.';
+  @override
+  String get weekEventsEmpty => 'لا توجد فعاليات هذا الأسبوع. تابعنا قريباً.';
+
+  @override
+  String get eventBookingUnavailable => 'الحجز غير متاح';
 }

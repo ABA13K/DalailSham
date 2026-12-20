@@ -5,6 +5,7 @@ import 'dart:typed_data';
 
 import 'package:dali_alsham/app/app.dart';
 import 'package:dali_alsham/app/app_bottom_bar.dart';
+import 'package:dali_alsham/core/animation/app_motion.dart';
 import 'package:dali_alsham/core/error/failures.dart';
 import 'package:dali_alsham/core/error/result.dart';
 import 'package:dali_alsham/core/settings/domain/locale_repository.dart';
@@ -42,6 +43,7 @@ import 'package:dali_alsham/features/conversations/presentation/pages/conversati
 import 'package:dali_alsham/features/chat/domain/entities/chat_message.dart';
 import 'package:dali_alsham/features/chat/domain/repositories/chat_repository.dart';
 import 'package:dali_alsham/features/chat/presentation/pages/chat_page.dart';
+import 'package:dali_alsham/features/events/presentation/widgets/week_events_carousel.dart';
 import 'package:dali_alsham/features/favorites/domain/entities/favorite_mutation.dart';
 import 'package:dali_alsham/features/favorites/domain/repositories/favorites_repository.dart';
 import 'package:dali_alsham/features/location/domain/entities/user_location.dart';
@@ -2061,8 +2063,13 @@ void main() {
 
     await openFromDrawer('drawer-privacy');
     expect(find.text('Privacy policy'), findsOneWidget);
-    expect(find.text('What is collected'), findsOneWidget);
-    expect(find.textContaining('Last updated'), findsOneWidget);
+    expect(find.textContaining('Last updated: 19/12/2026'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('4. Information we collect'),
+      250,
+      scrollable: find.byType(Scrollable).last,
+    );
+    expect(find.text('4. Information we collect'), findsOneWidget);
 
     await tester.pageBack();
     await tester.pumpAndSettle();
@@ -8319,6 +8326,23 @@ void main() {
     expect(find.byKey(const ValueKey('booking-2')), findsOneWidget);
     expect(find.text('ali'), findsOneWidget);
     expect(find.text('2 seats'), findsOneWidget);
+  });
+
+  testWidgets('home events are immediately below categories', (tester) async {
+    await _pumpApp(tester);
+    final scroll = tester.widget<CustomScrollView>(
+      find.descendant(of: find.byType(HomePage), matching: find.byType(CustomScrollView)).first,
+    );
+    final slivers = scroll.slivers;
+    bool wraps<T extends Widget>(Widget sliver) {
+      if (sliver is! SliverToBoxAdapter) return false;
+      final child = sliver.child;
+      return child is FadeSlideIn && child.child is T;
+    }
+    final categoryIndex = slivers.indexWhere(wraps<CategoryRail>);
+    final eventIndex = slivers.indexWhere(wraps<WeekEventsCarousel>);
+    expect(categoryIndex, greaterThanOrEqualTo(0));
+    expect(eventIndex, categoryIndex + 1);
   });
 
   testWidgets('the home carousel books an event', (tester) async {
